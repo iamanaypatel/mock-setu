@@ -1,11 +1,34 @@
 # Mock Setu 2.0
 
-A reliable, mobile-responsive, bilingual (English / हिंदी) Indian competitive-exam Computer-Based Test (CBT) practice platform.
+**Live Deployment (Vercel):** https://mock-setu-jet.vercel.app  
+**GitHub Repository:** https://github.com/iamanaypatel/mock-setu  
+**Quick Share Practice Link:** https://mock-setu-jet.vercel.app/#/test/ssc-style-practice-01
 
-## Architecture Overview
+## About
 
-- **Stage A (Implemented & Runnable Locally):** Pure HTML5, CSS3, and modular Vanilla ES Modules (`src/`), with IndexedDB primary persistence (`mock_setu_db_v2`) and automatic `localStorage` fallback. Zero paid services, zero sign-in required, and zero external runtime npm dependencies.
-- **Stage B (Deployable Backend Artifacts Included — Not Cloud-Deployed):** Supabase PostgreSQL migration (`supabase/migrations/001_initial_schema.sql`) with Row-Level Security (RLS) across 18 tables + Edge Functions (`start-attempt`, `submit-attempt`, `admin-import`) + `SupabaseRepository` adapter (`src/repositories/supabase-repository.js`). See [docs/STAGE_B_SETUP.md](docs/STAGE_B_SETUP.md).
+**Mock Setu** is an independent, mobile-responsive, bilingual (English / हिंदी) Indian competitive-exam Computer-Based Test (CBT) practice platform designed to help learners become familiar with computer-based exams and improve through structured practice. It is not affiliated with any government recruitment board.
+
+> **मॉक सेतु** एक स्वतंत्र अभ्यास मंच है, जिसका उद्देश्य अभ्यर्थियों को कंप्यूटर आधारित परीक्षाओं से परिचित कराना और व्यवस्थित अभ्यास में सहायता करना है। यह किसी सरकारी भर्ती संस्था से संबद्ध नहीं है।
+
+Original practice material is not an official paper or a guarantee of selection. Verify exam rules, syllabi, and dates with the relevant examination authority.
+
+## Architecture & Live Vercel Deployment
+
+- **Deployed Production Site (`public/` via `vercel.json`):** `vercel.json` sets `"framework": null` and `"outputDirectory": "public"`. The live deployment at https://mock-setu-jet.vercel.app serves the zero-build HTML5/CSS3/Vanilla ES Module Stage A application from `public/` (`public/index.html`, `public/styles.css`, `public/js/`, `public/data/`, `public/assets/`), while keeping raw starter banks (`content/`), docs (`docs/`), tests (`tests/`), and Stage B SQL/function artifacts (`supabase/`) outside the public root.
+- **Stage A (Live & Runnable Locally):** Uses browser IndexedDB (`mock_setu_v2_db`) + `localStorage` fallback with zero paid services and zero sign-in required. See [docs/STAGE_A_GUIDE.md](docs/STAGE_A_GUIDE.md) and [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md).
+- **Stage B (Backend Artifacts Only — Not Cloud-Deployed):** Supabase PostgreSQL migration (`supabase/migrations/001_initial_schema.sql`) and Edge Functions are included in `supabase/` as reference backend artifacts; they are not connected to a live cloud database. See [docs/STAGE_B_SETUP.md](docs/STAGE_B_SETUP.md).
+
+### Local Preview & Stage A Verification
+
+```bash
+# Preview the exact deployed Stage A app locally
+python3 -m http.server 8080 --directory public
+# Open http://localhost:8080
+
+# Validate static assets & run Stage A unit tests
+node scripts/validate_static.mjs
+node --test tests/core.test.mjs tests/edge_cases.test.mjs
+```
 
 ## Feature Status Matrix
 

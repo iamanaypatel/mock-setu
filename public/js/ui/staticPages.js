@@ -14,6 +14,17 @@ export function renderStaticPage(ctx, pageName) {
       el('h1', { text: t('footerAbout', lang) }),
       el('p', { text: t('aboutText', lang) }),
       el('p', { className: 'muted', text: t('disclaimerText', lang) }),
+      el('h2', { text: lang === 'hi' ? 'प्लेटफ़ॉर्म लिंक' : 'Project & Live Links' }),
+      el('ul', { className: 'stack-sm', style: { paddingLeft: '18px', margin: 0 } }, [
+        el('li', {}, [
+          el('strong', { text: lang === 'hi' ? 'लाइव ऐप (Vercel): ' : 'Live App (Vercel): ' }),
+          el('a', { href: 'https://mock-setu-jet.vercel.app', target: '_blank', rel: 'noopener noreferrer', text: 'https://mock-setu-jet.vercel.app' }),
+        ]),
+        el('li', {}, [
+          el('strong', { text: lang === 'hi' ? 'GitHub रिपॉज़िटरी: ' : 'GitHub Repository: ' }),
+          el('a', { href: 'https://github.com/iamanaypatel/mock-setu', target: '_blank', rel: 'noopener noreferrer', text: 'https://github.com/iamanaypatel/mock-setu' }),
+        ]),
+      ]),
       el('h2', { text: lang === 'hi' ? 'संस्करण जानकारी' : 'Current Deployment Mode (Stage A)' }),
       el('p', { className: 'muted small', text: t('localDemoBanner', lang) }),
     ]);
