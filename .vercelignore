@@ -4,7 +4,6 @@
 /.env.*
 /content/
 /docs/
-/scripts/
 /tests/
 /supabase/
 /README.md
