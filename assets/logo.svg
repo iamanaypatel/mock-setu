@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 88" role="img" aria-label="Mock Setu — Bilingual CBT Platform">
+  <!-- Clipboard Icon -->
+  <g fill="none" stroke="#111827" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 20H14a4 4 0 0 0-4 4v50a4 4 0 0 0 4 4h38a4 4 0 0 0 4-4V58"/>
+    <path d="M56 34V24a4 4 0 0 0-4-4H42"/>
+    <rect x="24" y="13" width="18" height="10" rx="3" fill="#ffffff"/>
+    <circle cx="33" cy="14" r="3" fill="#111827" stroke="none"/>
+    <!-- Checkmarks & lines -->
+    <path d="M18 39l4 4 7-8" stroke="#111827" stroke-width="3"/>
+    <line x1="34" y1="39" x2="47" y2="39" stroke-width="3"/>
+    <path d="M18 53l5 5 11-12" stroke="#111827" stroke-width="3.4"/>
+    <line x1="38" y1="53" x2="47" y2="53" stroke-width="3"/>
+    <path d="M18 66l4 4 7-7" stroke="#111827" stroke-width="3"/>
+    <line x1="34" y1="67" x2="47" y2="67" stroke-width="3"/>
+  </g>
+
+  <!-- Bridge ("Setu") Arch -->
+  <path d="M35 55 C85 10, 185 8, 265 40" fill="none" stroke="#1D4ED8" stroke-width="4" stroke-linecap="round"/>
+  <path d="M88 40 C138 14, 212 14, 290 40" fill="none" stroke="#1D4ED8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M136 40 C175 20, 238 22, 312 40" fill="none" stroke="#1D4ED8" stroke-width="5.5" stroke-linecap="round"/>
+  <line x1="112" y1="27" x2="104" y2="40" stroke="#1D4ED8" stroke-width="2.5"/>
+  <line x1="168" y1="18" x2="156" y2="40" stroke="#1D4ED8" stroke-width="2.5"/>
+  <line x1="226" y1="20" x2="236" y2="40" stroke="#1D4ED8" stroke-width="2.5"/>
+
+  <!-- Wordmark -->
+  <text x="66" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="35" font-weight="800" letter-spacing="-0.8">
+    <tspan fill="#111827">Mock </tspan><tspan fill="#1D4ED8">Setu</tspan>
+  </text>
+  <text x="68" y="81" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#4B5563" letter-spacing="0.2">
+    Bilingual CBT Platform
+  </text>
+</svg>

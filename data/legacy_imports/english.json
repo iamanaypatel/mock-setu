@@ -1,0 +1,427 @@
+[
+  {
+    "question_en": "Choose the correct form: She ___ to school every day.",
+    "question_hi": "सही रूप चुनें: She ___ to school every day.",
+    "options_en": [
+      "go",
+      "gone",
+      "going",
+      "goes"
+    ],
+    "options_hi": [
+      "go",
+      "gone",
+      "going",
+      "goes"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "question_en": "Choose the correct article: He is ___ honest man.",
+    "question_hi": "सही आर्टिकल चुनें: He is ___ honest man.",
+    "options_en": [
+      "a",
+      "an",
+      "the",
+      "no article"
+    ],
+    "options_hi": [
+      "a",
+      "an",
+      "the",
+      "no article"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "Choose the past tense of write.",
+    "question_hi": "write का भूतकाल चुनें।",
+    "options_en": [
+      "written",
+      "wrote",
+      "writes",
+      "writing"
+    ],
+    "options_hi": [
+      "written",
+      "wrote",
+      "writes",
+      "writing"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "Choose the correct preposition: The book is resting flat ___ the table.",
+    "question_hi": "सही प्रीपोज़िशन चुनें: The book is resting ___ the table.",
+    "options_en": [
+      "from",
+      "on",
+      "into",
+      "at"
+    ],
+    "options_hi": [
+      "from",
+      "on",
+      "into",
+      "at"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "Choose the synonym of rapid.",
+    "question_hi": "rapid का समानार्थी चुनें।",
+    "options_en": [
+      "silent",
+      "weak",
+      "swift",
+      "slow"
+    ],
+    "options_hi": [
+      "silent",
+      "weak",
+      "swift",
+      "slow"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "question_en": "Choose the antonym of generous.",
+    "question_hi": "generous का विलोम चुनें।",
+    "options_en": [
+      "stingy",
+      "helpful",
+      "kind",
+      "giving"
+    ],
+    "options_hi": [
+      "stingy",
+      "helpful",
+      "kind",
+      "giving"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "question_en": "Choose the correctly spelled word.",
+    "question_hi": "सही वर्तनी वाला शब्द चुनें।",
+    "options_en": [
+      "necesary",
+      "neccessary",
+      "necessary",
+      "neccesary"
+    ],
+    "options_hi": [
+      "necesary",
+      "neccessary",
+      "necessary",
+      "neccesary"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "question_en": "Choose the correct sentence.",
+    "question_hi": "सही वाक्य चुनें।",
+    "options_en": [
+      "They be playing.",
+      "They is playing.",
+      "They are playing.",
+      "They am playing."
+    ],
+    "options_hi": [
+      "They be playing.",
+      "They is playing.",
+      "They are playing.",
+      "They am playing."
+    ],
+    "correctIndex": 2
+  },
+  {
+    "question_en": "A person who writes poems is called a ___.",
+    "question_hi": "कविताएँ लिखने वाले व्यक्ति को क्या कहते हैं?",
+    "options_en": [
+      "poet",
+      "pilot",
+      "plumber",
+      "painter"
+    ],
+    "options_hi": [
+      "poet",
+      "pilot",
+      "plumber",
+      "painter"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "question_en": "Choose the plural of child.",
+    "question_hi": "child का बहुवचन चुनें।",
+    "options_en": [
+      "children",
+      "childes",
+      "childs",
+      "childrens"
+    ],
+    "options_hi": [
+      "children",
+      "childes",
+      "childs",
+      "childrens"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "question_en": "Choose the comparative of good.",
+    "question_hi": "good की comparative degree चुनें।",
+    "options_en": [
+      "gooder",
+      "best",
+      "better",
+      "more good"
+    ],
+    "options_hi": [
+      "gooder",
+      "best",
+      "better",
+      "more good"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "question_en": "Choose the antonym of ancient.",
+    "question_hi": "ancient का विलोम चुनें।",
+    "options_en": [
+      "historic",
+      "modern",
+      "old",
+      "antique"
+    ],
+    "options_hi": [
+      "historic",
+      "modern",
+      "old",
+      "antique"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "Choose the correct word: I have ___ umbrella.",
+    "question_hi": "सही शब्द चुनें: I have ___ umbrella.",
+    "options_en": [
+      "a",
+      "many",
+      "an",
+      "some"
+    ],
+    "options_hi": [
+      "a",
+      "many",
+      "an",
+      "some"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "question_en": "Choose the correctly spelled word.",
+    "question_hi": "सही वर्तनी चुनें।",
+    "options_en": [
+      "separete",
+      "seprate",
+      "separate",
+      "seperate"
+    ],
+    "options_hi": [
+      "separete",
+      "seprate",
+      "separate",
+      "seperate"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "question_en": "Choose the synonym of begin.",
+    "question_hi": "begin का समानार्थी चुनें।",
+    "options_en": [
+      "start",
+      "finish",
+      "stop",
+      "close"
+    ],
+    "options_hi": [
+      "start",
+      "finish",
+      "stop",
+      "close"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "question_en": "Choose the correct form: We ___ dinner yesterday.",
+    "question_hi": "सही रूप चुनें: We ___ dinner yesterday.",
+    "options_en": [
+      "eat",
+      "ate",
+      "eaten",
+      "eating"
+    ],
+    "options_hi": [
+      "eat",
+      "ate",
+      "eaten",
+      "eating"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "Choose the correct pronoun: This pen belongs to me. It is ___.",
+    "question_hi": "सही सर्वनाम चुनें: This pen belongs to me. It is ___.",
+    "options_en": [
+      "me",
+      "I",
+      "my",
+      "mine"
+    ],
+    "options_hi": [
+      "me",
+      "I",
+      "my",
+      "mine"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "question_en": "Choose the antonym of increase.",
+    "question_hi": "increase का विलोम चुनें।",
+    "options_en": [
+      "expand",
+      "decrease",
+      "rise",
+      "grow"
+    ],
+    "options_hi": [
+      "expand",
+      "decrease",
+      "rise",
+      "grow"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "Choose the correct word: There ___ five books.",
+    "question_hi": "सही शब्द चुनें: There ___ five books.",
+    "options_en": [
+      "was",
+      "is",
+      "am",
+      "are"
+    ],
+    "options_hi": [
+      "was",
+      "is",
+      "am",
+      "are"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "question_en": "Choose the correct spelling.",
+    "question_hi": "सही वर्तनी चुनें।",
+    "options_en": [
+      "receive",
+      "receve",
+      "receeve",
+      "recieve"
+    ],
+    "options_hi": [
+      "receive",
+      "receve",
+      "receeve",
+      "recieve"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "question_en": "Choose the synonym of silent.",
+    "question_hi": "silent का समानार्थी चुनें।",
+    "options_en": [
+      "loud",
+      "quiet",
+      "rough",
+      "bright"
+    ],
+    "options_hi": [
+      "loud",
+      "quiet",
+      "rough",
+      "bright"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "Choose the correct modal: You ___ obey traffic rules. (obligation)",
+    "question_hi": "सही modal चुनें: You ___ obey traffic rules. (अनिवार्यता)",
+    "options_en": [
+      "could",
+      "may",
+      "might",
+      "must"
+    ],
+    "options_hi": [
+      "could",
+      "may",
+      "might",
+      "must"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "question_en": "Choose the correct passive form: Ravi opens the door.",
+    "question_hi": "सही passive form चुनें: Ravi opens the door.",
+    "options_en": [
+      "The door was opened by Ravi.",
+      "The door opens Ravi.",
+      "The door is opened by Ravi.",
+      "The door has opened Ravi."
+    ],
+    "options_hi": [
+      "The door was opened by Ravi.",
+      "The door opens Ravi.",
+      "The door is opened by Ravi.",
+      "The door has opened Ravi."
+    ],
+    "correctIndex": 2
+  },
+  {
+    "question_en": "What does the idiom once in a blue moon mean?",
+    "question_hi": "once in a blue moon मुहावरे का अर्थ क्या है?",
+    "options_en": [
+      "immediately",
+      "at noon",
+      "every day",
+      "very rarely"
+    ],
+    "options_hi": [
+      "immediately",
+      "at noon",
+      "every day",
+      "very rarely"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "question_en": "Choose the correct conjunction: I stayed home ___ it was raining.",
+    "question_hi": "सही conjunction चुनें: I stayed home ___ it was raining.",
+    "options_en": [
+      "but",
+      "unless",
+      "although",
+      "because"
+    ],
+    "options_hi": [
+      "but",
+      "unless",
+      "although",
+      "because"
+    ],
+    "correctIndex": 3
+  }
+]

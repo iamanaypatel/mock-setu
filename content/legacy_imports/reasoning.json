@@ -1,0 +1,512 @@
+[
+  {
+    "question_en": "Complete the series: 3, 7, 11, 15, 19, ?",
+    "question_hi": "श्रृंखला पूरी करें: 3, 7, 11, 15, 19, ?",
+    "options_en": [
+      "24",
+      "23",
+      "21",
+      "26"
+    ],
+    "options_hi": [
+      "24",
+      "23",
+      "21",
+      "26"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "In a row of 31 people, A is 7th from the left. What is the position from the right?",
+    "question_hi": "31 लोगों की पंक्ति में A बाएँ से 7वें स्थान पर है। दाएँ से स्थान क्या होगा?",
+    "options_en": [
+      "25",
+      "27",
+      "26",
+      "24"
+    ],
+    "options_hi": [
+      "25",
+      "27",
+      "26",
+      "24"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "question_en": "3 : 9 :: 6 : ?",
+    "question_hi": "3 : 9 :: 6 : ?",
+    "options_en": [
+      "38",
+      "37",
+      "35",
+      "36"
+    ],
+    "options_hi": [
+      "38",
+      "37",
+      "35",
+      "36"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "question_en": "Find the next term: 2, 4, 8, 16, ?",
+    "question_hi": "अगला पद ज्ञात करें: 2, 4, 8, 16, ?",
+    "options_en": [
+      "30",
+      "34",
+      "32",
+      "36"
+    ],
+    "options_hi": [
+      "30",
+      "34",
+      "32",
+      "36"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "question_en": "If each letter is replaced by the next alphabet letter (Z→A), how is TRAIN coded?",
+    "question_hi": "यदि प्रत्येक अक्षर को वर्णमाला के अगले अक्षर से बदलें (Z→A), तो TRAIN का कूट क्या होगा?",
+    "options_en": [
+      "SQZHM",
+      "VTCKP",
+      "USBJO",
+      "TRAIN"
+    ],
+    "options_hi": [
+      "SQZHM",
+      "VTCKP",
+      "USBJO",
+      "TRAIN"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "question_en": "A walks 5 km north, then 2 km south. How far in km is A from the starting point?",
+    "question_hi": "A 5 किमी उत्तर और फिर 2 किमी दक्षिण चलता है। प्रारंभिक बिंदु से दूरी किमी में कितनी है?",
+    "options_en": [
+      "5",
+      "3",
+      "7",
+      "6"
+    ],
+    "options_hi": [
+      "5",
+      "3",
+      "7",
+      "6"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "Complete the series: 4, 9, 14, 19, 24, ?",
+    "question_hi": "श्रृंखला पूरी करें: 4, 9, 14, 19, 24, ?",
+    "options_en": [
+      "29",
+      "32",
+      "27",
+      "30"
+    ],
+    "options_hi": [
+      "29",
+      "32",
+      "27",
+      "30"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "question_en": "In a row of 35 people, A is 9th from the left. What is the position from the right?",
+    "question_hi": "35 लोगों की पंक्ति में A बाएँ से 9वें स्थान पर है। दाएँ से स्थान क्या होगा?",
+    "options_en": [
+      "26",
+      "27",
+      "29",
+      "28"
+    ],
+    "options_hi": [
+      "26",
+      "27",
+      "29",
+      "28"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "4 : 16 :: 7 : ?",
+    "question_hi": "4 : 16 :: 7 : ?",
+    "options_en": [
+      "50",
+      "48",
+      "51",
+      "49"
+    ],
+    "options_hi": [
+      "50",
+      "48",
+      "51",
+      "49"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "question_en": "Find the next term: 3, 6, 12, 24, ?",
+    "question_hi": "अगला पद ज्ञात करें: 3, 6, 12, 24, ?",
+    "options_en": [
+      "50",
+      "52",
+      "46",
+      "48"
+    ],
+    "options_hi": [
+      "50",
+      "52",
+      "46",
+      "48"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "question_en": "If each letter is replaced by the next alphabet letter (Z→A), how is CLOUD coded?",
+    "question_hi": "यदि प्रत्येक अक्षर को वर्णमाला के अगले अक्षर से बदलें (Z→A), तो CLOUD का कूट क्या होगा?",
+    "options_en": [
+      "CLOUD",
+      "BKNTC",
+      "DMPVE",
+      "ENQWF"
+    ],
+    "options_hi": [
+      "CLOUD",
+      "BKNTC",
+      "DMPVE",
+      "ENQWF"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "question_en": "A walks 7 km north, then 3 km south. How far in km is A from the starting point?",
+    "question_hi": "A 7 किमी उत्तर और फिर 3 किमी दक्षिण चलता है। प्रारंभिक बिंदु से दूरी किमी में कितनी है?",
+    "options_en": [
+      "4",
+      "10",
+      "8",
+      "7"
+    ],
+    "options_hi": [
+      "4",
+      "10",
+      "8",
+      "7"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "question_en": "Complete the series: 5, 11, 17, 23, 29, ?",
+    "question_hi": "श्रृंखला पूरी करें: 5, 11, 17, 23, 29, ?",
+    "options_en": [
+      "33",
+      "38",
+      "35",
+      "36"
+    ],
+    "options_hi": [
+      "33",
+      "38",
+      "35",
+      "36"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "question_en": "In a row of 39 people, A is 11th from the left. What is the position from the right?",
+    "question_hi": "39 लोगों की पंक्ति में A बाएँ से 11वें स्थान पर है। दाएँ से स्थान क्या होगा?",
+    "options_en": [
+      "30",
+      "29",
+      "28",
+      "31"
+    ],
+    "options_hi": [
+      "30",
+      "29",
+      "28",
+      "31"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "5 : 25 :: 8 : ?",
+    "question_hi": "5 : 25 :: 8 : ?",
+    "options_en": [
+      "65",
+      "64",
+      "66",
+      "63"
+    ],
+    "options_hi": [
+      "65",
+      "64",
+      "66",
+      "63"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "Find the next term: 4, 8, 16, 32, ?",
+    "question_hi": "अगला पद ज्ञात करें: 4, 8, 16, 32, ?",
+    "options_en": [
+      "68",
+      "66",
+      "64",
+      "62"
+    ],
+    "options_hi": [
+      "68",
+      "66",
+      "64",
+      "62"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "question_en": "If each letter is replaced by the next alphabet letter (Z→A), how is PLANT coded?",
+    "question_hi": "यदि प्रत्येक अक्षर को वर्णमाला के अगले अक्षर से बदलें (Z→A), तो PLANT का कूट क्या होगा?",
+    "options_en": [
+      "OKZMS",
+      "PLANT",
+      "QMBOU",
+      "RNCPV"
+    ],
+    "options_hi": [
+      "OKZMS",
+      "PLANT",
+      "QMBOU",
+      "RNCPV"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "question_en": "A walks 9 km north, then 4 km south. How far in km is A from the starting point?",
+    "question_hi": "A 9 किमी उत्तर और फिर 4 किमी दक्षिण चलता है। प्रारंभिक बिंदु से दूरी किमी में कितनी है?",
+    "options_en": [
+      "9",
+      "5",
+      "13",
+      "10"
+    ],
+    "options_hi": [
+      "9",
+      "5",
+      "13",
+      "10"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "Complete the series: 6, 13, 20, 27, 34, ?",
+    "question_hi": "श्रृंखला पूरी करें: 6, 13, 20, 27, 34, ?",
+    "options_en": [
+      "39",
+      "41",
+      "44",
+      "42"
+    ],
+    "options_hi": [
+      "39",
+      "41",
+      "44",
+      "42"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "In a row of 43 people, A is 13th from the left. What is the position from the right?",
+    "question_hi": "43 लोगों की पंक्ति में A बाएँ से 13वें स्थान पर है। दाएँ से स्थान क्या होगा?",
+    "options_en": [
+      "30",
+      "33",
+      "32",
+      "31"
+    ],
+    "options_hi": [
+      "30",
+      "33",
+      "32",
+      "31"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "question_en": "6 : 36 :: 9 : ?",
+    "question_hi": "6 : 36 :: 9 : ?",
+    "options_en": [
+      "83",
+      "82",
+      "80",
+      "81"
+    ],
+    "options_hi": [
+      "83",
+      "82",
+      "80",
+      "81"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "question_en": "Find the next term: 5, 10, 20, 40, ?",
+    "question_hi": "अगला पद ज्ञात करें: 5, 10, 20, 40, ?",
+    "options_en": [
+      "78",
+      "82",
+      "84",
+      "80"
+    ],
+    "options_hi": [
+      "78",
+      "82",
+      "84",
+      "80"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "question_en": "If each letter is replaced by the next alphabet letter (Z→A), how is BRICK coded?",
+    "question_hi": "यदि प्रत्येक अक्षर को वर्णमाला के अगले अक्षर से बदलें (Z→A), तो BRICK का कूट क्या होगा?",
+    "options_en": [
+      "CSJDL",
+      "DTKEM",
+      "BRICK",
+      "AQHBJ"
+    ],
+    "options_hi": [
+      "CSJDL",
+      "DTKEM",
+      "BRICK",
+      "AQHBJ"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "question_en": "A walks 11 km north, then 5 km south. How far in km is A from the starting point?",
+    "question_hi": "A 11 किमी उत्तर और फिर 5 किमी दक्षिण चलता है। प्रारंभिक बिंदु से दूरी किमी में कितनी है?",
+    "options_en": [
+      "11",
+      "6",
+      "16",
+      "12"
+    ],
+    "options_hi": [
+      "11",
+      "6",
+      "16",
+      "12"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "Complete the series: 7, 15, 23, 31, 39, ?",
+    "question_hi": "श्रृंखला पूरी करें: 7, 15, 23, 31, 39, ?",
+    "options_en": [
+      "45",
+      "47",
+      "48",
+      "50"
+    ],
+    "options_hi": [
+      "45",
+      "47",
+      "48",
+      "50"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "In a row of 47 people, A is 15th from the left. What is the position from the right?",
+    "question_hi": "47 लोगों की पंक्ति में A बाएँ से 15वें स्थान पर है। दाएँ से स्थान क्या होगा?",
+    "options_en": [
+      "35",
+      "33",
+      "32",
+      "34"
+    ],
+    "options_hi": [
+      "35",
+      "33",
+      "32",
+      "34"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "7 : 49 :: 10 : ?",
+    "question_hi": "7 : 49 :: 10 : ?",
+    "options_en": [
+      "100",
+      "99",
+      "101",
+      "102"
+    ],
+    "options_hi": [
+      "100",
+      "99",
+      "101",
+      "102"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "question_en": "Find the next term: 6, 12, 24, 48, ?",
+    "question_hi": "अगला पद ज्ञात करें: 6, 12, 24, 48, ?",
+    "options_en": [
+      "98",
+      "96",
+      "94",
+      "100"
+    ],
+    "options_hi": [
+      "98",
+      "96",
+      "94",
+      "100"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "question_en": "If each letter is replaced by the next alphabet letter (Z→A), how is STONE coded?",
+    "question_hi": "यदि प्रत्येक अक्षर को वर्णमाला के अगले अक्षर से बदलें (Z→A), तो STONE का कूट क्या होगा?",
+    "options_en": [
+      "STONE",
+      "UVQPG",
+      "RSNMD",
+      "TUPOF"
+    ],
+    "options_hi": [
+      "STONE",
+      "UVQPG",
+      "RSNMD",
+      "TUPOF"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "question_en": "A walks 13 km north, then 6 km south. How far in km is A from the starting point?",
+    "question_hi": "A 13 किमी उत्तर और फिर 6 किमी दक्षिण चलता है। प्रारंभिक बिंदु से दूरी किमी में कितनी है?",
+    "options_en": [
+      "19",
+      "13",
+      "14",
+      "7"
+    ],
+    "options_hi": [
+      "19",
+      "13",
+      "14",
+      "7"
+    ],
+    "correctIndex": 3
+  }
+]
