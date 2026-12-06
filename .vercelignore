@@ -7,13 +7,9 @@
 /scripts/
 /tests/
 /supabase/
-/src/
-/data/
-/assets/
-/index.html
-/styles.css
-/data.js
-/package.json
-/package-lock.json
 /README.md
+/DEPLOYMENT.md
+/SECURITY.md
+/CONTENT_REVIEW.md
+/LAUNCH_CHECKLIST.md
 /CHANGELOG.md

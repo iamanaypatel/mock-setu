@@ -1,0 +1,234 @@
+/**
+ * Shared Production Shell: Header, Mobile Drawer, Modals, Toasts, and Footer.
+ * Admin link is NEVER rendered to public/learner users.
+ */
+import { clear, el } from '../lib/dom.js';
+import { getPublicConfig } from '../lib/config.js';
+import { navigate } from '../lib/router.js';
+import { t } from '../i18n/strings.js';
+
+export function announce(text) {
+  const sr = document.getElementById('sr-live');
+  if (!sr) return;
+  sr.textContent = '';
+  setTimeout(() => {
+    sr.textContent = String(text || '');
+  }, 20);
+}
+
+export function showToast(message) {
+  let toast = document.getElementById('toast-pill');
+  if (!toast) {
+    toast = el('div', { id: 'toast-pill', className: 'toast-pill', role: 'status' });
+    document.body.appendChild(toast);
+  }
+  toast.textContent = String(message);
+  toast.style.display = 'block';
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => {
+    toast.style.display = 'none';
+  }, 3400);
+}
+
+export function closeModal() {
+  document.getElementById('active-modal-overlay')?.remove();
+}
+
+export function openModal({ title, bodyNodes = [], actions = [], onClose = null }) {
+  closeModal();
+  const prev = document.activeElement;
+  const overlay = el('div', {
+    id: 'active-modal-overlay',
+    className: 'modal-overlay',
+    role: 'dialog',
+    'aria-modal': 'true',
+    'aria-labelledby': 'modal-title',
+  });
+
+  function close() {
+    document.removeEventListener('keydown', onKey);
+    overlay.remove();
+    if (onClose) onClose();
+    if (prev && typeof prev.focus === 'function') prev.focus();
+  }
+
+  function onKey(ev) {
+    if (ev.key === 'Escape') close();
+  }
+  document.addEventListener('keydown', onKey);
+
+  const card = el('div', { className: 'modal-card stack-md' }, [
+    el('div', { className: 'space-between' }, [
+      el('h2', { id: 'modal-title', text: title }),
+      el('button', { type: 'button', className: 'btn btn-sm', 'aria-label': 'Close dialog', text: '✕', onClick: close }),
+    ]),
+    el('div', { className: 'stack-sm' }, bodyNodes),
+    el('div', { className: 'flex-row', style: { justifyContent: 'flex-end' } }, actions.map((a) =>
+      el('button', {
+        type: 'button',
+        className: `btn ${a.variant || ''}`.trim(),
+        text: a.label,
+        onClick: async () => {
+          if (a.onClick) {
+            const ok = await a.onClick();
+            if (ok !== false) close();
+          } else {
+            close();
+          }
+        },
+      })
+    )),
+  ]);
+
+  overlay.appendChild(card);
+  document.body.appendChild(overlay);
+  card.querySelector('button, input, select, textarea')?.focus();
+  return { close };
+}
+
+function navAnchor(href, label, active) {
+  return el('a', {
+    className: `nav-link ${active ? 'active' : ''}`,
+    href,
+    text: label,
+    onClick: (ev) => {
+      ev.preventDefault();
+      navigate(href);
+    },
+  });
+}
+
+export function renderShell(root, ctx, activeRoute, contentNode, { cbtFocusMode = false } = {}) {
+  const { lang, user, staffRole } = ctx.state;
+  const cfg = getPublicConfig();
+  clear(root);
+
+  if (cbtFocusMode) {
+    const main = el('main', { id: 'main-content', tabIndex: -1 }, [contentNode]);
+    root.appendChild(main);
+    return;
+  }
+
+  const navItems = [
+    { id: 'exams', href: '/exams', label: t('navExams', lang) },
+    { id: 'test-series', href: '/test-series', label: t('navSeries', lang) },
+    { id: 'custom-test', href: '/custom-test', label: t('navPractice', lang) },
+    { id: 'study', href: '/study', label: t('navStudy', lang) },
+  ];
+
+  let mobileNav = null;
+  const isStaff = ['owner', 'admin', 'editor', 'reviewer'].includes(staffRole);
+
+  const header = el('header', { className: 'site-header no-print' }, [
+    el('div', { className: 'container header-inner' }, [
+      el('a', {
+        className: 'brand-link',
+        href: '/',
+        'aria-label': 'Mock Setu Home',
+        onClick: (ev) => {
+          ev.preventDefault();
+          navigate('/');
+        },
+      }, [
+        el('img', { className: 'brand-logo-full', src: '/assets/logo.webp', alt: 'Mock Setu', width: 175, height: 42 }),
+        el('img', { className: 'brand-logo-compact', src: '/assets/logo-mark.webp', alt: 'Mock Setu', width: 36, height: 36 }),
+        el('span', { className: 'brand-title-mobile', text: 'Mock Setu' }),
+      ]),
+      el('nav', { className: 'main-nav', 'aria-label': 'Primary navigation' }, [
+        ...navItems.map((i) => navAnchor(i.href, i.label, activeRoute === i.id)),
+        user ? navAnchor('/dashboard', t('navDashboard', lang), activeRoute === 'dashboard') : null,
+        isStaff ? navAnchor('/admin', 'CMS Admin', activeRoute === 'admin') : null,
+      ]),
+      el('div', { className: 'header-actions' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn btn-sm',
+          id: 'global-lang-toggle',
+          text: lang === 'en' ? 'EN / हिं' : 'हिं / EN',
+          'aria-label': 'Switch language between English and Hindi',
+          onClick: () => ctx.toggleLang(),
+        }),
+        user
+          ? el('a', {
+              className: 'btn btn-primary btn-sm',
+              href: '/profile',
+              text: t('navProfile', lang),
+              onClick: (ev) => {
+                ev.preventDefault();
+                navigate('/profile');
+              },
+            })
+          : el('a', {
+              className: 'btn btn-primary btn-sm',
+              href: '/login',
+              text: t('navLogin', lang),
+              onClick: (ev) => {
+                ev.preventDefault();
+                navigate('/login');
+              },
+            }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-sm menu-toggle',
+          'aria-label': 'Open navigation menu',
+          'aria-expanded': 'false',
+          text: '☰',
+          onClick: (ev) => {
+            if (!mobileNav) return;
+            const open = mobileNav.classList.toggle('open');
+            ev.currentTarget.setAttribute('aria-expanded', open ? 'true' : 'false');
+          },
+        }),
+      ]),
+    ]),
+    (mobileNav = el('nav', { className: 'mobile-drawer-nav', 'aria-label': 'Mobile navigation' }, [
+      navAnchor('/', 'Home', activeRoute === 'home'),
+      ...navItems.map((i) => navAnchor(i.href, i.label, activeRoute === i.id)),
+      navAnchor('/pyqs', 'PYQ Library', activeRoute === 'pyqs'),
+      navAnchor('/daily', 'Daily Practice', activeRoute === 'daily'),
+      navAnchor('/dashboard', t('navDashboard', lang), activeRoute === 'dashboard'),
+      isStaff ? navAnchor('/admin', 'CMS Admin', activeRoute === 'admin') : null,
+    ])),
+  ]);
+
+  const main = el('main', { id: 'main-content', className: 'main-area', tabIndex: -1 }, [
+    el('div', { className: 'container' }, [contentNode]),
+  ]);
+
+  const footer = el('footer', { className: 'site-footer no-print' }, [
+    el('div', { className: 'container footer-grid' }, [
+      el('div', { className: 'stack-sm' }, [
+        el('img', { src: '/assets/logo.webp', alt: 'Mock Setu', width: 155, height: 38, style: { height: '38px', width: 'auto' } }),
+        el('p', { className: 'small muted', text: t('aboutText', lang) }),
+        el('p', { className: 'small muted', text: t('disclaimerText', lang) }),
+      ]),
+      el('div', {}, [
+        el('h3', { text: lang === 'hi' ? 'प्लेटफ़ॉर्म' : 'Platform' }),
+        el('ul', { className: 'footer-links' }, [
+          el('li', {}, navAnchor('/exams', t('navExams', lang), false)),
+          el('li', {}, navAnchor('/test-series', t('navSeries', lang), false)),
+          el('li', {}, navAnchor('/pyqs', 'PYQ Library', false)),
+          el('li', {}, navAnchor('/current-affairs', 'Current Affairs', false)),
+          el('li', {}, navAnchor('/study', t('navStudy', lang), false)),
+        ]),
+      ]),
+      el('div', {}, [
+        el('h3', { text: lang === 'hi' ? 'सहायता और नीतियाँ' : 'Legal & Support' }),
+        el('ul', { className: 'footer-links' }, [
+          el('li', {}, navAnchor('/about', 'About', false)),
+          el('li', {}, navAnchor('/contact', 'Contact & Support', false)),
+          el('li', {}, navAnchor('/privacy', 'Privacy Policy', false)),
+          el('li', {}, navAnchor('/terms', 'Terms & Disclaimer', false)),
+        ]),
+        el('p', {
+          className: 'small muted',
+          text: cfg.supportContact || 'Support contact: configure VITE_SUPPORT_CONTACT before launch.',
+        }),
+      ]),
+    ]),
+  ]);
+
+  root.appendChild(header);
+  root.appendChild(main);
+  root.appendChild(footer);
+}

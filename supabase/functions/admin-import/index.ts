@@ -1,13 +1,13 @@
-// Stage B Supabase Edge Function: admin-import
-// Requires authenticated admin/editor role in public.roles,
-// validates canonical V2 records, writes idempotently, and records audit_logs.
-
+// Mock Setu 3.0 Edge Function: admin-import
+// Staff-only batch importer calling upsert_question_cms RPC per validated row (never bypasses RLS/roles).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+const EXECUTABLE_RE = /<\s*script\b|<\s*iframe\b|on[a-z]+\s*=|javascript\s*:/i;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -15,91 +15,42 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: corsHeaders });
   }
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-  const admin = createClient(supabaseUrl, serviceKey);
-
   try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const authHeader = req.headers.get('Authorization') || '';
-    const jwt = authHeader.replace(/^Bearer\s+/i, '');
-    if (!jwt) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: corsHeaders });
-
-    const { data: userData } = await admin.auth.getUser(jwt);
-    const userId = userData?.user?.id;
-    if (!userId) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: corsHeaders });
-
-    const { data: roleRow } = await admin.from('roles').select('role').eq('user_id', userId).single();
-    if (!roleRow || !['admin', 'editor'].includes(roleRow.role)) {
-      return new Response(JSON.stringify({ error: 'Forbidden: admin or editor role required' }), { status: 403, headers: corsHeaders });
+    if (!authHeader.startsWith('Bearer ')) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: corsHeaders });
     }
 
-    const { bundle } = await req.json();
-    if (!bundle || !Array.isArray(bundle.questions) || bundle.questions.length === 0) {
-      return new Response(JSON.stringify({ error: 'Invalid V2 bundle payload' }), { status: 400, headers: corsHeaders });
-    }
-
-    let inserted = 0;
-    for (const q of bundle.questions) {
-      if (
-        !q.id ||
-        !q.subjectPool ||
-        !q.question_en?.trim() ||
-        !q.question_hi?.trim() ||
-        !Array.isArray(q.options_en) ||
-        q.options_en.length !== 4 ||
-        !Array.isArray(q.options_hi) ||
-        q.options_hi.length !== 4 ||
-        !Number.isInteger(q.correctIndex) ||
-        q.correctIndex < 0 ||
-        q.correctIndex > 3
-      ) {
-        return new Response(JSON.stringify({ error: `Validation failed on question ${q?.id || 'unknown'}` }), { status: 400, headers: corsHeaders });
-      }
-
-      const { data: existing } = await admin.from('questions').select('id').eq('id', q.id).maybeSingle();
-      if (existing) continue;
-
-      await admin.from('questions').insert({
-        id: q.id,
-        subject_pool: q.subjectPool,
-        topic: q.topic || 'general',
-        difficulty: q.difficulty || 'medium',
-        origin: q.origin || 'original_practice',
-        review_status: q.reviewStatus || 'pending_review',
-        tags: q.tags || [],
-        current_version: 1,
-        created_by: userId
-      });
-
-      await admin.from('question_versions').insert({
-        question_id: q.id,
-        version: 1,
-        question_en: q.question_en.trim(),
-        question_hi: q.question_hi.trim(),
-        options_en: q.options_en.map((o: string) => o.trim()),
-        options_hi: q.options_hi.map((o: string) => o.trim()),
-        correct_index: q.correctIndex,
-        explanation_en: q.explanation_en || null,
-        explanation_hi: q.explanation_hi || null,
-        edited_by: userId
-      });
-
-      inserted += 1;
-    }
-
-    await admin.from('audit_logs').insert({
-      actor_id: userId,
-      action: 'admin_import_batch',
-      entity_type: 'questions',
-      entity_id: `batch_${Date.now()}`,
-      metadata: { inserted }
+    const client = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
     });
 
-    return new Response(JSON.stringify({ ok: true, inserted }), {
+    const { questions = [] } = await req.json();
+    if (!Array.isArray(questions) || questions.length === 0 || questions.length > 500) {
+      return new Response(JSON.stringify({ error: 'questions array (1..500) required' }), { status: 400, headers: corsHeaders });
+    }
+
+    const results = [];
+    for (const q of questions) {
+      const textBlob = `${q.question_en || ''} ${q.question_hi || ''} ${(q.options_en || []).join(' ')} ${(q.options_hi || []).join(' ')}`;
+      if (EXECUTABLE_RE.test(textBlob)) {
+        return new Response(JSON.stringify({ error: `Executable markup rejected on ${q.id || 'item'}` }), { status: 400, headers: corsHeaders });
+      }
+      const { data, error } = await client.rpc('upsert_question_cms', { p_payload: q });
+      if (error) {
+        const code = error.message.includes('FORBIDDEN') ? 403 : 400;
+        return new Response(JSON.stringify({ error: error.message, failedId: q.id }), { status: code, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
+      results.push(data);
+    }
+
+    return new Response(JSON.stringify({ ok: true, count: results.length, results }), {
       status: 200,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: corsHeaders });
+    return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   }
 });

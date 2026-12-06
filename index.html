@@ -1,158 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mock Setu | Bilingual CBT Mock Tests &amp; Exam Practice</title>
-  <meta name="description" content="Practice Indian competitive exams with English and Hindi questions, CBT-style mock tests and answer review. Explore available practice tests on Mock Setu." />
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="styles.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mock Setu | Practice Smarter. Prepare With Confidence.</title>
+  <meta name="description" content="Mock Setu — Independent bilingual (English &amp; Hindi) competitive-exam CBT practice platform. Your bridge to exam readiness.">
+  <meta name="theme-color" content="#1D4ED8">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
 </head>
 <body>
-  <a href="#app-main" class="skip-link">Skip to main content</a>
-
-  <!-- Global Toast Notification -->
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-
-  <!-- Stage A Local Demo Environment Banner (Hidden in CBT Mode) -->
-  <div id="demo-banner" class="demo-banner" role="region" aria-label="Environment Notice" hidden>
-    <div class="container demo-banner-inner">
-      <p id="demo-banner-text" class="demo-banner-text"></p>
-      <label class="demo-starter-toggle">
-        <input type="checkbox" id="toggle-include-pending" checked />
-        <span id="toggle-include-pending-label">Preview pending-review starter bank (165 Qs)</span>
-      </label>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="app" class="app-root">
+    <div class="boot-loading" role="status">
+      <img src="/assets/logo-mark.webp" alt="Mock Setu" width="44" height="44">
+      <p>Loading Mock Setu...</p>
     </div>
   </div>
-
-  <!-- Top Navbar (Hidden in CBT Mode) -->
-  <header id="site-navbar" class="navbar">
-    <div class="container navbar-inner">
-      <a href="#/home" class="brand" data-route="home" aria-label="Mock Setu Home">
-        <img src="assets/logo.svg" alt="Mock Setu — Bilingual CBT Platform" class="brand-logo-full" width="165" height="44" />
-        <img src="assets/logo-mark.svg" alt="Mock Setu" class="brand-logo-mark" width="38" height="38" />
-      </a>
-
-      <button
-        type="button"
-        id="btn-mobile-menu"
-        class="btn btn-outline mobile-menu-btn"
-        aria-expanded="false"
-        aria-controls="primary-nav"
-        aria-label="Toggle Navigation Menu"
-      >
-        <span aria-hidden="true">&#9776;</span>
-      </button>
-
-      <nav id="primary-nav" class="nav-links" aria-label="Primary Navigation">
-        <a href="#/exams" class="nav-link" data-route="exams">Exams</a>
-        <a href="#/mocks" class="nav-link" data-route="mocks">Mock Tests</a>
-        <a href="#/daily" class="nav-link" data-route="daily">Daily Practice</a>
-        <a href="#/material" class="nav-link" data-route="material">Study Material</a>
-        <a href="#/dashboard" class="nav-link" data-route="dashboard">My Dashboard</a>
-        <a href="#/admin" class="nav-link" id="nav-admin-link" data-route="admin">Admin Panel</a>
-
-        <div class="nav-controls">
-          <div class="lang-toggle" role="group" aria-label="Site Language Switch">
-            <button type="button" class="lang-btn active" data-site-lang="en">EN</button>
-            <button type="button" class="lang-btn" data-site-lang="hi">हिंदी</button>
-          </div>
-          <a href="#/mocks" class="btn btn-primary btn-sm nav-start-cta" id="nav-start-cta" data-route="mocks">Start Mock</a>
-        </div>
-      </nav>
+  <noscript>
+    <div style="max-width:680px;margin:32px auto;padding:20px;border:1px solid #E5E7EB;border-radius:10px;font-family:system-ui,sans-serif;">
+      <h1>Mock Setu</h1>
+      <p>JavaScript is required to use the Mock Setu competitive-exam CBT practice platform.</p>
     </div>
-  </header>
-
-  <main id="app-main" tabindex="-1">
-    <noscript>
-      <div class="container notice-box" style="margin-top: 24px;">
-        <strong>JavaScript Required:</strong> Mock Setu requires JavaScript enabled to run the CBT test engine and local question bank.
-      </div>
-    </noscript>
-
-    <!-- View Containers -->
-    <section id="view-home" class="view" hidden></section>
-    <section id="view-exams" class="view" hidden></section>
-    <section id="view-mocks" class="view" hidden></section>
-    <section id="view-daily" class="view" hidden></section>
-    <section id="view-pyq" class="view" hidden></section>
-    <section id="view-material" class="view" hidden></section>
-    <section id="view-dashboard" class="view" hidden></section>
-    <section id="view-static" class="view" hidden></section>
-    <section id="view-admin" class="view" hidden></section>
-
-    <!-- Authentic CBT Engine View -->
-    <section id="view-cbt" class="view cbt-view" hidden></section>
-
-    <!-- Result & Detailed Review View -->
-    <section id="view-result" class="view" hidden></section>
-  </main>
-
-  <!-- Site Footer (Hidden in CBT Mode) -->
-  <footer id="site-footer" class="footer">
-    <div class="container footer-inner">
-      <div class="footer-brand">
-        <img src="assets/logo.svg" alt="Mock Setu" class="footer-logo" width="150" height="40" />
-        <p id="footer-disclaimer" class="footer-tagline"></p>
-        <p id="footer-contact-note" class="footer-subnote"></p>
-      </div>
-      <div class="footer-columns">
-        <div class="footer-col">
-          <h3>Practice</h3>
-          <a href="#/home" data-route="home">Home</a>
-          <a href="#/exams" data-route="exams">Explore Exams</a>
-          <a href="#/mocks" data-route="mocks">Mock Tests</a>
-          <a href="#/daily" data-route="daily">Daily Practice</a>
-        </div>
-        <div class="footer-col">
-          <h3>Resources</h3>
-          <a href="#/pyq" data-route="pyq">PYQ Library</a>
-          <a href="#/material" data-route="material">Study Material</a>
-          <a href="#/dashboard" data-route="dashboard">My Dashboard</a>
-          <a href="#/admin" id="footer-admin-link" data-route="admin">Admin Panel (Local)</a>
-        </div>
-        <div class="footer-col">
-          <h3>Platform</h3>
-          <a href="#/about" data-route="about">About</a>
-          <a href="#/contact" data-route="contact">Contact</a>
-          <a href="#/privacy" data-route="privacy">Privacy</a>
-          <a href="#/terms" data-route="terms">Terms</a>
-        </div>
-      </div>
-    </div>
-    <div class="container footer-bottom">
-      <span>&copy; 2026 Mock Setu &middot; Independent Competitive-Exam Practice Platform</span>
-      <span id="footer-env-label" class="badge">Stage A Local Demo</span>
-    </div>
-  </footer>
-
-  <!-- Pre-test Instructions & Consent Modal -->
-  <div id="pretest-modal" class="modal-backdrop" hidden>
-    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="pretest-modal-title">
-      <div class="modal-header">
-        <h2 id="pretest-modal-title">Test Instructions</h2>
-        <button type="button" id="btn-pretest-close" class="btn btn-outline btn-sm" aria-label="Close Instructions">&times;</button>
-      </div>
-      <div id="pretest-modal-body" class="modal-body"></div>
-      <div class="modal-actions">
-        <button type="button" id="btn-pretest-cancel" class="btn btn-outline">Cancel</button>
-        <button type="button" id="btn-pretest-begin" class="btn btn-primary" disabled>Begin Test</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Reusable Generic Dialog Modal -->
-  <div id="app-modal" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="app-modal-title">
-      <div class="modal-header">
-        <h2 id="app-modal-title">Confirm</h2>
-        <button type="button" id="btn-app-modal-close" class="btn btn-outline btn-sm" aria-label="Close Dialog">&times;</button>
-      </div>
-      <div id="app-modal-body" class="modal-body"></div>
-      <div id="app-modal-actions" class="modal-actions"></div>
-    </div>
-  </div>
-
-  <script type="module" src="src/main.js"></script>
+  </noscript>
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>

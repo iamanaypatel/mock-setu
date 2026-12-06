@@ -2,6 +2,10 @@
 .env.*
 !.env.example
 .vercel
+dist/
 node_modules/
+supabase/.temp/
+content/private-imports/exports/
+*.bak
 .DS_Store
-.env*
+tmp/
