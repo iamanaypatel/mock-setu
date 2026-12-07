@@ -32,6 +32,7 @@ async function bootstrap() {
   const cfg = getPublicConfig();
 
   let activeController = null;
+  let renderSeq = 0;
 
   const ctx = {
     state: {
@@ -52,8 +53,8 @@ async function bootstrap() {
       ctx.state.textSize = sz;
       saveUiPreferences({ textSize: sz });
     },
-    async refreshAuth() {
-      const auth = await loadAuthSession();
+    async refreshAuth(providedSession = null) {
+      const auth = await loadAuthSession(providedSession);
       ctx.state.user = auth.user;
       ctx.state.staffRole = auth.role;
       ctx.state.profile = auth.profile;
@@ -66,16 +67,20 @@ async function bootstrap() {
     try {
       await ctx.refreshAuth();
       const client = getSupabaseClient();
-      client?.auth.onAuthStateChange((event) => {
+      client?.auth.onAuthStateChange((event, session) => {
         if (event === 'PASSWORD_RECOVERY') {
           ctx.state.passwordRecovery = true;
         }
-        void ctx.refreshAuth().then(() => {
-          if (event === 'PASSWORD_RECOVERY') {
-            window.history.replaceState({}, '', '/login?recovery=1');
-          }
-          if (!activeController) void renderRoute();
-        });
+        if (event === 'INITIAL_SESSION') return;
+        // Defer outside Supabase Auth lock callback to avoid deadlock with signInWithPassword
+        setTimeout(() => {
+          void ctx.refreshAuth(session || null).then(() => {
+            if (event === 'PASSWORD_RECOVERY') {
+              window.history.replaceState({}, '', '/login?recovery=1');
+            }
+            if (!activeController) void renderRoute();
+          });
+        }, 0);
       });
     } catch {
       // Backend unreachable handled cleanly per route
@@ -101,6 +106,7 @@ async function bootstrap() {
   }
 
   async function renderRoute() {
+    const mySeq = ++renderSeq;
     closeModal();
     if (activeController?.cleanup) {
       activeController.cleanup();
@@ -202,6 +208,13 @@ async function bootstrap() {
       contentNode = renderBackendUnavailableView(ctx, err);
     }
 
+    if (mySeq !== renderSeq) {
+      if (activeController?.cleanup) {
+        activeController.cleanup();
+        activeController = null;
+      }
+      return;
+    }
     renderShell(rootEl, ctx, info.route, contentNode, { cbtFocusMode });
     if (!cbtFocusMode) window.scrollTo(0, 0);
   }

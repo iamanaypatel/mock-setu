@@ -26,8 +26,8 @@ export function renderAuthView(ctx) {
   const isRecovery = Boolean(ctx.state.passwordRecovery || hash.includes('type=recovery') || search.includes('recovery=1'));
 
   if (ctx.state.user && !isRecovery) {
-    navigate('/dashboard', {}, { replace: true });
-    return el('div', {});
+    setTimeout(() => navigate('/dashboard', {}, { replace: true }), 0);
+    return el('div', { className: 'card', text: 'Signed in. Opening your dashboard...' });
   }
 
   let mode = isRecovery ? 'update_password' : 'login'; // login | signup | reset | update_password
@@ -62,8 +62,8 @@ export function renderAuthView(ctx) {
         msgEl.style.display = 'none';
         try {
           if (mode === 'login') {
-            await signInWithEmail(email.trim(), password);
-            await ctx.refreshAuth();
+            const data = await signInWithEmail(email.trim(), password);
+            await ctx.refreshAuth(data?.session || null);
             navigate('/dashboard');
           } else if (mode === 'signup') {
             const res = await signUpWithEmail(email.trim(), password, displayName.trim());
@@ -96,7 +96,14 @@ export function renderAuthView(ctx) {
         } catch (err) {
           msgEl.className = 'notice-banner danger';
           msgEl.style.display = 'block';
-          msgEl.textContent = err.message || 'Authentication failed';
+          const rawMsg = String(err?.message || 'Authentication failed');
+          if (/email not confirmed/i.test(rawMsg)) {
+            msgEl.textContent = 'Email not confirmed yet. Open Supabase Dashboard -> Authentication -> Users -> Confirm user (or verify via email link), then sign in again.';
+          } else if (/invalid login credentials/i.test(rawMsg)) {
+            msgEl.textContent = 'Invalid email or password. Confirm that this user exists in Supabase Dashboard -> Authentication -> Users and check your password or use Forgot Password.';
+          } else {
+            msgEl.textContent = rawMsg;
+          }
         } finally {
           submitBtn.disabled = false;
         }
@@ -117,7 +124,14 @@ export function renderAuthView(ctx) {
       mode !== 'reset'
         ? el('div', {}, [
             el('label', { className: 'field-label', htmlFor: 'auth-pass', text: mode === 'update_password' ? 'New Password' : 'Password' }),
-            el('input', { id: 'auth-pass', type: 'password', required: true, minLength: 8, placeholder: 'Minimum 8 characters', onInput: (e) => { password = e.target.value; } }),
+            el('input', {
+              id: 'auth-pass',
+              type: 'password',
+              required: true,
+              ...(mode === 'login' ? {} : { minLength: 8 }),
+              placeholder: mode === 'login' ? 'Enter your password' : 'Minimum 8 characters',
+              onInput: (e) => { password = e.target.value; },
+            }),
           ])
         : null,
       mode === 'update_password'

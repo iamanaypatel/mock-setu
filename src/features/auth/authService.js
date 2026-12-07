@@ -35,24 +35,36 @@ export async function ensureGuestToken() {
   return data.guest_token;
 }
 
-export async function loadAuthSession() {
+export async function loadAuthSession(providedSession = null) {
   const client = getSupabaseClient();
   if (!client) return { user: null, session: null, role: 'anon', profile: null };
 
-  const { data: { session } } = await client.auth.getSession();
+  const session = providedSession ?? (await client.auth.getSession()).data?.session ?? null;
   const user = session?.user || null;
   if (!user) return { user: null, session: null, role: 'anon', profile: null };
 
-  const [{ data: roleVal }, { data: profile }] = await Promise.all([
-    client.rpc('get_user_role', { p_uid: user.id }),
-    client.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+  const [roleRes, profileRes] = await Promise.all([
+    client.rpc('get_user_role', { p_uid: user.id }).catch(() => ({ data: null })),
+    client.from('profiles').select('*').eq('id', user.id).maybeSingle().catch(() => ({ data: null })),
   ]);
+
+  let profile = profileRes?.data || null;
+  if (!profile) {
+    const fallbackName = user.user_metadata?.display_name || (user.email ? user.email.split('@')[0] : 'Learner');
+    const inserted = await client
+      .from('profiles')
+      .upsert({ id: user.id, display_name: fallbackName }, { onConflict: 'id' })
+      .select('*')
+      .maybeSingle()
+      .catch(() => ({ data: null }));
+    profile = inserted?.data || null;
+  }
 
   return {
     user,
     session,
-    role: roleVal || 'learner',
-    profile: profile || null,
+    role: roleRes?.data || 'learner',
+    profile,
   };
 }
 
