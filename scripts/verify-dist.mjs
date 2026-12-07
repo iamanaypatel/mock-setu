@@ -16,6 +16,16 @@ assert.ok(fs.existsSync(path.join(DIST, 'assets/favicon.png')), 'dist/assets/fav
 assert.ok(fs.existsSync(path.join(DIST, 'robots.txt')), 'dist/robots.txt missing');
 assert.ok(fs.existsSync(path.join(DIST, 'sitemap.xml')), 'dist/sitemap.xml missing');
 
+const sitemapText = fs.readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8');
+const locs = [...sitemapText.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+assert.ok(locs.length >= 10, 'dist/sitemap.xml must include core public routes');
+for (const loc of locs) {
+  assert.match(loc, /^https:\/\/[^/]+/, `Sitemap URL must be absolute https:// URL, found: ${loc}`);
+}
+
+const robotsText = fs.readFileSync(path.join(DIST, 'robots.txt'), 'utf8');
+assert.match(robotsText, /^Sitemap:\s*https:\/\/[^\s]+\/sitemap\.xml/m, 'dist/robots.txt must declare an absolute Sitemap URL');
+
 function walk(dir) {
   let out = [];
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -1,10 +1,17 @@
--- Mock Setu 3.0 — Combined Idempotent Setup SQL (001 + 002 + 003 + 004)
--- Paste and run once in Supabase Dashboard -> SQL Editor.
+-- Mock Setu 3.0 Complete Idempotent Database Setup (001..005)
+
+-- === supabase/migrations/001_schema_and_security.sql ===
 
 -- Mock Setu 3.0 — Migration 001: Production Schema & Restricted Assessment Schema
 -- Designed for Supabase PostgreSQL 15/16+ (also testable on local PostgreSQL 16).
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE SCHEMA IF NOT EXISTS extensions;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pgcrypto') THEN
+    CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+  END IF;
+END $$;
 
 -- Ensure auth.users exists in non-Supabase local test environments; on Supabase auth.users already exists.
 DO $$
@@ -443,7 +450,9 @@ CREATE INDEX IF NOT EXISTS idx_attempt_results_rank ON public.attempt_results(te
 CREATE INDEX IF NOT EXISTS idx_tests_slug ON public.tests(slug);
 CREATE INDEX IF NOT EXISTS idx_resources_kind_status ON public.resources(kind, review_status);
 
--- Mock Setu 3.0 — Migration 002: Role Helpers, Strict RLS Policies, Explicit Grants & Security-Invoker Views
+-- === supabase/migrations/002_rls_and_grants.sql ===
+
+-- Mock Setu 3.0 — Migration 002: Role Helpers, Strict RLS Policies, Explicit Grants & Workflow Guards
 
 -- Ensure standard Supabase roles exist even in standalone local PostgreSQL testing
 DO $$
@@ -460,6 +469,12 @@ BEGIN
 END $$;
 
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+DO $$
+BEGIN
+  GRANT USAGE ON SCHEMA extensions TO anon, authenticated, service_role;
+EXCEPTION WHEN insufficient_privilege THEN
+  NULL;
+END $$;
 
 -- STRICT: Zero access to private_assessment schema for anon/authenticated
 REVOKE ALL ON SCHEMA private_assessment FROM PUBLIC, anon, authenticated;
@@ -467,38 +482,111 @@ REVOKE ALL ON ALL TABLES IN SCHEMA private_assessment FROM PUBLIC, anon, authent
 GRANT USAGE ON SCHEMA private_assessment TO service_role;
 GRANT ALL ON ALL TABLES IN SCHEMA private_assessment TO service_role;
 
--- Role check helpers (SECURITY DEFINER with pinned search_path)
-CREATE OR REPLACE FUNCTION public.get_user_role(p_uid uuid)
-RETURNS text
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
-  SELECT COALESCE(
-    (SELECT role FROM public.user_roles WHERE user_id = p_uid),
-    'learner'
-  );
-$$;
-
-CREATE OR REPLACE FUNCTION public.has_staff_role(p_uid uuid, p_roles text[] DEFAULT ARRAY['owner', 'admin', 'editor', 'reviewer'])
+-- Zero-argument RLS staff check helper (safe for anon RLS evaluation; binds strictly to auth.uid() with no UID enumeration vector)
+CREATE OR REPLACE FUNCTION public.current_user_is_staff(
+  p_roles text[] DEFAULT ARRAY['owner', 'admin', 'editor', 'reviewer']
+)
 RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM public.user_roles
-    WHERE user_id = p_uid AND role = ANY(p_roles)
-  );
+  SELECT CASE
+    WHEN auth.uid() IS NULL THEN false
+    ELSE EXISTS (
+      SELECT 1 FROM public.user_roles
+      WHERE user_id = auth.uid() AND role = ANY(p_roles)
+    )
+  END;
 $$;
 
-REVOKE EXECUTE ON FUNCTION public.get_user_role(uuid) FROM PUBLIC;
+-- Role lookup helper: prevents arbitrary role discovery of other users
+CREATE OR REPLACE FUNCTION public.get_user_role(p_uid uuid)
+RETURNS text
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_caller uuid := auth.uid();
+  v_pg_role text := COALESCE(NULLIF(current_setting('role', true), ''), 'none');
+  v_jwt_role text := COALESCE(NULLIF(current_setting('request.jwt.claim.role', true), ''), '');
+BEGIN
+  IF p_uid IS NULL THEN
+    RETURN 'learner';
+  END IF;
+
+  IF v_caller IS DISTINCT FROM p_uid THEN
+    IF NOT (
+      (v_pg_role IN ('service_role', 'none', 'postgres', 'supabase_admin') AND v_jwt_role NOT IN ('anon', 'authenticated'))
+      OR (v_caller IS NOT NULL AND EXISTS (
+        SELECT 1 FROM public.user_roles ur
+        WHERE ur.user_id = v_caller AND ur.role IN ('owner', 'admin')
+      ))
+    ) THEN
+      RAISE EXCEPTION 'FORBIDDEN: Cannot inspect another user role';
+    END IF;
+  END IF;
+
+  RETURN COALESCE(
+    (SELECT role FROM public.user_roles WHERE user_id = p_uid),
+    'learner'
+  );
+END;
+$$;
+
+-- Parameterized staff helper retained for RPC compatibility; anon/learners cannot enumerate arbitrary UIDs
+CREATE OR REPLACE FUNCTION public.has_staff_role(
+  p_uid uuid,
+  p_roles text[] DEFAULT ARRAY['owner', 'admin', 'editor', 'reviewer']
+)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_caller uuid := auth.uid();
+  v_pg_role text := COALESCE(NULLIF(current_setting('role', true), ''), 'none');
+  v_jwt_role text := COALESCE(NULLIF(current_setting('request.jwt.claim.role', true), ''), '');
+BEGIN
+  IF p_uid IS NULL THEN
+    RETURN false;
+  END IF;
+
+  IF v_caller IS NOT DISTINCT FROM p_uid THEN
+    RETURN EXISTS (
+      SELECT 1 FROM public.user_roles
+      WHERE user_id = p_uid AND role = ANY(p_roles)
+    );
+  END IF;
+
+  IF (v_pg_role IN ('service_role', 'none', 'postgres', 'supabase_admin') AND v_jwt_role NOT IN ('anon', 'authenticated'))
+     OR (v_caller IS NOT NULL AND EXISTS (
+       SELECT 1 FROM public.user_roles ur
+       WHERE ur.user_id = v_caller AND ur.role IN ('owner', 'admin')
+     )) THEN
+    RETURN EXISTS (
+      SELECT 1 FROM public.user_roles
+      WHERE user_id = p_uid AND role = ANY(p_roles)
+    );
+  END IF;
+
+  RETURN false;
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.current_user_is_staff(text[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.current_user_is_staff(text[]) TO anon, authenticated, service_role;
+
+REVOKE EXECUTE ON FUNCTION public.get_user_role(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_user_role(uuid) TO authenticated, service_role;
 
 REVOKE EXECUTE ON FUNCTION public.has_staff_role(uuid, text[]) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.has_staff_role(uuid, text[]) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.has_staff_role(uuid, text[]) TO anon, authenticated, service_role;
 
 -- Public catalog view (only exposes public exams & published test counts; never unpublished drafts or answer keys)
 CREATE OR REPLACE VIEW public.public_published_tests_summary
@@ -536,8 +624,6 @@ LEFT JOIN public.exam_versions ev ON ev.id = t.exam_version_id
 LEFT JOIN public.exams e ON e.id = ev.exam_id
 WHERE t.status = 'published' AND t.is_public = true;
 
-GRANT SELECT ON public.public_published_tests_summary TO anon, authenticated;
-
 -- Enable RLS on every public table
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
@@ -566,165 +652,330 @@ ALTER TABLE public.review_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.rate_limits ENABLE ROW LEVEL SECURITY;
 
--- Table grants (least privilege: learners cannot directly insert/update scores, roles, answer keys, or published items)
-REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+-- Table grants (least privilege; never grant ALL/TRUNCATE/REFERENCES/TRIGGER to anon or authenticated)
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC, anon, authenticated;
 
 GRANT SELECT, INSERT, UPDATE ON public.profiles TO authenticated;
-GRANT SELECT ON public.user_roles TO authenticated;
-GRANT SELECT ON public.categories, public.exams, public.exam_versions, public.subjects, public.topics, public.test_series, public.tests, public.test_versions, public.test_sections, public.resources TO anon, authenticated;
-GRANT SELECT ON public.attempts, public.attempt_items, public.responses, public.attempt_results TO authenticated;
-GRANT SELECT, INSERT, DELETE ON public.bookmarks TO authenticated;
-GRANT SELECT, INSERT ON public.issue_reports TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.user_roles TO authenticated;
 
--- Staff CMS direct table privileges (gated strictly by RLS policies below)
-GRANT ALL ON public.categories, public.exams, public.exam_versions, public.subjects, public.topics, public.questions, public.question_versions, public.exam_question_mapping, public.test_series, public.tests, public.test_versions, public.test_sections, public.test_question_mapping, public.resources, public.review_events, public.issue_reports, public.audit_logs TO authenticated;
+-- Public & authenticated read grants (strictly filtered by RLS)
+GRANT SELECT ON public.categories, public.exams, public.exam_versions, public.subjects, public.topics, public.test_series, public.tests, public.test_versions, public.test_sections, public.resources TO anon, authenticated;
+
+-- CRITICAL: Restores SELECT on view AFTER broad table revocation above
+GRANT SELECT ON public.public_published_tests_summary TO anon, authenticated, service_role;
+
+-- Authenticated read-only grants (protected by RLS ownership or staff check)
+GRANT SELECT ON public.attempts, public.attempt_items, public.responses, public.attempt_results TO authenticated;
+GRANT SELECT ON public.questions, public.question_versions, public.exam_question_mapping, public.test_question_mapping, public.review_events, public.audit_logs TO authenticated;
+
+-- Authenticated learner self-service grants
+GRANT SELECT, INSERT, DELETE ON public.bookmarks TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.issue_reports TO authenticated;
+
+-- Narrow non-workflow staff CMS write grants (strictly RLS-gated; workflow tables remain RPC-only!)
+GRANT INSERT, UPDATE, DELETE ON public.categories, public.exams, public.exam_versions, public.subjects, public.topics, public.exam_question_mapping, public.test_series, public.resources TO authenticated;
+
+-- Defensive explicit revocation of unsafe privileges across ALL tables in public schema
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON ALL TABLES IN SCHEMA public FROM PUBLIC, anon, authenticated;
+
 GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+
+-- Workflow integrity triggers (defense-in-depth against review/publishing bypass)
+CREATE OR REPLACE FUNCTION private_assessment.enforce_question_workflow()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, private_assessment
+AS $$
+DECLARE
+  v_ctx text := COALESCE(NULLIF(current_setting('app.cms_workflow_context', true), ''), '');
+  v_role text := COALESCE(NULLIF(current_setting('role', true), ''), '');
+BEGIN
+  IF v_role IN ('anon', 'authenticated') AND v_ctx <> 'rpc' THEN
+    RAISE EXCEPTION 'WORKFLOW_BYPASS_DENIED: Question writes must use authorized CMS RPCs';
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.review_status IN ('approved', 'published') AND v_ctx <> 'rpc' THEN
+      RAISE EXCEPTION 'WORKFLOW_BYPASS_DENIED: Questions cannot bypass review directly into % status', NEW.review_status;
+    END IF;
+  ELSIF TG_OP = 'UPDATE' THEN
+    IF NEW.review_status IS DISTINCT FROM OLD.review_status AND v_ctx <> 'rpc' THEN
+      RAISE EXCEPTION 'WORKFLOW_BYPASS_DENIED: Question review_status transitions must use transition_question_status() or publish_test()';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION private_assessment.enforce_test_workflow()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, private_assessment
+AS $$
+DECLARE
+  v_ctx text := COALESCE(NULLIF(current_setting('app.cms_workflow_context', true), ''), '');
+  v_pub_ctx text := COALESCE(NULLIF(current_setting('app.cms_publish_context', true), ''), '');
+  v_role text := COALESCE(NULLIF(current_setting('role', true), ''), '');
+BEGIN
+  IF v_role IN ('anon', 'authenticated') AND v_ctx <> 'rpc' THEN
+    RAISE EXCEPTION 'WORKFLOW_BYPASS_DENIED: Test writes must use authorized CMS RPCs';
+  END IF;
+
+  IF TG_TABLE_NAME = 'tests' THEN
+    IF NEW.status = 'published' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'published') AND v_pub_ctx <> 'publish_test' THEN
+      RAISE EXCEPTION 'WORKFLOW_BYPASS_DENIED: Tests may only be published via public.publish_test(test_id)';
+    END IF;
+  ELSIF TG_TABLE_NAME = 'test_versions' THEN
+    IF NEW.published_at IS NOT NULL AND (TG_OP = 'INSERT' OR OLD.published_at IS DISTINCT FROM NEW.published_at) AND v_pub_ctx <> 'publish_test' THEN
+      RAISE EXCEPTION 'WORKFLOW_BYPASS_DENIED: test_versions.published_at may only be set by public.publish_test()';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_enforce_question_workflow ON public.questions;
+CREATE TRIGGER trg_enforce_question_workflow
+  BEFORE INSERT OR UPDATE ON public.questions
+  FOR EACH ROW EXECUTE FUNCTION private_assessment.enforce_question_workflow();
+
+DROP TRIGGER IF EXISTS trg_enforce_tests_workflow ON public.tests;
+CREATE TRIGGER trg_enforce_tests_workflow
+  BEFORE INSERT OR UPDATE ON public.tests
+  FOR EACH ROW EXECUTE FUNCTION private_assessment.enforce_test_workflow();
+
+DROP TRIGGER IF EXISTS trg_enforce_test_versions_workflow ON public.test_versions;
+CREATE TRIGGER trg_enforce_test_versions_workflow
+  BEFORE INSERT OR UPDATE ON public.test_versions
+  FOR EACH ROW EXECUTE FUNCTION private_assessment.enforce_test_workflow();
+
+-- Idempotent RLS Policies (DROP POLICY IF EXISTS before CREATE POLICY)
 
 -- Profiles & User Roles RLS
+DROP POLICY IF EXISTS "profiles_read_own" ON public.profiles;
 CREATE POLICY "profiles_read_own" ON public.profiles FOR SELECT USING (auth.uid() = id);
+
+DROP POLICY IF EXISTS "profiles_insert_own" ON public.profiles;
 CREATE POLICY "profiles_insert_own" ON public.profiles FOR INSERT WITH CHECK (auth.uid() = id);
+
+DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
 CREATE POLICY "profiles_update_own" ON public.profiles FOR UPDATE USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
 
+DROP POLICY IF EXISTS "roles_read_own_or_admin" ON public.user_roles;
 CREATE POLICY "roles_read_own_or_admin" ON public.user_roles FOR SELECT USING (
-  auth.uid() = user_id OR public.has_staff_role(auth.uid(), ARRAY['owner', 'admin'])
+  auth.uid() = user_id OR public.current_user_is_staff(ARRAY['owner', 'admin'])
 );
+
+DROP POLICY IF EXISTS "roles_owner_admin_manage" ON public.user_roles;
 CREATE POLICY "roles_owner_admin_manage" ON public.user_roles FOR ALL USING (
-  public.has_staff_role(auth.uid(), ARRAY['owner', 'admin'])
+  public.current_user_is_staff(ARRAY['owner', 'admin'])
 ) WITH CHECK (
-  public.has_staff_role(auth.uid(), ARRAY['owner', 'admin'])
-  AND (role <> 'owner' OR public.has_staff_role(auth.uid(), ARRAY['owner']))
+  public.current_user_is_staff(ARRAY['owner', 'admin'])
+  AND (role <> 'owner' OR public.current_user_is_staff(ARRAY['owner']))
 );
 
--- Public Catalog RLS (only public/approved entries visible to anon & learners)
+-- Public Catalog RLS
+DROP POLICY IF EXISTS "categories_public_read" ON public.categories;
 CREATE POLICY "categories_public_read" ON public.categories FOR SELECT USING (
-  is_public = true OR public.has_staff_role(auth.uid())
+  is_public = true OR public.current_user_is_staff()
 );
+
+DROP POLICY IF EXISTS "categories_staff_write" ON public.categories;
 CREATE POLICY "categories_staff_write" ON public.categories FOR ALL USING (
-  public.has_staff_role(auth.uid(), ARRAY['owner', 'admin', 'editor'])
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'editor'])
+) WITH CHECK (
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'editor'])
 );
 
+DROP POLICY IF EXISTS "exams_public_read" ON public.exams;
 CREATE POLICY "exams_public_read" ON public.exams FOR SELECT USING (
-  is_public = true OR public.has_staff_role(auth.uid())
+  is_public = true OR public.current_user_is_staff()
 );
+
+DROP POLICY IF EXISTS "exams_staff_write" ON public.exams;
 CREATE POLICY "exams_staff_write" ON public.exams FOR ALL USING (
-  public.has_staff_role(auth.uid(), ARRAY['owner', 'admin', 'editor'])
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'editor'])
+) WITH CHECK (
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'editor'])
 );
 
+DROP POLICY IF EXISTS "exam_versions_public_read" ON public.exam_versions;
 CREATE POLICY "exam_versions_public_read" ON public.exam_versions FOR SELECT USING (
-  verification_status IN ('verified', 'practice_draft') OR public.has_staff_role(auth.uid())
+  verification_status IN ('verified', 'practice_draft') OR public.current_user_is_staff()
 );
+
+DROP POLICY IF EXISTS "exam_versions_staff_write" ON public.exam_versions;
 CREATE POLICY "exam_versions_staff_write" ON public.exam_versions FOR ALL USING (
-  public.has_staff_role(auth.uid(), ARRAY['owner', 'admin', 'editor', 'reviewer'])
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'editor', 'reviewer'])
+) WITH CHECK (
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'reviewer'])
+  OR (public.current_user_is_staff(ARRAY['editor']) AND verification_status <> 'verified')
 );
 
+DROP POLICY IF EXISTS "subjects_public_read" ON public.subjects;
 CREATE POLICY "subjects_public_read" ON public.subjects FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "subjects_staff_write" ON public.subjects;
 CREATE POLICY "subjects_staff_write" ON public.subjects FOR ALL USING (
-  public.has_staff_role(auth.uid(), ARRAY['owner', 'admin', 'editor'])
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'editor'])
+) WITH CHECK (
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'editor'])
 );
 
+DROP POLICY IF EXISTS "topics_public_read" ON public.topics;
 CREATE POLICY "topics_public_read" ON public.topics FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "topics_staff_write" ON public.topics;
 CREATE POLICY "topics_staff_write" ON public.topics FOR ALL USING (
-  public.has_staff_role(auth.uid(), ARRAY['owner', 'admin', 'editor'])
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'editor'])
+) WITH CHECK (
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'editor'])
 );
 
--- Questions & Question Versions: STRICTLY STAFF ONLY directly (learners receive items ONLY via start_attempt / get_attempt_questions RPC)
-CREATE POLICY "questions_staff_only" ON public.questions FOR ALL USING (
-  public.has_staff_role(auth.uid())
+-- Questions & Question Versions: STRICTLY STAFF READ ONLY directly (mutations via CMS RPCs; learners receive items ONLY via start_attempt/get_attempt_questions)
+DROP POLICY IF EXISTS "questions_staff_only" ON public.questions;
+CREATE POLICY "questions_staff_only" ON public.questions FOR SELECT USING (
+  public.current_user_is_staff()
 );
-CREATE POLICY "question_versions_staff_only" ON public.question_versions FOR ALL USING (
-  public.has_staff_role(auth.uid())
+
+DROP POLICY IF EXISTS "question_versions_staff_only" ON public.question_versions;
+CREATE POLICY "question_versions_staff_only" ON public.question_versions FOR SELECT USING (
+  public.current_user_is_staff()
 );
+
+DROP POLICY IF EXISTS "exam_question_mapping_staff_only" ON public.exam_question_mapping;
 CREATE POLICY "exam_question_mapping_staff_only" ON public.exam_question_mapping FOR ALL USING (
-  public.has_staff_role(auth.uid())
+  public.current_user_is_staff()
+) WITH CHECK (
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'editor', 'reviewer'])
 );
 
--- Test Series & Tests: Public sees published only
+-- Test Series & Tests: Public sees published only; mutations to tests/sections/mapping ONLY via CMS RPCs
+DROP POLICY IF EXISTS "test_series_public_read" ON public.test_series;
 CREATE POLICY "test_series_public_read" ON public.test_series FOR SELECT USING (
-  status = 'published' OR public.has_staff_role(auth.uid())
+  status = 'published' OR public.current_user_is_staff()
 );
+
+DROP POLICY IF EXISTS "test_series_staff_write" ON public.test_series;
 CREATE POLICY "test_series_staff_write" ON public.test_series FOR ALL USING (
-  public.has_staff_role(auth.uid(), ARRAY['owner', 'admin', 'editor'])
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'editor'])
+) WITH CHECK (
+  public.current_user_is_staff(ARRAY['owner', 'admin'])
+  OR (public.current_user_is_staff(ARRAY['editor']) AND status <> 'published')
 );
 
+DROP POLICY IF EXISTS "tests_public_read" ON public.tests;
+DROP POLICY IF EXISTS "tests_staff_write" ON public.tests;
 CREATE POLICY "tests_public_read" ON public.tests FOR SELECT USING (
-  (status = 'published' AND is_public = true) OR public.has_staff_role(auth.uid())
-);
-CREATE POLICY "tests_staff_write" ON public.tests FOR ALL USING (
-  public.has_staff_role(auth.uid(), ARRAY['owner', 'admin', 'editor', 'reviewer'])
+  (status = 'published' AND is_public = true) OR public.current_user_is_staff()
 );
 
+DROP POLICY IF EXISTS "test_versions_public_read" ON public.test_versions;
+DROP POLICY IF EXISTS "test_versions_staff_write" ON public.test_versions;
 CREATE POLICY "test_versions_public_read" ON public.test_versions FOR SELECT USING (
-  EXISTS (SELECT 1 FROM public.tests t WHERE t.id = test_id AND ((t.status = 'published' AND t.is_public = true) OR public.has_staff_role(auth.uid())))
-);
-CREATE POLICY "test_versions_staff_write" ON public.test_versions FOR ALL USING (
-  public.has_staff_role(auth.uid(), ARRAY['owner', 'admin', 'editor', 'reviewer'])
+  EXISTS (
+    SELECT 1 FROM public.tests t
+    WHERE t.id = test_id AND ((t.status = 'published' AND t.is_public = true) OR public.current_user_is_staff())
+  )
 );
 
+DROP POLICY IF EXISTS "test_sections_public_read" ON public.test_sections;
+DROP POLICY IF EXISTS "test_sections_staff_write" ON public.test_sections;
 CREATE POLICY "test_sections_public_read" ON public.test_sections FOR SELECT USING (
   EXISTS (
     SELECT 1 FROM public.test_versions tv
     JOIN public.tests t ON t.id = tv.test_id
-    WHERE tv.id = test_version_id AND ((t.status = 'published' AND t.is_public = true) OR public.has_staff_role(auth.uid()))
+    WHERE tv.id = test_version_id AND ((t.status = 'published' AND t.is_public = true) OR public.current_user_is_staff())
   )
 );
-CREATE POLICY "test_sections_staff_write" ON public.test_sections FOR ALL USING (
-  public.has_staff_role(auth.uid(), ARRAY['owner', 'admin', 'editor', 'reviewer'])
-);
 
-CREATE POLICY "test_question_mapping_staff_only" ON public.test_question_mapping FOR ALL USING (
-  public.has_staff_role(auth.uid())
+DROP POLICY IF EXISTS "test_question_mapping_staff_only" ON public.test_question_mapping;
+CREATE POLICY "test_question_mapping_staff_only" ON public.test_question_mapping FOR SELECT USING (
+  public.current_user_is_staff()
 );
 
 -- Attempts, Items, Responses & Results: STRICT ownership; mutations ONLY via SECURITY DEFINER RPCs
+DROP POLICY IF EXISTS "attempts_read_own" ON public.attempts;
 CREATE POLICY "attempts_read_own" ON public.attempts FOR SELECT USING (
   auth.uid() = user_id
 );
+
+DROP POLICY IF EXISTS "attempt_items_read_own" ON public.attempt_items;
 CREATE POLICY "attempt_items_read_own" ON public.attempt_items FOR SELECT USING (
   EXISTS (SELECT 1 FROM public.attempts a WHERE a.id = attempt_id AND a.user_id = auth.uid())
 );
+
+DROP POLICY IF EXISTS "responses_read_own" ON public.responses;
 CREATE POLICY "responses_read_own" ON public.responses FOR SELECT USING (
   EXISTS (SELECT 1 FROM public.attempts a WHERE a.id = attempt_id AND a.user_id = auth.uid())
 );
+
+DROP POLICY IF EXISTS "attempt_results_read_own" ON public.attempt_results;
 CREATE POLICY "attempt_results_read_own" ON public.attempt_results FOR SELECT USING (
   auth.uid() = user_id
 );
 
 -- Guest sessions & rate limits: NO direct anon/authenticated access
+DROP POLICY IF EXISTS "guest_sessions_deny_direct" ON public.guest_sessions;
 CREATE POLICY "guest_sessions_deny_direct" ON public.guest_sessions FOR ALL USING (false);
+
+DROP POLICY IF EXISTS "rate_limits_deny_direct" ON public.rate_limits;
 CREATE POLICY "rate_limits_deny_direct" ON public.rate_limits FOR ALL USING (false);
 
 -- Bookmarks, Issue Reports, Resources, Review Events & Audit Logs
+DROP POLICY IF EXISTS "bookmarks_own_only" ON public.bookmarks;
 CREATE POLICY "bookmarks_own_only" ON public.bookmarks FOR ALL USING (
   auth.uid() = user_id
 ) WITH CHECK (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "issue_reports_create_own" ON public.issue_reports;
 CREATE POLICY "issue_reports_create_own" ON public.issue_reports FOR INSERT WITH CHECK (
   auth.uid() = user_id
 );
+
+DROP POLICY IF EXISTS "issue_reports_read_own_or_staff" ON public.issue_reports;
 CREATE POLICY "issue_reports_read_own_or_staff" ON public.issue_reports FOR SELECT USING (
-  auth.uid() = user_id OR public.has_staff_role(auth.uid())
+  auth.uid() = user_id OR public.current_user_is_staff()
 );
+
+DROP POLICY IF EXISTS "issue_reports_staff_update" ON public.issue_reports;
 CREATE POLICY "issue_reports_staff_update" ON public.issue_reports FOR UPDATE USING (
-  public.has_staff_role(auth.uid())
+  public.current_user_is_staff()
+) WITH CHECK (
+  public.current_user_is_staff()
 );
 
+DROP POLICY IF EXISTS "resources_public_published_only" ON public.resources;
 CREATE POLICY "resources_public_published_only" ON public.resources FOR SELECT USING (
-  review_status = 'published' OR public.has_staff_role(auth.uid())
+  review_status = 'published' OR public.current_user_is_staff()
 );
+
+DROP POLICY IF EXISTS "resources_staff_write" ON public.resources;
 CREATE POLICY "resources_staff_write" ON public.resources FOR ALL USING (
-  public.has_staff_role(auth.uid(), ARRAY['owner', 'admin', 'editor', 'reviewer'])
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'editor', 'reviewer'])
+) WITH CHECK (
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'reviewer'])
+  OR (public.current_user_is_staff(ARRAY['editor']) AND review_status <> 'published')
 );
 
-CREATE POLICY "review_events_staff_only" ON public.review_events FOR ALL USING (
-  public.has_staff_role(auth.uid())
+DROP POLICY IF EXISTS "review_events_staff_only" ON public.review_events;
+CREATE POLICY "review_events_staff_only" ON public.review_events FOR SELECT USING (
+  public.current_user_is_staff()
 );
 
+DROP POLICY IF EXISTS "audit_logs_staff_read" ON public.audit_logs;
+DROP POLICY IF EXISTS "audit_logs_staff_insert" ON public.audit_logs;
 CREATE POLICY "audit_logs_staff_read" ON public.audit_logs FOR SELECT USING (
-  public.has_staff_role(auth.uid(), ARRAY['owner', 'admin', 'reviewer'])
+  public.current_user_is_staff(ARRAY['owner', 'admin', 'reviewer'])
 );
-CREATE POLICY "audit_logs_staff_insert" ON public.audit_logs FOR INSERT WITH CHECK (
-  public.has_staff_role(auth.uid())
-);
+
+-- === supabase/migrations/003_rpcs.sql ===
 
 -- Mock Setu 3.0 — Migration 003: Hardened SECURITY DEFINER RPCs
 -- Covers: guest sessions, attempt lifecycle, deadline & section-lock enforcement,
@@ -755,7 +1006,7 @@ RETURNS uuid
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
   SELECT gs.id
   FROM public.guest_sessions gs
@@ -770,7 +1021,7 @@ CREATE OR REPLACE FUNCTION private_assessment.check_rate_limit(p_key text, p_max
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_row public.rate_limits;
@@ -797,7 +1048,7 @@ CREATE OR REPLACE FUNCTION public.register_guest_session(p_raw_token text DEFAUL
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_token text;
@@ -833,7 +1084,7 @@ CREATE OR REPLACE FUNCTION public.start_attempt(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -1025,7 +1276,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -1106,7 +1357,7 @@ CREATE OR REPLACE FUNCTION public.save_responses(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -1197,7 +1448,7 @@ CREATE OR REPLACE FUNCTION public.finalize_attempt(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -1415,7 +1666,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -1450,7 +1701,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -1531,7 +1782,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_cohort_size int;
@@ -1603,7 +1854,7 @@ CREATE OR REPLACE FUNCTION public.upsert_question_cms(p_payload jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -1613,19 +1864,29 @@ DECLARE
   v_next_ver int := 1;
   v_qv_id uuid;
   v_correct int := (p_payload->>'correctIndex')::int;
-  v_status text := COALESCE(NULLIF(p_payload->>'reviewStatus', ''), 'pending_review');
+  v_status text := COALESCE(NULLIF(trim(p_payload->>'reviewStatus'), ''), 'pending_review');
 BEGIN
   IF NOT public.has_staff_role(v_uid, ARRAY['owner', 'admin', 'editor']) THEN
     RAISE EXCEPTION 'FORBIDDEN: Editor, Admin, or Owner role required';
   END IF;
 
-  IF v_role = 'editor' AND v_status = 'published' THEN
+  IF v_status NOT IN ('draft', 'pending_review', 'in_review', 'approved', 'published', 'archived') THEN
+    RAISE EXCEPTION 'INVALID_STATUS: Unsupported reviewStatus %', v_status;
+  END IF;
+
+  -- Editors can only create/edit drafts or pending_review items; they cannot self-approve or publish
+  IF v_role = 'editor' AND v_status IN ('approved', 'published') THEN
     v_status := 'pending_review';
+  ELSIF v_status = 'published' THEN
+    -- Even admin/owner new or edited question versions must enter at least approved before explicit publish
+    v_status := 'approved';
   END IF;
 
   IF v_qid = '' OR v_pool = '' OR v_correct IS NULL OR v_correct < 0 OR v_correct > 3 THEN
     RAISE EXCEPTION 'INVALID_QUESTION: Missing required fields or invalid correctIndex';
   END IF;
+
+  PERFORM set_config('app.cms_workflow_context', 'rpc', true);
 
   SELECT COALESCE(MAX(current_version), 0) + 1 INTO v_next_ver FROM public.questions WHERE id = v_qid;
 
@@ -1683,7 +1944,7 @@ BEGIN
   INSERT INTO public.audit_logs(actor_id, actor_role, action, entity_type, entity_id, summary)
   VALUES (v_uid, v_role, 'upsert_question', 'question', v_qid, 'Version ' || v_next_ver || ' (' || v_status || ')');
 
-  RETURN jsonb_build_object('ok', true, 'id', v_qid, 'version', v_next_ver, 'question_version_id', v_qv_id);
+  RETURN jsonb_build_object('ok', true, 'id', v_qid, 'version', v_next_ver, 'question_version_id', v_qv_id, 'review_status', v_status);
 END;
 $$;
 
@@ -1692,7 +1953,7 @@ CREATE OR REPLACE FUNCTION public.publish_test(p_test_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -1700,12 +1961,16 @@ DECLARE
   v_test public.tests;
   v_tv public.test_versions;
   v_sec record;
+  v_sec_count int := 0;
   v_mapped_count int;
   v_unreviewed_count int;
 BEGIN
   IF NOT public.has_staff_role(v_uid, ARRAY['owner', 'admin', 'reviewer']) THEN
     RAISE EXCEPTION 'FORBIDDEN: Reviewer, Admin, or Owner role required to publish';
   END IF;
+
+  PERFORM set_config('app.cms_workflow_context', 'rpc', true);
+  PERFORM set_config('app.cms_publish_context', 'publish_test', true);
 
   SELECT * INTO v_test FROM public.tests WHERE id = p_test_id FOR UPDATE;
   IF NOT FOUND THEN
@@ -1715,6 +1980,11 @@ BEGIN
   SELECT * INTO v_tv FROM public.test_versions WHERE test_id = v_test.id AND version = v_test.current_version;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'NOT_FOUND: Test version not found';
+  END IF;
+
+  SELECT COUNT(*) INTO v_sec_count FROM public.test_sections WHERE test_version_id = v_tv.id;
+  IF v_sec_count = 0 THEN
+    RAISE EXCEPTION 'QUOTA_MISMATCH: Test version must configure at least one section before publishing';
   END IF;
 
   FOR v_sec IN SELECT * FROM public.test_sections WHERE test_version_id = v_tv.id LOOP
@@ -1761,13 +2031,17 @@ CREATE OR REPLACE FUNCTION public.transition_question_status(p_question_id text,
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
   v_role text := public.get_user_role(v_uid);
   v_prev text;
 BEGIN
+  IF p_to_status NOT IN ('draft', 'pending_review', 'in_review', 'approved', 'published', 'archived') THEN
+    RAISE EXCEPTION 'INVALID_STATUS: Unsupported status %', p_to_status;
+  END IF;
+
   IF p_to_status IN ('approved', 'published', 'archived') THEN
     IF NOT public.has_staff_role(v_uid, ARRAY['owner', 'admin', 'reviewer']) THEN
       RAISE EXCEPTION 'FORBIDDEN: Only reviewer/admin/owner can transition to %', p_to_status;
@@ -1780,6 +2054,16 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'NOT_FOUND: Question not found';
   END IF;
+
+  IF p_to_status = 'published' AND v_prev NOT IN ('approved', 'published') THEN
+    RAISE EXCEPTION 'INVALID_TRANSITION: Question % must be approved before publishing (current: %)', p_question_id, v_prev;
+  END IF;
+
+  IF p_to_status = 'approved' AND v_prev NOT IN ('pending_review', 'in_review', 'approved') THEN
+    RAISE EXCEPTION 'INVALID_TRANSITION: Question % must be pending_review or in_review before approval (current: %)', p_question_id, v_prev;
+  END IF;
+
+  PERFORM set_config('app.cms_workflow_context', 'rpc', true);
 
   UPDATE public.questions
   SET review_status = p_to_status, updated_at = now()
@@ -1850,7 +2134,7 @@ CREATE OR REPLACE FUNCTION public.submit_issue_report(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -1912,6 +2196,8 @@ GRANT EXECUTE ON FUNCTION public.transition_question_status(text, text, text) TO
 REVOKE EXECUTE ON FUNCTION public.export_my_data() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.export_my_data() TO authenticated, service_role;
 
+-- === supabase/migrations/004_seed_taxonomy.sql ===
+
 -- Mock Setu 3.0 — Migration 004: Safe Taxonomy Seed (Categories, Subjects & Core Candidate Exams)
 -- Contains ZERO fabricated official dates, ZERO cutoffs, ZERO PYQs, and ZERO published placeholder tests.
 -- Exams remain private (is_public = false) until actual approved content is reviewed and published.
@@ -1955,3 +2241,844 @@ INSERT INTO public.exams(id, slug, category_id, title_en, title_hi, stage, is_le
   ('upsssc_pet', 'upsssc-pet', 'state', 'UPSSSC PET', 'UPSSSC PET', 'Preliminary', false, false),
   ('up_police', 'up-police', 'state', 'UP Police Constable', 'UP पुलिस कॉन्स्टेबल', 'Written', false, false)
 ON CONFLICT (id) DO NOTHING;
+
+-- === supabase/migrations/005_workflow_and_cms_rpcs.sql ===
+
+-- Mock Setu 3.0 — Migration 005: Hardened Workflow Triggers, Secure Importer RPCs & Full Admin Test/CMS Workflow RPCs
+
+-- 1. Enforce workflow context on child CMS tables (blocking anon/authenticated direct table mutation even if grants change)
+CREATE OR REPLACE FUNCTION private_assessment.enforce_cms_child_workflow()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, private_assessment, extensions
+AS $$
+DECLARE
+  v_ctx text := COALESCE(NULLIF(current_setting('app.cms_workflow_context', true), ''), '');
+  v_role text := COALESCE(NULLIF(current_setting('role', true), ''), '');
+BEGIN
+  IF v_role IN ('anon', 'authenticated') AND v_ctx <> 'rpc' THEN
+    RAISE EXCEPTION 'WORKFLOW_BYPASS_DENIED: Direct table mutation on % is forbidden; use CMS RPCs', TG_TABLE_NAME;
+  END IF;
+  RETURN COALESCE(NEW, OLD);
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_enforce_question_versions_workflow ON public.question_versions;
+CREATE TRIGGER trg_enforce_question_versions_workflow
+  BEFORE INSERT OR UPDATE OR DELETE ON public.question_versions
+  FOR EACH ROW EXECUTE FUNCTION private_assessment.enforce_cms_child_workflow();
+
+DROP TRIGGER IF EXISTS trg_enforce_test_sections_workflow ON public.test_sections;
+CREATE TRIGGER trg_enforce_test_sections_workflow
+  BEFORE INSERT OR UPDATE OR DELETE ON public.test_sections
+  FOR EACH ROW EXECUTE FUNCTION private_assessment.enforce_cms_child_workflow();
+
+DROP TRIGGER IF EXISTS trg_enforce_test_question_mapping_workflow ON public.test_question_mapping;
+CREATE TRIGGER trg_enforce_test_question_mapping_workflow
+  BEFORE INSERT OR UPDATE OR DELETE ON public.test_question_mapping
+  FOR EACH ROW EXECUTE FUNCTION private_assessment.enforce_cms_child_workflow();
+
+-- 2. Service-Role-Only Private Question Importer RPC (eliminates needing PostgREST exposure of private_assessment schema)
+CREATE OR REPLACE FUNCTION public.import_question_service(p_payload jsonb)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, private_assessment, extensions
+AS $$
+DECLARE
+  v_role text := COALESCE(NULLIF(current_setting('role', true), ''), 'none');
+  v_jwt_role text := COALESCE(NULLIF(current_setting('request.jwt.claim.role', true), ''), '');
+  v_qid text := trim(COALESCE(p_payload->>'id', ''));
+  v_pool text := trim(COALESCE(p_payload->>'subjectPool', ''));
+  v_qen text := trim(COALESCE(p_payload->>'question_en', ''));
+  v_qhi text := trim(COALESCE(NULLIF(p_payload->>'question_hi', ''), p_payload->>'question_en', ''));
+  v_opts_en jsonb := p_payload->'options_en';
+  v_opts_hi jsonb := COALESCE(p_payload->'options_hi', p_payload->'options_en');
+  v_correct int := (p_payload->>'correctIndex')::int;
+  v_req_status text := COALESCE(NULLIF(trim(p_payload->>'reviewStatus'), ''), 'pending_review');
+  v_existing public.questions;
+  v_cur_ver public.question_versions;
+  v_cur_key private_assessment.answer_keys;
+  v_next_ver int := 1;
+  v_qv_id uuid;
+BEGIN
+  IF v_role IN ('anon', 'authenticated') OR v_jwt_role IN ('anon', 'authenticated') THEN
+    RAISE EXCEPTION 'FORBIDDEN: import_question_service requires service_role';
+  END IF;
+
+  IF v_qid = '' OR v_pool = '' OR v_qen = ''
+     OR v_opts_en IS NULL OR jsonb_typeof(v_opts_en) <> 'array' OR jsonb_array_length(v_opts_en) <> 4
+     OR v_correct IS NULL OR v_correct < 0 OR v_correct > 3 THEN
+    RAISE EXCEPTION 'INVALID_QUESTION: Missing fields or invalid 4 options / correctIndex for %', COALESCE(NULLIF(v_qid, ''), '<unknown>');
+  END IF;
+
+  -- Bulk CLI imports NEVER auto-publish or bypass review
+  IF v_req_status NOT IN ('draft', 'pending_review', 'in_review') THEN
+    v_req_status := 'pending_review';
+  END IF;
+
+  PERFORM set_config('app.cms_workflow_context', 'rpc', true);
+
+  SELECT * INTO v_existing FROM public.questions WHERE id = v_qid FOR UPDATE;
+  IF FOUND THEN
+    SELECT * INTO v_cur_ver FROM public.question_versions
+    WHERE question_id = v_qid AND version = v_existing.current_version;
+
+    SELECT * INTO v_cur_key FROM private_assessment.answer_keys
+    WHERE question_version_id = v_cur_ver.id;
+
+    -- Idempotent repeat check: if content and key already match current version, preserve existing review state & version
+    IF v_cur_ver.id IS NOT NULL
+       AND v_cur_ver.question_en = v_qen
+       AND v_cur_ver.options_en = v_opts_en
+       AND v_cur_key.correct_index = v_correct THEN
+      RETURN jsonb_build_object(
+        'ok', true,
+        'id', v_qid,
+        'version', v_existing.current_version,
+        'review_status', v_existing.review_status,
+        'unchanged', true
+      );
+    END IF;
+
+    v_next_ver := v_existing.current_version + 1;
+    UPDATE public.questions SET
+      subject_pool = v_pool,
+      topic = COALESCE(NULLIF(trim(p_payload->>'topic'), ''), v_existing.topic),
+      difficulty = COALESCE(NULLIF(p_payload->>'difficulty', ''), v_existing.difficulty),
+      origin = COALESCE(NULLIF(p_payload->>'origin', ''), v_existing.origin),
+      source_title = NULLIF(trim(p_payload->>'sourceTitle'), ''),
+      source_url = NULLIF(trim(p_payload->>'sourceUrl'), ''),
+      review_status = 'pending_review',
+      tags = ARRAY(SELECT jsonb_array_elements_text(COALESCE(p_payload->'tags', '[]'::jsonb))),
+      current_version = v_next_ver,
+      updated_at = now()
+    WHERE id = v_qid;
+  ELSE
+    INSERT INTO public.questions(
+      id, subject_pool, topic, difficulty, origin, source_title, source_url,
+      review_status, tags, current_version, updated_at
+    ) VALUES (
+      v_qid,
+      v_pool,
+      COALESCE(NULLIF(trim(p_payload->>'topic'), ''), 'general'),
+      COALESCE(NULLIF(p_payload->>'difficulty', ''), 'medium'),
+      COALESCE(NULLIF(p_payload->>'origin', ''), 'original_practice'),
+      NULLIF(trim(p_payload->>'sourceTitle'), ''),
+      NULLIF(trim(p_payload->>'sourceUrl'), ''),
+      v_req_status,
+      ARRAY(SELECT jsonb_array_elements_text(COALESCE(p_payload->'tags', '[]'::jsonb))),
+      1,
+      now()
+    );
+  END IF;
+
+  INSERT INTO public.question_versions(
+    question_id, version, question_en, question_hi, options_en, options_hi
+  ) VALUES (
+    v_qid, v_next_ver, v_qen, v_qhi, v_opts_en, v_opts_hi
+  ) RETURNING id INTO v_qv_id;
+
+  INSERT INTO private_assessment.answer_keys(
+    question_version_id, question_id, correct_index, explanation_en, explanation_hi
+  ) VALUES (
+    v_qv_id,
+    v_qid,
+    v_correct,
+    NULLIF(trim(p_payload->>'explanation_en'), ''),
+    NULLIF(trim(p_payload->>'explanation_hi'), '')
+  );
+
+  INSERT INTO public.audit_logs(actor_role, action, entity_type, entity_id, summary)
+  VALUES ('service_role', 'import_question_service', 'question', v_qid, 'Imported v' || v_next_ver || ' (' || v_req_status || ')');
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'id', v_qid,
+    'version', v_next_ver,
+    'question_version_id', v_qv_id,
+    'review_status', v_req_status,
+    'unchanged', false
+  );
+END;
+$$;
+
+-- 3. Service-Role-Only Blueprint Draft Importer RPC
+CREATE OR REPLACE FUNCTION public.import_test_blueprint_service(p_payload jsonb)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, private_assessment, extensions
+AS $$
+DECLARE
+  v_role text := COALESCE(NULLIF(current_setting('role', true), ''), 'none');
+  v_jwt_role text := COALESCE(NULLIF(current_setting('request.jwt.claim.role', true), ''), '');
+  v_slug text := lower(trim(COALESCE(p_payload->>'slug', '')));
+  v_title text := trim(COALESCE(p_payload->>'title', p_payload->>'title_en', ''));
+  v_mode text := COALESCE(NULLIF(trim(p_payload->>'mode'), ''), 'full_mock');
+  v_duration int := GREATEST(0, COALESCE((p_payload->>'durationMin')::int, 60));
+  v_pos_num int := 1;
+  v_pos_den int := 1;
+  v_neg_num int := 0;
+  v_neg_den int := 1;
+  v_test public.tests;
+  v_tv public.test_versions;
+  v_sec jsonb;
+  v_sec_row_id uuid;
+  v_sec_ord int := 0;
+  v_q_ord int := 0;
+  v_qid text;
+  v_qv_id uuid;
+BEGIN
+  IF v_role IN ('anon', 'authenticated') OR v_jwt_role IN ('anon', 'authenticated') THEN
+    RAISE EXCEPTION 'FORBIDDEN: import_test_blueprint_service requires service_role';
+  END IF;
+
+  IF v_slug = '' OR v_title = '' THEN
+    RAISE EXCEPTION 'INVALID_TEST: slug and title are required';
+  END IF;
+
+  IF v_mode NOT IN ('full_mock', 'sectional', 'topic', 'speed_mini', 'daily_practice', 'untimed_learning', 'pyq', 'custom_shared') THEN
+    v_mode := 'full_mock';
+  END IF;
+
+  IF jsonb_typeof(p_payload->'positiveMarks') = 'object' THEN
+    v_pos_num := GREATEST(1, COALESCE((p_payload->'positiveMarks'->>'numerator')::int, 1));
+    v_pos_den := GREATEST(1, COALESCE((p_payload->'positiveMarks'->>'denominator')::int, 1));
+  ELSIF p_payload ? 'positiveMarks' THEN
+    v_pos_num := GREATEST(1, COALESCE((p_payload->>'positiveMarks')::int, 1));
+  END IF;
+
+  IF jsonb_typeof(p_payload->'negativeMarks') = 'object' THEN
+    v_neg_num := GREATEST(0, COALESCE((p_payload->'negativeMarks'->>'numerator')::int, 0));
+    v_neg_den := GREATEST(1, COALESCE((p_payload->'negativeMarks'->>'denominator')::int, 1));
+  END IF;
+
+  PERFORM set_config('app.cms_workflow_context', 'rpc', true);
+
+  SELECT * INTO v_test FROM public.tests WHERE slug = v_slug FOR UPDATE;
+  IF NOT FOUND THEN
+    INSERT INTO public.tests(slug, title_en, title_hi, mode, is_fixed, is_ranked_eligible, is_public, status, current_version)
+    VALUES (v_slug, v_title, v_title, v_mode, true, true, true, 'draft', 1)
+    RETURNING * INTO v_test;
+
+    INSERT INTO public.test_versions(test_id, version, duration_min, positive_num, positive_den, negative_num, negative_den)
+    VALUES (v_test.id, 1, v_duration, v_pos_num, v_pos_den, v_neg_num, v_neg_den)
+    RETURNING * INTO v_tv;
+  ELSE
+    IF v_test.status = 'published' THEN
+      RETURN jsonb_build_object('ok', true, 'slug', v_slug, 'test_id', v_test.id, 'unchanged', true, 'status', v_test.status);
+    END IF;
+    SELECT * INTO v_tv FROM public.test_versions WHERE test_id = v_test.id AND version = v_test.current_version;
+    DELETE FROM public.test_question_mapping WHERE test_version_id = v_tv.id;
+    DELETE FROM public.test_sections WHERE test_version_id = v_tv.id;
+  END IF;
+
+  FOR v_sec IN SELECT * FROM jsonb_array_elements(COALESCE(p_payload->'sections', '[]'::jsonb)) LOOP
+    INSERT INTO public.test_sections(
+      test_version_id, subject_id, title_en, title_hi, sort_order, required_count, language_policy
+    ) VALUES (
+      v_tv.id,
+      COALESCE(NULLIF(v_sec->>'subjectPool', ''), 'quant'),
+      COALESCE(NULLIF(v_sec->>'title_en', ''), initcap(replace(COALESCE(v_sec->>'subjectPool', 'Section'), '_', ' '))),
+      COALESCE(NULLIF(v_sec->>'title_hi', ''), initcap(replace(COALESCE(v_sec->>'subjectPool', 'Section'), '_', ' '))),
+      v_sec_ord,
+      GREATEST(1, COALESCE((v_sec->>'requiredCount')::int, jsonb_array_length(COALESCE(v_sec->'questionIds', '[]'::jsonb)))),
+      'bilingual'
+    ) RETURNING id INTO v_sec_row_id;
+
+    FOR v_qid IN SELECT jsonb_array_elements_text(COALESCE(v_sec->'questionIds', '[]'::jsonb)) LOOP
+      SELECT qv.id INTO v_qv_id
+      FROM public.questions q
+      JOIN public.question_versions qv ON qv.question_id = q.id AND qv.version = q.current_version
+      WHERE q.id = v_qid AND q.deleted_at IS NULL;
+
+      IF v_qv_id IS NOT NULL THEN
+        INSERT INTO public.test_question_mapping(test_version_id, section_id, question_id, question_version_id, sort_order)
+        VALUES (v_tv.id, v_sec_row_id, v_qid, v_qv_id, v_q_ord)
+        ON CONFLICT (test_version_id, question_id) DO NOTHING;
+        v_q_ord := v_q_ord + 1;
+      END IF;
+    END LOOP;
+
+    v_sec_ord := v_sec_ord + 1;
+  END LOOP;
+
+  RETURN jsonb_build_object('ok', true, 'slug', v_slug, 'test_id', v_test.id, 'test_version_id', v_tv.id, 'mapped', v_q_ord, 'status', v_test.status);
+END;
+$$;
+
+-- 4. Staff CMS: Read full question including answer key for editing
+CREATE OR REPLACE FUNCTION public.get_question_for_cms(p_question_id text)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, private_assessment, extensions
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_q public.questions;
+  v_qv public.question_versions;
+  v_ak private_assessment.answer_keys;
+BEGIN
+  IF NOT public.has_staff_role(v_uid) THEN
+    RAISE EXCEPTION 'FORBIDDEN: Staff role required';
+  END IF;
+
+  SELECT * INTO v_q FROM public.questions WHERE id = p_question_id AND deleted_at IS NULL;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'NOT_FOUND: Question not found';
+  END IF;
+
+  SELECT * INTO v_qv FROM public.question_versions WHERE question_id = v_q.id AND version = v_q.current_version;
+  SELECT * INTO v_ak FROM private_assessment.answer_keys WHERE question_version_id = v_qv.id;
+
+  RETURN jsonb_build_object(
+    'id', v_q.id,
+    'subjectPool', v_q.subject_pool,
+    'topic', v_q.topic,
+    'difficulty', v_q.difficulty,
+    'origin', v_q.origin,
+    'sourceTitle', COALESCE(v_q.source_title, ''),
+    'sourceUrl', COALESCE(v_q.source_url, ''),
+    'reviewStatus', v_q.review_status,
+    'tags', COALESCE(v_q.tags, '{}'),
+    'current_version', v_q.current_version,
+    'question_en', v_qv.question_en,
+    'question_hi', v_qv.question_hi,
+    'options_en', v_qv.options_en,
+    'options_hi', v_qv.options_hi,
+    'correctIndex', v_ak.correct_index,
+    'explanation_en', COALESCE(v_ak.explanation_en, ''),
+    'explanation_hi', COALESCE(v_ak.explanation_hi, '')
+  );
+END;
+$$;
+
+-- 5. Staff CMS: Create / Update Test & Draft Test Version
+CREATE OR REPLACE FUNCTION public.upsert_test_cms(p_payload jsonb)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, private_assessment, extensions
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_role text := public.get_user_role(v_uid);
+  v_id uuid := NULLIF(trim(COALESCE(p_payload->>'id', '')), '')::uuid;
+  v_slug text := lower(regexp_replace(trim(COALESCE(p_payload->>'slug', '')), '[^a-z0-9-]+', '-', 'g'));
+  v_title_en text := trim(COALESCE(p_payload->>'title_en', ''));
+  v_title_hi text := trim(COALESCE(NULLIF(p_payload->>'title_hi', ''), v_title_en));
+  v_mode text := COALESCE(NULLIF(trim(p_payload->>'mode'), ''), 'full_mock');
+  v_exam_ver_id uuid := NULLIF(trim(COALESCE(p_payload->>'examVersionId', '')), '')::uuid;
+  v_series_id uuid := NULLIF(trim(COALESCE(p_payload->>'seriesId', '')), '')::uuid;
+  v_is_fixed boolean := COALESCE((p_payload->>'isFixed')::boolean, true);
+  v_is_ranked boolean := COALESCE((p_payload->>'isRankedEligible')::boolean, true);
+  v_is_public boolean := COALESCE((p_payload->>'isPublic')::boolean, true);
+  v_duration_min int := COALESCE((p_payload->>'durationMin')::int, 60);
+  v_pos_num int := COALESCE((p_payload->>'positiveNum')::int, 1);
+  v_pos_den int := COALESCE((p_payload->>'positiveDen')::int, 1);
+  v_neg_num int := COALESCE((p_payload->>'negativeNum')::int, 0);
+  v_neg_den int := COALESCE((p_payload->>'negativeDen')::int, 1);
+  v_sec_timing boolean := COALESCE((p_payload->>'sectionalTiming')::boolean, false);
+  v_sec_lock boolean := COALESCE((p_payload->>'sectionalLock')::boolean, false);
+  v_am_counts boolean := COALESCE((p_payload->>'answeredMarkedCountsAsAttempted')::boolean, true);
+  v_allow_learn boolean := COALESCE((p_payload->>'allowLearningMode')::boolean, false);
+  v_shuffle boolean := COALESCE((p_payload->>'shuffleOptions')::boolean, false);
+  v_instr_en text := COALESCE(p_payload->>'instructions_en', '');
+  v_instr_hi text := COALESCE(p_payload->>'instructions_hi', '');
+  v_test public.tests;
+  v_tv public.test_versions;
+  v_next_ver int := 1;
+BEGIN
+  IF NOT public.has_staff_role(v_uid, ARRAY['owner', 'admin', 'editor']) THEN
+    RAISE EXCEPTION 'FORBIDDEN: Editor, Admin, or Owner role required';
+  END IF;
+
+  v_slug := trim(both '-' FROM v_slug);
+  IF v_slug = '' OR v_title_en = '' THEN
+    RAISE EXCEPTION 'INVALID_TEST: Valid slug and title_en are required';
+  END IF;
+  IF v_mode NOT IN ('full_mock', 'sectional', 'topic', 'speed_mini', 'daily_practice', 'untimed_learning', 'pyq', 'custom_shared') THEN
+    RAISE EXCEPTION 'INVALID_TEST: Unsupported mode %', v_mode;
+  END IF;
+  IF v_duration_min < 0 OR v_pos_num <= 0 OR v_pos_den <= 0 OR v_neg_num < 0 OR v_neg_den <= 0 THEN
+    RAISE EXCEPTION 'INVALID_TEST: Invalid duration or marking fraction';
+  END IF;
+
+  PERFORM set_config('app.cms_workflow_context', 'rpc', true);
+
+  IF v_id IS NOT NULL THEN
+    SELECT * INTO v_test FROM public.tests WHERE id = v_id FOR UPDATE;
+  ELSE
+    SELECT * INTO v_test FROM public.tests WHERE slug = v_slug FOR UPDATE;
+  END IF;
+
+  IF NOT FOUND THEN
+    INSERT INTO public.tests(
+      slug, series_id, exam_version_id, title_en, title_hi, mode, is_fixed, is_ranked_eligible, is_public, status, current_version, created_by
+    ) VALUES (
+      v_slug, v_series_id, v_exam_ver_id, v_title_en, v_title_hi, v_mode, v_is_fixed, v_is_ranked, v_is_public, 'draft', 1, v_uid
+    ) RETURNING * INTO v_test;
+
+    INSERT INTO public.test_versions(
+      test_id, version, duration_min, positive_num, positive_den, negative_num, negative_den,
+      sectional_timing, sectional_lock, answered_marked_counts_as_attempted, allow_learning_mode,
+      shuffle_options, instructions_en, instructions_hi
+    ) VALUES (
+      v_test.id, 1, v_duration_min, v_pos_num, v_pos_den, v_neg_num, v_neg_den,
+      v_sec_timing, v_sec_lock, v_am_counts, v_allow_learn, v_shuffle, v_instr_en, v_instr_hi
+    ) RETURNING * INTO v_tv;
+  ELSE
+    SELECT * INTO v_tv FROM public.test_versions WHERE test_id = v_test.id AND version = v_test.current_version;
+
+    -- Preserve live published snapshots: if current version is published or already attempted, branch a new draft version
+    IF v_tv.published_at IS NOT NULL OR EXISTS (SELECT 1 FROM public.attempts a WHERE a.test_version_id = v_tv.id) THEN
+      v_next_ver := v_test.current_version + 1;
+      UPDATE public.tests SET
+        slug = v_slug,
+        series_id = v_series_id,
+        exam_version_id = v_exam_ver_id,
+        title_en = v_title_en,
+        title_hi = v_title_hi,
+        mode = v_mode,
+        is_fixed = v_is_fixed,
+        is_ranked_eligible = v_is_ranked,
+        is_public = v_is_public,
+        status = 'draft',
+        current_version = v_next_ver,
+        updated_at = now()
+      WHERE id = v_test.id
+      RETURNING * INTO v_test;
+
+      INSERT INTO public.test_versions(
+        test_id, version, duration_min, positive_num, positive_den, negative_num, negative_den,
+        sectional_timing, sectional_lock, answered_marked_counts_as_attempted, allow_learning_mode,
+        shuffle_options, instructions_en, instructions_hi
+      ) VALUES (
+        v_test.id, v_next_ver, v_duration_min, v_pos_num, v_pos_den, v_neg_num, v_neg_den,
+        v_sec_timing, v_sec_lock, v_am_counts, v_allow_learn, v_shuffle, v_instr_en, v_instr_hi
+      ) RETURNING * INTO v_tv;
+    ELSE
+      UPDATE public.tests SET
+        slug = v_slug,
+        series_id = v_series_id,
+        exam_version_id = v_exam_ver_id,
+        title_en = v_title_en,
+        title_hi = v_title_hi,
+        mode = v_mode,
+        is_fixed = v_is_fixed,
+        is_ranked_eligible = v_is_ranked,
+        is_public = v_is_public,
+        status = 'draft',
+        updated_at = now()
+      WHERE id = v_test.id
+      RETURNING * INTO v_test;
+
+      UPDATE public.test_versions SET
+        duration_min = v_duration_min,
+        positive_num = v_pos_num,
+        positive_den = v_pos_den,
+        negative_num = v_neg_num,
+        negative_den = v_neg_den,
+        sectional_timing = v_sec_timing,
+        sectional_lock = v_sec_lock,
+        answered_marked_counts_as_attempted = v_am_counts,
+        allow_learning_mode = v_allow_learn,
+        shuffle_options = v_shuffle,
+        instructions_en = v_instr_en,
+        instructions_hi = v_instr_hi
+      WHERE id = v_tv.id
+      RETURNING * INTO v_tv;
+    END IF;
+  END IF;
+
+  INSERT INTO public.audit_logs(actor_id, actor_role, action, entity_type, entity_id, summary)
+  VALUES (v_uid, v_role, 'upsert_test_cms', 'test', v_test.slug, 'Saved draft v' || v_test.current_version);
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'test_id', v_test.id,
+    'slug', v_test.slug,
+    'test_version_id', v_tv.id,
+    'version', v_test.current_version,
+    'status', v_test.status
+  );
+END;
+$$;
+
+-- 6. Staff CMS: Configure Sections on Draft Test Version
+CREATE OR REPLACE FUNCTION public.save_test_sections_cms(p_test_id uuid, p_sections jsonb)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, private_assessment, extensions
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_role text := public.get_user_role(v_uid);
+  v_test public.tests;
+  v_tv public.test_versions;
+  v_item jsonb;
+  v_idx int := 0;
+  v_sec_id uuid;
+  v_kept_ids uuid[] := '{}';
+  v_saved jsonb := '[]'::jsonb;
+  v_sub text;
+  v_req int;
+  v_dur int;
+  v_pol text;
+BEGIN
+  IF NOT public.has_staff_role(v_uid, ARRAY['owner', 'admin', 'editor']) THEN
+    RAISE EXCEPTION 'FORBIDDEN: Editor, Admin, or Owner role required';
+  END IF;
+
+  IF p_sections IS NULL OR jsonb_typeof(p_sections) <> 'array' OR jsonb_array_length(p_sections) = 0 THEN
+    RAISE EXCEPTION 'INVALID_SECTIONS: At least one section is required';
+  END IF;
+
+  SELECT * INTO v_test FROM public.tests WHERE id = p_test_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'NOT_FOUND: Test not found';
+  END IF;
+
+  SELECT * INTO v_tv FROM public.test_versions WHERE test_id = v_test.id AND version = v_test.current_version FOR UPDATE;
+  IF v_tv.published_at IS NOT NULL OR EXISTS (SELECT 1 FROM public.attempts a WHERE a.test_version_id = v_tv.id) THEN
+    RAISE EXCEPTION 'VERSION_LOCKED: Current version % is already published or attempted; save a new draft test version via upsert_test_cms first', v_tv.version;
+  END IF;
+
+  PERFORM set_config('app.cms_workflow_context', 'rpc', true);
+
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_sections) LOOP
+    v_sub := trim(COALESCE(v_item->>'subject_id', v_item->>'subjectId', ''));
+    v_req := COALESCE((v_item->>'required_count')::int, (v_item->>'requiredCount')::int, 0);
+    v_dur := NULLIF(trim(COALESCE(v_item->>'duration_min', v_item->>'durationMin', '')), '')::int;
+    v_pol := COALESCE(NULLIF(trim(COALESCE(v_item->>'language_policy', v_item->>'languagePolicy')), ''), 'bilingual');
+
+    IF NOT EXISTS (SELECT 1 FROM public.subjects WHERE id = v_sub) THEN
+      RAISE EXCEPTION 'INVALID_SUBJECT: Unknown subject_id %', v_sub;
+    END IF;
+    IF v_req <= 0 THEN
+      RAISE EXCEPTION 'INVALID_QUOTA: required_count must be > 0 for %', v_sub;
+    END IF;
+    IF v_pol NOT IN ('bilingual', 'english_only', 'hindi_only') THEN
+      RAISE EXCEPTION 'INVALID_POLICY: Invalid language_policy %', v_pol;
+    END IF;
+
+    v_sec_id := NULLIF(trim(COALESCE(v_item->>'id', '')), '')::uuid;
+    IF v_sec_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.test_sections ts WHERE ts.id = v_sec_id AND ts.test_version_id = v_tv.id) THEN
+      UPDATE public.test_sections SET
+        subject_id = v_sub,
+        title_en = COALESCE(NULLIF(trim(v_item->>'title_en'), ''), v_sub),
+        title_hi = COALESCE(NULLIF(trim(v_item->>'title_hi'), ''), NULLIF(trim(v_item->>'title_en'), ''), v_sub),
+        sort_order = v_idx,
+        required_count = v_req,
+        duration_min = v_dur,
+        language_policy = v_pol
+      WHERE id = v_sec_id;
+    ELSE
+      INSERT INTO public.test_sections(
+        test_version_id, subject_id, title_en, title_hi, sort_order, required_count, duration_min, language_policy
+      ) VALUES (
+        v_tv.id,
+        v_sub,
+        COALESCE(NULLIF(trim(v_item->>'title_en'), ''), v_sub),
+        COALESCE(NULLIF(trim(v_item->>'title_hi'), ''), NULLIF(trim(v_item->>'title_en'), ''), v_sub),
+        v_idx,
+        v_req,
+        v_dur,
+        v_pol
+      ) RETURNING id INTO v_sec_id;
+    END IF;
+
+    v_kept_ids := array_append(v_kept_ids, v_sec_id);
+    v_idx := v_idx + 1;
+  END LOOP;
+
+  DELETE FROM public.test_question_mapping
+  WHERE test_version_id = v_tv.id AND NOT (section_id = ANY(v_kept_ids));
+
+  DELETE FROM public.test_sections
+  WHERE test_version_id = v_tv.id AND NOT (id = ANY(v_kept_ids));
+
+  UPDATE public.tests SET status = 'draft', updated_at = now() WHERE id = v_test.id AND status <> 'published';
+
+  SELECT COALESCE(jsonb_agg(to_jsonb(ts) ORDER BY ts.sort_order), '[]'::jsonb)
+  INTO v_saved
+  FROM public.test_sections ts
+  WHERE ts.test_version_id = v_tv.id;
+
+  INSERT INTO public.audit_logs(actor_id, actor_role, action, entity_type, entity_id, summary)
+  VALUES (v_uid, v_role, 'save_test_sections', 'test', v_test.slug, 'Configured ' || v_idx || ' section(s) on v' || v_tv.version);
+
+  RETURN jsonb_build_object('ok', true, 'test_version_id', v_tv.id, 'sections', v_saved);
+END;
+$$;
+
+-- 7. Staff CMS: Map Questions into Sections on Draft Test Version
+CREATE OR REPLACE FUNCTION public.set_test_question_mapping_cms(p_test_id uuid, p_mappings jsonb)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, private_assessment, extensions
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_role text := public.get_user_role(v_uid);
+  v_test public.tests;
+  v_tv public.test_versions;
+  v_item jsonb;
+  v_ord int := 0;
+  v_sec_id uuid;
+  v_qid text;
+  v_qv_id uuid;
+  v_section_totals jsonb;
+BEGIN
+  IF NOT public.has_staff_role(v_uid, ARRAY['owner', 'admin', 'editor']) THEN
+    RAISE EXCEPTION 'FORBIDDEN: Editor, Admin, or Owner role required';
+  END IF;
+
+  IF p_mappings IS NULL OR jsonb_typeof(p_mappings) <> 'array' THEN
+    RAISE EXCEPTION 'INVALID_MAPPINGS: Array required';
+  END IF;
+
+  SELECT * INTO v_test FROM public.tests WHERE id = p_test_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'NOT_FOUND: Test not found';
+  END IF;
+
+  SELECT * INTO v_tv FROM public.test_versions WHERE test_id = v_test.id AND version = v_test.current_version FOR UPDATE;
+  IF v_tv.published_at IS NOT NULL OR EXISTS (SELECT 1 FROM public.attempts a WHERE a.test_version_id = v_tv.id) THEN
+    RAISE EXCEPTION 'VERSION_LOCKED: Current version % is already published or attempted; save a new draft test version via upsert_test_cms first', v_tv.version;
+  END IF;
+
+  PERFORM set_config('app.cms_workflow_context', 'rpc', true);
+
+  DELETE FROM public.test_question_mapping WHERE test_version_id = v_tv.id;
+
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_mappings) LOOP
+    v_sec_id := NULLIF(trim(COALESCE(v_item->>'section_id', v_item->>'sectionId', '')), '')::uuid;
+    v_qid := trim(COALESCE(v_item->>'question_id', v_item->>'questionId', ''));
+
+    IF v_sec_id IS NULL OR NOT EXISTS (SELECT 1 FROM public.test_sections ts WHERE ts.id = v_sec_id AND ts.test_version_id = v_tv.id) THEN
+      RAISE EXCEPTION 'INVALID_SECTION: Section % does not belong to test version %', v_sec_id, v_tv.id;
+    END IF;
+
+    SELECT qv.id INTO v_qv_id
+    FROM public.questions q
+    JOIN public.question_versions qv ON qv.question_id = q.id AND qv.version = q.current_version
+    WHERE q.id = v_qid AND q.deleted_at IS NULL;
+
+    IF v_qv_id IS NULL THEN
+      RAISE EXCEPTION 'NOT_FOUND: Question % not found or deleted', v_qid;
+    END IF;
+
+    INSERT INTO public.test_question_mapping(
+      test_version_id, section_id, question_id, question_version_id, sort_order
+    ) VALUES (
+      v_tv.id, v_sec_id, v_qid, v_qv_id, v_ord
+    );
+    v_ord := v_ord + 1;
+  END LOOP;
+
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+    'section_id', ts.id,
+    'title_en', ts.title_en,
+    'required_count', ts.required_count,
+    'mapped_count', (SELECT COUNT(*) FROM public.test_question_mapping tqm WHERE tqm.section_id = ts.id AND tqm.test_version_id = v_tv.id)
+  ) ORDER BY ts.sort_order), '[]'::jsonb)
+  INTO v_section_totals
+  FROM public.test_sections ts
+  WHERE ts.test_version_id = v_tv.id;
+
+  INSERT INTO public.audit_logs(actor_id, actor_role, action, entity_type, entity_id, summary)
+  VALUES (v_uid, v_role, 'set_test_question_mapping', 'test', v_test.slug, 'Mapped ' || v_ord || ' question(s) on v' || v_tv.version);
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'test_version_id', v_tv.id,
+    'mapped_count', v_ord,
+    'section_totals', v_section_totals
+  );
+END;
+$$;
+
+-- 8. Staff CMS: Read Test Builder State (Test + Version + Sections + Mapped Items + Counts)
+CREATE OR REPLACE FUNCTION public.get_test_builder_state_cms(p_test_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, private_assessment, extensions
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_test public.tests;
+  v_tv public.test_versions;
+BEGIN
+  IF NOT public.has_staff_role(v_uid) THEN
+    RAISE EXCEPTION 'FORBIDDEN: Staff role required';
+  END IF;
+
+  SELECT * INTO v_test FROM public.tests WHERE id = p_test_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'NOT_FOUND: Test not found';
+  END IF;
+
+  SELECT * INTO v_tv FROM public.test_versions WHERE test_id = v_test.id AND version = v_test.current_version;
+
+  RETURN jsonb_build_object(
+    'test', to_jsonb(v_test),
+    'version', to_jsonb(v_tv),
+    'sections', (
+      SELECT COALESCE(jsonb_agg(
+        to_jsonb(ts) || jsonb_build_object(
+          'mapped_count', (SELECT COUNT(*) FROM public.test_question_mapping tqm WHERE tqm.section_id = ts.id AND tqm.test_version_id = v_tv.id)
+        ) ORDER BY ts.sort_order
+      ), '[]'::jsonb)
+      FROM public.test_sections ts
+      WHERE ts.test_version_id = v_tv.id
+    ),
+    'mappings', (
+      SELECT COALESCE(jsonb_agg(jsonb_build_object(
+        'section_id', tqm.section_id,
+        'question_id', tqm.question_id,
+        'question_version_id', tqm.question_version_id,
+        'sort_order', tqm.sort_order,
+        'subject_pool', q.subject_pool,
+        'topic', q.topic,
+        'difficulty', q.difficulty,
+        'review_status', q.review_status,
+        'question_en', qv.question_en
+      ) ORDER BY tqm.sort_order), '[]'::jsonb)
+      FROM public.test_question_mapping tqm
+      JOIN public.questions q ON q.id = tqm.question_id
+      JOIN public.question_versions qv ON qv.id = tqm.question_version_id
+      WHERE tqm.test_version_id = v_tv.id
+    )
+  );
+END;
+$$;
+
+-- 9. Staff CMS: Exam visibility & metadata update RPC with audit trail
+CREATE OR REPLACE FUNCTION public.upsert_exam_cms(
+  p_exam_id text,
+  p_is_public boolean DEFAULT NULL,
+  p_verification_status text DEFAULT NULL,
+  p_source_title text DEFAULT NULL,
+  p_source_url text DEFAULT NULL,
+  p_notes_en text DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, private_assessment, extensions
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_role text := public.get_user_role(v_uid);
+  v_exam public.exams;
+BEGIN
+  IF NOT public.has_staff_role(v_uid, ARRAY['owner', 'admin', 'editor', 'reviewer']) THEN
+    RAISE EXCEPTION 'FORBIDDEN: Staff role required';
+  END IF;
+
+  IF p_verification_status = 'verified' AND NOT public.has_staff_role(v_uid, ARRAY['owner', 'admin', 'reviewer']) THEN
+    RAISE EXCEPTION 'FORBIDDEN: Only reviewer/admin/owner can mark exam_version verified';
+  END IF;
+
+  SELECT * INTO v_exam FROM public.exams WHERE id = p_exam_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'NOT_FOUND: Exam not found';
+  END IF;
+
+  IF p_is_public IS NOT NULL THEN
+    UPDATE public.exams SET is_public = p_is_public WHERE id = p_exam_id RETURNING * INTO v_exam;
+  END IF;
+
+  IF p_verification_status IS NOT NULL OR p_source_title IS NOT NULL OR p_source_url IS NOT NULL OR p_notes_en IS NOT NULL THEN
+    IF EXISTS (SELECT 1 FROM public.exam_versions WHERE exam_id = p_exam_id AND version = 1) THEN
+      UPDATE public.exam_versions SET
+        verification_status = COALESCE(p_verification_status, verification_status),
+        source_title = COALESCE(NULLIF(trim(p_source_title), ''), source_title),
+        source_url = COALESCE(NULLIF(trim(p_source_url), ''), source_url),
+        notes_en = COALESCE(p_notes_en, notes_en),
+        last_verified_date = CASE WHEN p_verification_status = 'verified' THEN current_date ELSE last_verified_date END
+      WHERE exam_id = p_exam_id AND version = 1;
+    ELSE
+      INSERT INTO public.exam_versions(
+        exam_id, version, verification_status, source_title, source_url, notes_en,
+        last_verified_date, is_active
+      ) VALUES (
+        p_exam_id,
+        1,
+        COALESCE(p_verification_status, 'practice_draft'),
+        NULLIF(trim(p_source_title), ''),
+        NULLIF(trim(p_source_url), ''),
+        COALESCE(p_notes_en, ''),
+        CASE WHEN p_verification_status = 'verified' THEN current_date ELSE NULL END,
+        true
+      );
+    END IF;
+  END IF;
+
+  INSERT INTO public.audit_logs(actor_id, actor_role, action, entity_type, entity_id, summary)
+  VALUES (v_uid, v_role, 'upsert_exam_cms', 'exam', p_exam_id, 'Updated public=' || v_exam.is_public::text);
+
+  RETURN jsonb_build_object('ok', true, 'id', v_exam.id, 'is_public', v_exam.is_public);
+END;
+$$;
+
+-- Strict RPC EXECUTE grants
+REVOKE EXECUTE ON FUNCTION public.import_question_service(jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.import_question_service(jsonb) TO service_role;
+
+REVOKE EXECUTE ON FUNCTION public.import_test_blueprint_service(jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.import_test_blueprint_service(jsonb) TO service_role;
+
+REVOKE EXECUTE ON FUNCTION public.get_question_for_cms(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_question_for_cms(text) TO authenticated, service_role;
+
+REVOKE EXECUTE ON FUNCTION public.upsert_test_cms(jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.upsert_test_cms(jsonb) TO authenticated, service_role;
+
+REVOKE EXECUTE ON FUNCTION public.save_test_sections_cms(uuid, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.save_test_sections_cms(uuid, jsonb) TO authenticated, service_role;
+
+REVOKE EXECUTE ON FUNCTION public.set_test_question_mapping_cms(uuid, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.set_test_question_mapping_cms(uuid, jsonb) TO authenticated, service_role;
+
+REVOKE EXECUTE ON FUNCTION public.get_test_builder_state_cms(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_test_builder_state_cms(uuid) TO authenticated, service_role;
+
+REVOKE EXECUTE ON FUNCTION public.upsert_exam_cms(text, boolean, text, text, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.upsert_exam_cms(text, boolean, text, text, text, text) TO authenticated, service_role;
+
+-- === Post-Migration Security & Privilege Verification (non-destructive) ===
+DO $$
+DECLARE
+  v_unsafe_privs int;
+  v_view_select boolean;
+BEGIN
+  SELECT COUNT(*) INTO v_unsafe_privs
+  FROM information_schema.role_table_grants
+  WHERE grantee IN ('anon', 'authenticated')
+    AND table_schema = 'public'
+    AND privilege_type IN ('TRUNCATE', 'REFERENCES', 'TRIGGER');
+
+  IF v_unsafe_privs > 0 THEN
+    RAISE EXCEPTION 'SECURITY_CHECK_FAILED: Unsafe TRUNCATE/REFERENCES/TRIGGER privileges detected (%)', v_unsafe_privs;
+  END IF;
+
+  SELECT has_table_privilege('anon', 'public.public_published_tests_summary', 'SELECT')
+     AND has_table_privilege('authenticated', 'public.public_published_tests_summary', 'SELECT')
+  INTO v_view_select;
+
+  IF NOT v_view_select THEN
+    RAISE EXCEPTION 'SECURITY_CHECK_FAILED: public_published_tests_summary lacks SELECT for anon/authenticated';
+  END IF;
+END $$;
+
+NOTIFY pgrst, 'reload schema';

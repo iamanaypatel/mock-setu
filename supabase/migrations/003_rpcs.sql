@@ -27,7 +27,7 @@ RETURNS uuid
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
   SELECT gs.id
   FROM public.guest_sessions gs
@@ -42,7 +42,7 @@ CREATE OR REPLACE FUNCTION private_assessment.check_rate_limit(p_key text, p_max
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_row public.rate_limits;
@@ -69,7 +69,7 @@ CREATE OR REPLACE FUNCTION public.register_guest_session(p_raw_token text DEFAUL
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_token text;
@@ -105,7 +105,7 @@ CREATE OR REPLACE FUNCTION public.start_attempt(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -297,7 +297,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -378,7 +378,7 @@ CREATE OR REPLACE FUNCTION public.save_responses(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -469,7 +469,7 @@ CREATE OR REPLACE FUNCTION public.finalize_attempt(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -687,7 +687,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -722,7 +722,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -803,7 +803,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_cohort_size int;
@@ -875,7 +875,7 @@ CREATE OR REPLACE FUNCTION public.upsert_question_cms(p_payload jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -885,19 +885,29 @@ DECLARE
   v_next_ver int := 1;
   v_qv_id uuid;
   v_correct int := (p_payload->>'correctIndex')::int;
-  v_status text := COALESCE(NULLIF(p_payload->>'reviewStatus', ''), 'pending_review');
+  v_status text := COALESCE(NULLIF(trim(p_payload->>'reviewStatus'), ''), 'pending_review');
 BEGIN
   IF NOT public.has_staff_role(v_uid, ARRAY['owner', 'admin', 'editor']) THEN
     RAISE EXCEPTION 'FORBIDDEN: Editor, Admin, or Owner role required';
   END IF;
 
-  IF v_role = 'editor' AND v_status = 'published' THEN
+  IF v_status NOT IN ('draft', 'pending_review', 'in_review', 'approved', 'published', 'archived') THEN
+    RAISE EXCEPTION 'INVALID_STATUS: Unsupported reviewStatus %', v_status;
+  END IF;
+
+  -- Editors can only create/edit drafts or pending_review items; they cannot self-approve or publish
+  IF v_role = 'editor' AND v_status IN ('approved', 'published') THEN
     v_status := 'pending_review';
+  ELSIF v_status = 'published' THEN
+    -- Even admin/owner new or edited question versions must enter at least approved before explicit publish
+    v_status := 'approved';
   END IF;
 
   IF v_qid = '' OR v_pool = '' OR v_correct IS NULL OR v_correct < 0 OR v_correct > 3 THEN
     RAISE EXCEPTION 'INVALID_QUESTION: Missing required fields or invalid correctIndex';
   END IF;
+
+  PERFORM set_config('app.cms_workflow_context', 'rpc', true);
 
   SELECT COALESCE(MAX(current_version), 0) + 1 INTO v_next_ver FROM public.questions WHERE id = v_qid;
 
@@ -955,7 +965,7 @@ BEGIN
   INSERT INTO public.audit_logs(actor_id, actor_role, action, entity_type, entity_id, summary)
   VALUES (v_uid, v_role, 'upsert_question', 'question', v_qid, 'Version ' || v_next_ver || ' (' || v_status || ')');
 
-  RETURN jsonb_build_object('ok', true, 'id', v_qid, 'version', v_next_ver, 'question_version_id', v_qv_id);
+  RETURN jsonb_build_object('ok', true, 'id', v_qid, 'version', v_next_ver, 'question_version_id', v_qv_id, 'review_status', v_status);
 END;
 $$;
 
@@ -964,7 +974,7 @@ CREATE OR REPLACE FUNCTION public.publish_test(p_test_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -972,12 +982,16 @@ DECLARE
   v_test public.tests;
   v_tv public.test_versions;
   v_sec record;
+  v_sec_count int := 0;
   v_mapped_count int;
   v_unreviewed_count int;
 BEGIN
   IF NOT public.has_staff_role(v_uid, ARRAY['owner', 'admin', 'reviewer']) THEN
     RAISE EXCEPTION 'FORBIDDEN: Reviewer, Admin, or Owner role required to publish';
   END IF;
+
+  PERFORM set_config('app.cms_workflow_context', 'rpc', true);
+  PERFORM set_config('app.cms_publish_context', 'publish_test', true);
 
   SELECT * INTO v_test FROM public.tests WHERE id = p_test_id FOR UPDATE;
   IF NOT FOUND THEN
@@ -987,6 +1001,11 @@ BEGIN
   SELECT * INTO v_tv FROM public.test_versions WHERE test_id = v_test.id AND version = v_test.current_version;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'NOT_FOUND: Test version not found';
+  END IF;
+
+  SELECT COUNT(*) INTO v_sec_count FROM public.test_sections WHERE test_version_id = v_tv.id;
+  IF v_sec_count = 0 THEN
+    RAISE EXCEPTION 'QUOTA_MISMATCH: Test version must configure at least one section before publishing';
   END IF;
 
   FOR v_sec IN SELECT * FROM public.test_sections WHERE test_version_id = v_tv.id LOOP
@@ -1033,13 +1052,17 @@ CREATE OR REPLACE FUNCTION public.transition_question_status(p_question_id text,
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
   v_role text := public.get_user_role(v_uid);
   v_prev text;
 BEGIN
+  IF p_to_status NOT IN ('draft', 'pending_review', 'in_review', 'approved', 'published', 'archived') THEN
+    RAISE EXCEPTION 'INVALID_STATUS: Unsupported status %', p_to_status;
+  END IF;
+
   IF p_to_status IN ('approved', 'published', 'archived') THEN
     IF NOT public.has_staff_role(v_uid, ARRAY['owner', 'admin', 'reviewer']) THEN
       RAISE EXCEPTION 'FORBIDDEN: Only reviewer/admin/owner can transition to %', p_to_status;
@@ -1052,6 +1075,16 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'NOT_FOUND: Question not found';
   END IF;
+
+  IF p_to_status = 'published' AND v_prev NOT IN ('approved', 'published') THEN
+    RAISE EXCEPTION 'INVALID_TRANSITION: Question % must be approved before publishing (current: %)', p_question_id, v_prev;
+  END IF;
+
+  IF p_to_status = 'approved' AND v_prev NOT IN ('pending_review', 'in_review', 'approved') THEN
+    RAISE EXCEPTION 'INVALID_TRANSITION: Question % must be pending_review or in_review before approval (current: %)', p_question_id, v_prev;
+  END IF;
+
+  PERFORM set_config('app.cms_workflow_context', 'rpc', true);
 
   UPDATE public.questions
   SET review_status = p_to_status, updated_at = now()
@@ -1122,7 +1155,7 @@ CREATE OR REPLACE FUNCTION public.submit_issue_report(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, private_assessment
+SET search_path = public, private_assessment, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();

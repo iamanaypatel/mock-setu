@@ -1,7 +1,13 @@
 -- Mock Setu 3.0 — Migration 001: Production Schema & Restricted Assessment Schema
 -- Designed for Supabase PostgreSQL 15/16+ (also testable on local PostgreSQL 16).
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE SCHEMA IF NOT EXISTS extensions;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pgcrypto') THEN
+    CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+  END IF;
+END $$;
 
 -- Ensure auth.users exists in non-Supabase local test environments; on Supabase auth.users already exists.
 DO $$

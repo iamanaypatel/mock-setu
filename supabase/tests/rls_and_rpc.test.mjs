@@ -50,8 +50,14 @@ test('PostgreSQL RLS & RPC Security Suite', async (t) => {
   pool = new pg.Pool({ host: '127.0.0.1', port, user: 'postgres', database: 'postgres' });
 
   try {
-    // Apply migrations 001..004
-    for (const file of ['001_schema_and_security.sql', '002_rls_and_grants.sql', '003_rpcs.sql', '004_seed_taxonomy.sql']) {
+    // Apply migrations 001..005
+    for (const file of [
+      '001_schema_and_security.sql',
+      '002_rls_and_grants.sql',
+      '003_rpcs.sql',
+      '004_seed_taxonomy.sql',
+      '005_workflow_and_cms_rpcs.sql',
+    ]) {
       const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8');
       await pool.query(sql);
     }
@@ -319,6 +325,223 @@ test('PostgreSQL RLS & RPC Security Suite', async (t) => {
         () => withRole('anon', null, (c) => c.query(`SELECT public.get_attempt_questions($1, $2)`, [gAttId, tok2])),
         /FORBIDDEN/
       );
+    });
+
+    // Test 6: Anon catalog + view SELECT, anti-role-enumeration, zero unsafe privileges, workflow bypass blocks
+    await t.test('Fixes #1-#5: view SELECT, anon RLS helpers, zero unsafe privileges, workflow guards & extensions pgcrypto', async () => {
+      // Fix #1 & #2: anon SELECT on public_published_tests_summary and public catalog tables works without helper permission errors
+      const anonView = await withRole('anon', null, (c) => c.query('SELECT test_id, slug, total_questions FROM public.public_published_tests_summary'));
+      assert.equal(anonView.rows.length, 1);
+      assert.equal(anonView.rows[0].slug, 'sec-test-01');
+      assert.equal(Number(anonView.rows[0].total_questions), 4);
+
+      const anonCats = await withRole('anon', null, (c) => c.query('SELECT id FROM public.categories'));
+      assert.ok(anonCats.rows.length >= 6);
+
+      // Anti-role-discovery: anon & learners cannot enumerate other user roles
+      await assert.rejects(
+        () => withRole('anon', null, (c) => c.query(`SELECT public.get_user_role($1)`, [ownerId])),
+        /permission denied/
+      );
+      await assert.rejects(
+        () => withRole('authenticated', learnerA, (c) => c.query(`SELECT public.get_user_role($1)`, [ownerId])),
+        /FORBIDDEN/
+      );
+      const anonProbeStaff = await withRole('anon', null, (c) => c.query(`SELECT public.has_staff_role($1) AS is_staff`, [ownerId]));
+      assert.equal(anonProbeStaff.rows[0].is_staff, false);
+      const learnerProbeStaff = await withRole('authenticated', learnerA, (c) => c.query(`SELECT public.has_staff_role($1) AS is_staff`, [ownerId]));
+      assert.equal(learnerProbeStaff.rows[0].is_staff, false);
+      const ownRoleRes = await withRole('authenticated', editorId, (c) => c.query(`SELECT public.get_user_role($1) AS r`, [editorId]));
+      assert.equal(ownRoleRes.rows[0].r, 'editor');
+
+      // Fix #3: ZERO TRUNCATE / REFERENCES / TRIGGER privileges on public tables for anon or authenticated
+      const unsafePrivs = await pool.query(`
+        SELECT grantee, table_name, privilege_type
+        FROM information_schema.role_table_grants
+        WHERE grantee IN ('anon', 'authenticated')
+          AND table_schema = 'public'
+          AND privilege_type IN ('TRUNCATE', 'REFERENCES', 'TRIGGER')
+      `);
+      assert.equal(unsafePrivs.rows.length, 0, `Unexpected unsafe privileges: ${JSON.stringify(unsafePrivs.rows)}`);
+
+      // Fix #4: Direct writes & workflow bypasses fail
+      await assert.rejects(
+        () => withRole('authenticated', editorId, (c) => c.query(`UPDATE public.questions SET review_status = 'published' WHERE id = 'SEC-Q1'`)),
+        /permission denied|WORKFLOW_BYPASS_DENIED/
+      );
+      await assert.rejects(
+        () => pool.query(`INSERT INTO public.tests(slug, title_en, title_hi, status) VALUES ('bypass-test', 'Bypass', 'Bypass', 'published')`),
+        /WORKFLOW_BYPASS_DENIED/
+      );
+      // Editor trying approved status via upsert_question_cms gets downgraded to pending_review
+      const edUpsert = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.upsert_question_cms($1::jsonb) AS out`, [
+          JSON.stringify({
+            id: 'WF-Q1',
+            subjectPool: 'quant',
+            question_en: 'Workflow test Q1',
+            options_en: ['A', 'B', 'C', 'D'],
+            correctIndex: 0,
+            reviewStatus: 'approved',
+          }),
+        ])
+      );
+      assert.equal(edUpsert.rows[0].out.review_status, 'pending_review');
+      // Reviewer cannot jump pending_review directly to published without approving first
+      await assert.rejects(
+        () => withRole('authenticated', reviewerId, (c) => c.query(`SELECT public.transition_question_status('WF-Q1', 'published')`)),
+        /INVALID_TRANSITION/
+      );
+
+      // Fix #5: Confirm pgcrypto extension installed cleanly in extensions schema
+      const extNs = await pool.query(`
+        SELECT n.nspname
+        FROM pg_extension e
+        JOIN pg_namespace n ON n.oid = e.extnamespace
+        WHERE e.extname = 'pgcrypto'
+      `);
+      assert.equal(extNs.rows[0]?.nspname, 'extensions');
+    });
+
+    // Test 7 & 8: Service-role importer + Full Admin Test Builder CMS RPC workflow + Leaderboard cohort >= 10
+    await t.test('Fixes #7, #8, #10: import_question_service, full CMS test builder/mapping/publish & >=10 leaderboard unlock', async () => {
+      // Learners & anon cannot invoke service importer or get_question_for_cms
+      await assert.rejects(
+        () => withRole('authenticated', ownerId, (c) => c.query(`SELECT public.import_question_service('{}'::jsonb)`)),
+        /permission denied/
+      );
+      await assert.rejects(
+        () => withRole('authenticated', learnerA, (c) => c.query(`SELECT public.get_question_for_cms('SEC-Q1')`)),
+        /FORBIDDEN/
+      );
+
+      // service_role import_question_service imports idempotently into pending_review with private answer key
+      const imp1 = await withRole('service_role', null, (c) =>
+        c.query(`SELECT public.import_question_service($1::jsonb) AS out`, [
+          JSON.stringify({
+            id: 'IMP-Q1',
+            subjectPool: 'reasoning',
+            topic: 'series',
+            difficulty: 'easy',
+            question_en: 'Imported Q1',
+            options_en: ['A', 'B', 'C', 'D'],
+            correctIndex: 2,
+            explanation_en: 'C is right',
+          }),
+        ])
+      );
+      assert.equal(imp1.rows[0].out.ok, true);
+      assert.equal(imp1.rows[0].out.review_status, 'pending_review');
+      const impRepeat = await withRole('service_role', null, (c) =>
+        c.query(`SELECT public.import_question_service($1::jsonb) AS out`, [
+          JSON.stringify({
+            id: 'IMP-Q1',
+            subjectPool: 'reasoning',
+            topic: 'series',
+            difficulty: 'easy',
+            question_en: 'Imported Q1',
+            options_en: ['A', 'B', 'C', 'D'],
+            correctIndex: 2,
+            explanation_en: 'C is right',
+          }),
+        ])
+      );
+      assert.equal(impRepeat.rows[0].out.unchanged, true);
+
+      // Staff can inspect full question including answer key via get_question_for_cms
+      const cmsQ = await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.get_question_for_cms('IMP-Q1') AS out`)
+      );
+      assert.equal(cmsQ.rows[0].out.correctIndex, 2);
+
+      // Approve WF-Q1 and IMP-Q1
+      await withRole('authenticated', reviewerId, (c) => c.query(`SELECT public.transition_question_status('WF-Q1', 'approved')`));
+      await withRole('authenticated', reviewerId, (c) => c.query(`SELECT public.transition_question_status('IMP-Q1', 'approved')`));
+
+      // Editor creates test, configures sections, maps questions via CMS RPCs
+      const created = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.upsert_test_cms($1::jsonb) AS out`, [
+          JSON.stringify({
+            slug: 'cms-built-01',
+            title_en: 'CMS Built Test 01',
+            title_hi: 'सीएमएस निर्मित टेस्ट 01',
+            mode: 'full_mock',
+            durationMin: 20,
+            positiveNum: 2,
+            positiveDen: 1,
+            negativeNum: 1,
+            negativeDen: 2,
+            isPublic: true,
+            isRankedEligible: true,
+          }),
+        ])
+      );
+      const cmsTestId = created.rows[0].out.test_id;
+
+      const secSave = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.save_test_sections_cms($1, $2::jsonb) AS out`, [
+          cmsTestId,
+          JSON.stringify([
+            { subject_id: 'quant', title_en: 'Quant Section', required_count: 1, language_policy: 'bilingual' },
+            { subject_id: 'reasoning', title_en: 'Reasoning Section', required_count: 1, language_policy: 'bilingual' },
+          ]),
+        ])
+      );
+      const savedSecs = secSave.rows[0].out.sections;
+      assert.equal(savedSecs.length, 2);
+
+      const mapSave = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.set_test_question_mapping_cms($1, $2::jsonb) AS out`, [
+          cmsTestId,
+          JSON.stringify([
+            { section_id: savedSecs[0].id, question_id: 'WF-Q1' },
+            { section_id: savedSecs[1].id, question_id: 'IMP-Q1' },
+          ]),
+        ])
+      );
+      assert.equal(mapSave.rows[0].out.mapped_count, 2);
+
+      // Reviewer publishes & anon sees it immediately in public_published_tests_summary
+      const pubCms = await withRole('authenticated', reviewerId, (c) => c.query(`SELECT public.publish_test($1) AS out`, [cmsTestId]));
+      assert.equal(pubCms.rows[0].out.status, 'published');
+      const anonBuilt = await withRole('anon', null, (c) =>
+        c.query(`SELECT slug, total_questions FROM public.public_published_tests_summary WHERE slug = 'cms-built-01'`)
+      );
+      assert.equal(Number(anonBuilt.rows[0].total_questions), 2);
+
+      // Leaderboard unlock test: add 9 more learners submitting sec-test-01 -> total 10 eligible learners!
+      for (let idx = 1; idx <= 9; idx += 1) {
+        const uid = `99999999-9999-9999-9999-00000000000${idx}`;
+        await pool.query('INSERT INTO auth.users(id, email) VALUES ($1, $2)', [uid, `l${idx}@test.local`]);
+        await pool.query('INSERT INTO public.profiles(id, display_name) VALUES ($1, $2)', [uid, `L${idx}`]);
+        await pool.query(`INSERT INTO public.user_roles(user_id, role) VALUES ($1, 'learner')`, [uid]);
+        const st = await withRole('authenticated', uid, (c) =>
+          c.query(`SELECT public.start_attempt('sec-test-01', 'full_mock', null, null) AS out`)
+        );
+        const aId = st.rows[0].out.attempt.id;
+        await withRole('authenticated', uid, (c) =>
+          c.query(`SELECT public.finalize_attempt($1, true, null)`, [aId])
+        );
+      }
+      const rkUnlocked = await withRole('authenticated', learnerA, (c) =>
+        c.query(`SELECT public.get_rank($1, $2) AS out`, [tvRow.id, attemptId])
+      );
+      assert.equal(rkUnlocked.rows[0].out.suppressed, false);
+      assert.equal(rkUnlocked.rows[0].out.eligible_cohort_size, 10);
+      assert.equal(rkUnlocked.rows[0].out.rank, 1); // Every newcomer skipped (0/1), while learnerA got 0/1 too or tied #1
+    });
+
+    // Fix #9: Re-running PRODUCTION_FIX.sql idempotently preserves existing rows & policies
+    await t.test('Fix #9: PRODUCTION_FIX.sql runs idempotently on populated DB without deleting data', async () => {
+      const beforeAttempts = Number((await pool.query('SELECT COUNT(*) FROM public.attempts')).rows[0].count);
+      const beforeQuestions = Number((await pool.query('SELECT COUNT(*) FROM public.questions')).rows[0].count);
+      const fixSql = fs.readFileSync(path.join(ROOT, 'PRODUCTION_FIX.sql'), 'utf8');
+      await pool.query(fixSql);
+      await pool.query(fixSql); // Run twice to guarantee repeatable idempotency
+      const afterAttempts = Number((await pool.query('SELECT COUNT(*) FROM public.attempts')).rows[0].count);
+      const afterQuestions = Number((await pool.query('SELECT COUNT(*) FROM public.questions')).rows[0].count);
+      assert.equal(afterAttempts, beforeAttempts);
+      assert.equal(afterQuestions, beforeQuestions);
     });
   } finally {
     await pool.end().catch(() => {});

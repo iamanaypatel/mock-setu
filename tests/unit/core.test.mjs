@@ -6,6 +6,8 @@ import { addFractions, formatRationalDisplay, formatRationalExact, mulFractionIn
 import { dryRunImport, hasExecutableMarkup, validateQuestionInput } from '../../src/lib/validation.js';
 import { pickOptions, pickText, resolveSectionLang } from '../../src/i18n/strings.js';
 import { computePaletteState, ServerCbtEngine, summarizePalette } from '../../src/features/cbt/cbtEngine.js';
+import { BACKEND_ERROR_KINDS, classifyBackendError } from '../../src/lib/backendDiagnostics.js';
+import { buildSitemapXml, resolveCanonicalSiteUrl } from '../../scripts/generate-sitemap.mjs';
 
 test('Rational fraction arithmetic: exact 1/3 penalties without floating point drift', () => {
   const threeWrong = mulFractionInt({ numerator: 1, denominator: 3 }, 3);
@@ -144,4 +146,23 @@ test('ServerCbtEngine: 5 palette states, draft preservation, non-wrap end, secti
   engine.setVisibilityPaused(false, now + 42000); // 30s hidden
   engine.setDraftOption(0, now + 44000); // +2s visible
   assert.equal(engine.responses.get(4).time_spent_ms, 5000);
+});
+
+test('Backend diagnostics accurately classifies config, key, migration, permission, and network errors', () => {
+  const validCfg = { isConfigured: true, supabaseUrl: 'https://proj.supabase.co', supabaseKey: 'sb_pub_123' };
+
+  assert.equal(classifyBackendError(null, { isConfigured: false }).kind, BACKEND_ERROR_KINDS.MISSING_CONFIG);
+  assert.equal(classifyBackendError({ status: 401, message: 'Invalid API key' }, validCfg).kind, BACKEND_ERROR_KINDS.INVALID_KEY);
+  assert.equal(classifyBackendError({ code: 'PGRST205', message: "Could not find the table 'public.categories' in the schema cache" }, validCfg).kind, BACKEND_ERROR_KINDS.MISSING_MIGRATION);
+  assert.equal(classifyBackendError({ code: '42501', status: 403, message: 'permission denied for view public_published_tests_summary' }, validCfg).kind, BACKEND_ERROR_KINDS.DATABASE_PERMISSION);
+  assert.equal(classifyBackendError(new TypeError('Failed to fetch'), validCfg).kind, BACKEND_ERROR_KINDS.NETWORK_ERROR);
+});
+
+test('Sitemap generator resolves canonical origin and writes strictly absolute URLs', () => {
+  const origin = resolveCanonicalSiteUrl({ VITE_SITE_URL: 'https://mock-setu-jet.vercel.app/' });
+  assert.equal(origin, 'https://mock-setu-jet.vercel.app');
+  const xml = buildSitemapXml(origin, ['/', 'exams', '/exams']);
+  assert.match(xml, /<loc>https:\/\/mock-setu-jet\.vercel\.app\/<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/mock-setu-jet\.vercel\.app\/exams<\/loc>/);
+  assert.equal(xml.match(/<loc>/g).length, 2);
 });

@@ -2,6 +2,7 @@
  * Static Legal, Informational, Contact/Support & Service-Unavailable Recovery Views.
  */
 import { getPublicConfig } from '../lib/config.js';
+import { classifyBackendError } from '../lib/backendDiagnostics.js';
 import { el } from '../lib/dom.js';
 import { navigate } from '../lib/router.js';
 import { getSupabaseClient } from '../lib/supabase.js';
@@ -10,13 +11,18 @@ import { ensureGuestToken } from '../features/auth/authService.js';
 
 export function renderBackendUnavailableView(ctx, errDetail = null) {
   const { lang } = ctx.state;
+  const diag = classifyBackendError(errDetail, getPublicConfig());
   return el('article', { className: 'card notice-banner warn stack-md' }, [
-    el('h1', { text: t('serviceUnavailableTitle', lang) }),
-    el('p', { text: t('serviceUnavailableBody', lang) }),
-    errDetail ? el('p', { className: 'small', text: `Diagnostic: ${errDetail}` }) : null,
+    el('div', { className: 'flex-row' }, [
+      el('span', { className: 'badge badge-danger', text: diag.badge }),
+      diag.code ? el('span', { className: 'badge badge-warn', text: diag.code }) : null,
+    ]),
+    el('h1', { text: diag.title || t('serviceUnavailableTitle', lang) }),
+    el('p', { text: diag.summary || t('serviceUnavailableBody', lang) }),
+    diag.detail ? el('p', { className: 'small', text: `Diagnostic: ${diag.detail}` }) : null,
     el('div', { className: 'card-pale stack-sm' }, [
-      el('h2', { text: 'Required Operator Configuration' }),
-      el('p', { className: 'small', text: 'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in your environment (.env.local or Vercel Project Settings) and apply supabase/migrations/001..004.' }),
+      el('h2', { text: 'Operator Remediation' }),
+      el('p', { className: 'small', text: diag.remediation }),
     ]),
     el('div', { className: 'flex-row' }, [
       el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Retry Connection', onClick: () => window.location.reload() }),
@@ -45,7 +51,16 @@ export function renderStaticPageView(ctx, pageName) {
     const statusBox = el('p', { className: 'small' });
     return el('article', { className: 'card stack-md' }, [
       el('h1', { text: 'Contact & Learner Support' }),
-      el('p', { className: 'muted', text: cfg.supportContact || 'Support address pending operator configuration (set VITE_SUPPORT_CONTACT).' }),
+      el('p', { className: 'muted' }, [
+        'Primary Support Channel: ',
+        cfg.supportContact
+          ? /^https?:\/\//i.test(cfg.supportContact)
+            ? el('a', { href: cfg.supportContact, text: cfg.supportContact })
+            : cfg.supportContact.includes('@')
+              ? el('a', { href: `mailto:${cfg.supportContact}`, text: cfg.supportContact })
+              : cfg.supportContact
+          : 'Mock Setu Built-In Support & Question Correction Desk (below)',
+      ]),
       cfg.isConfigured
         ? el('div', { className: 'stack-sm' }, [
             el('h2', { text: 'Submit Support Request or Content Correction' }),

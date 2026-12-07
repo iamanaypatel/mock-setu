@@ -4,15 +4,17 @@
 
 ---
 
-## 1. Create & Migrate Supabase Project
+## 1. Create, Repair & Migrate Supabase Project
 
-1. Create a free Supabase project in your nearest region (e.g., `ap-south-1` Mumbai).
-2. Apply migrations **in exact order** (`001` through `004`) via Supabase SQL Editor or Supabase CLI (`supabase db push`):
+1. Use your existing Supabase Free project (`https://dsikcfkynxwfngaflpzy.supabase.co`, or create one in `ap-south-1` Mumbai).
+2. **Fastest safe option for an existing or fresh database:** run **`PRODUCTION_FIX.sql`** once in **Supabase Dashboard → SQL Editor** (or via `psql`).
+   - `PRODUCTION_FIX.sql` is atomic (`BEGIN; ... COMMIT;`), idempotent (`CREATE IF NOT EXISTS`, `CREATE OR REPLACE`, `DROP POLICY IF EXISTS`), non-destructive (zero `DROP TABLE`, `TRUNCATE`, or `DELETE`), restores `SELECT` on `public_published_tests_summary`, hardens `get_user_role`/`has_staff_role`, removes `TRUNCATE`/`REFERENCES`/`TRIGGER` privileges, installs `pgcrypto` `extensions` schema compatibility, adds workflow bypass triggers + full CMS RPCs, and executes `NOTIFY pgrst, 'reload schema'`.
+3. **Incremental migration path (`supabase/migrations/`):** apply `001` through `005` in order:
    - `supabase/migrations/001_schema_and_security.sql`
    - `supabase/migrations/002_rls_and_grants.sql`
    - `supabase/migrations/003_rpcs.sql`
    - `supabase/migrations/004_seed_taxonomy.sql`
-3. Note: Migrations use `CREATE IF NOT EXISTS` / `ON CONFLICT DO NOTHING` and never wipe existing production data.
+   - `supabase/migrations/005_workflow_and_cms_rpcs.sql`
 
 ## 2. Configure Auth & Mail Delivery
 
@@ -49,7 +51,7 @@ SUPABASE_SERVICE_ROLE_KEY="<your-service-role-key>" \
 node scripts/import-to-supabase.mjs
 ```
 
-All 165 starter questions import into `review_status = 'pending_review'`. Review, expand, and approve them inside `/admin` before building and publishing tests via `publish_test`.
+All 165 starter questions import atomically via the `service_role`-only `import_question_service` RPC (no `private_assessment` PostgREST schema exposure required) into `review_status = 'pending_review'`. Optionally pass `--with-blueprints` to create draft tests/sections/mappings before reviewing and approving items in `/admin` (`publish_test`).
 
 ## 5. Deploy Edge Functions (Optional Proxy Layer)
 
@@ -66,7 +68,8 @@ Set server-only secrets (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `PUBLIC_SI
 ## 6. Deploy Vite Frontend to Vercel Hobby
 
 1. Import this repository in Vercel (`vercel.com/new`).
-2. Configure Project Settings (also reflected in `vercel.json`):
+2. Configure Project Settings (Node `22.x` in `package.json`, build settings in `vercel.json`):
+   - **Node.js Version:** `22.x` (supported on Vercel Hobby)
    - **Framework Preset:** `Vite`
    - **Install Command:** `npm ci`
    - **Build Command:** `npm run build`

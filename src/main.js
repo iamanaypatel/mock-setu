@@ -171,7 +171,7 @@ async function bootstrap() {
         }
       }
     } catch (err) {
-      contentNode = renderBackendUnavailableView(ctx, err?.message || String(err));
+      contentNode = renderBackendUnavailableView(ctx, err);
     }
 
     renderShell(rootEl, ctx, info.route, contentNode, { cbtFocusMode });

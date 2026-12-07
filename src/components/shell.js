@@ -220,10 +220,16 @@ export function renderShell(root, ctx, activeRoute, contentNode, { cbtFocusMode 
           el('li', {}, navAnchor('/privacy', 'Privacy Policy', false)),
           el('li', {}, navAnchor('/terms', 'Terms & Disclaimer', false)),
         ]),
-        el('p', {
-          className: 'small muted',
-          text: cfg.supportContact || 'Support contact: configure VITE_SUPPORT_CONTACT before launch.',
-        }),
+        el('p', { className: 'small muted' }, [
+          'Support: ',
+          cfg.supportContact
+            ? /^https?:\/\//i.test(cfg.supportContact)
+              ? el('a', { href: cfg.supportContact, text: 'Learner Support Desk', target: '_blank', rel: 'noopener noreferrer' })
+              : cfg.supportContact.includes('@')
+                ? el('a', { href: `mailto:${cfg.supportContact}`, text: cfg.supportContact })
+                : cfg.supportContact
+            : navAnchor('/contact', 'Learner Support & Issue Desk', false),
+        ]),
       ]),
     ]),
   ]);

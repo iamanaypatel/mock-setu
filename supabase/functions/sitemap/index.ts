@@ -3,10 +3,10 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 Deno.serve(async (req) => {
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-  const siteUrl = (Deno.env.get('PUBLIC_SITE_URL') || new URL(req.url).origin).replace(/\/+$/, '');
-  const client = createClient(supabaseUrl, anonKey);
+  const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
+  const publicKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || '';
+  const siteUrl = (Deno.env.get('PUBLIC_SITE_URL') || Deno.env.get('VITE_SITE_URL') || 'https://mock-setu-jet.vercel.app').replace(/\/+$/, '');
+  const client = createClient(supabaseUrl, publicKey);
 
   const staticPaths = ['/', '/exams', '/test-series', '/daily', '/pyqs', '/study', '/current-affairs', '/about', '/contact', '/privacy', '/terms'];
   const [{ data: exams }, { data: tests }] = await Promise.all([

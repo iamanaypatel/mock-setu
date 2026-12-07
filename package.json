@@ -6,17 +6,18 @@
   "description": "Mock Setu 3.0 — Bilingual Indian Competitive-Exam CBT Practice Platform (Vite + Supabase PostgreSQL/Auth/RLS/RPC)",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/verify-dist.mjs",
+    "build": "node scripts/generate-sitemap.mjs && vite build && node scripts/verify-dist.mjs",
     "preview": "vite preview --port 4173",
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:rls": "node --test supabase/tests/rls_and_rpc.test.mjs",
     "test:e2e": "node tests/e2e/smoke-http.test.mjs",
-    "test": "npm run test:unit && npm run test:rls && npm run build && npm run test:e2e",
+    "test:browser": "node --test tests/e2e/browser-e2e.test.mjs",
+    "test": "npm run test:unit && npm run test:rls && npm run build && npm run test:e2e && npm run test:browser",
     "import:private": "node scripts/import-to-supabase.mjs",
     "sitemap:generate": "node scripts/generate-sitemap.mjs"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": "22.x"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

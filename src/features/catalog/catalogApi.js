@@ -3,6 +3,18 @@
  */
 import { getSupabaseClient } from '../../lib/supabase.js';
 
+function unwrapResponse(res) {
+  if (res.error) {
+    const err = new Error(res.error.message || 'Backend query error');
+    err.code = res.error.code || '';
+    err.details = res.error.details || '';
+    err.hint = res.error.hint || '';
+    err.status = res.status || res.error.status || 0;
+    throw err;
+  }
+  return res.data;
+}
+
 export async function fetchPublicDiscovery() {
   const client = getSupabaseClient();
   if (!client) throw new Error('BACKEND_NOT_CONFIGURED');
@@ -14,38 +26,35 @@ export async function fetchPublicDiscovery() {
     client.from('test_series').select('*').eq('status', 'published').order('created_at', { ascending: false }),
   ]);
 
-  if (catsRes.error) throw catsRes.error;
-  if (examsRes.error) throw examsRes.error;
-  if (testsRes.error) throw testsRes.error;
+  const categories = unwrapResponse(catsRes) || [];
+  const exams = unwrapResponse(examsRes) || [];
+  const publishedTests = unwrapResponse(testsRes) || [];
+  const testSeries = unwrapResponse(seriesRes) || [];
 
-  return {
-    categories: catsRes.data || [],
-    exams: examsRes.data || [],
-    publishedTests: testsRes.data || [],
-    testSeries: seriesRes.data || [],
-  };
+  return { categories, exams, publishedTests, testSeries };
 }
 
 export async function fetchPublishedTestDetail(slug) {
   const client = getSupabaseClient();
   if (!client) throw new Error('BACKEND_NOT_CONFIGURED');
 
-  const { data: summary, error } = await client
-    .from('public_published_tests_summary')
-    .select('*')
-    .eq('slug', slug)
-    .maybeSingle();
-
-  if (error) throw error;
+  const summary = unwrapResponse(
+    await client
+      .from('public_published_tests_summary')
+      .select('*')
+      .eq('slug', slug)
+      .maybeSingle()
+  );
   if (!summary) return null;
 
-  const { data: sections, error: secErr } = await client
-    .from('test_sections')
-    .select('*')
-    .eq('test_version_id', summary.test_version_id)
-    .order('sort_order', { ascending: true });
+  const sections = unwrapResponse(
+    await client
+      .from('test_sections')
+      .select('*')
+      .eq('test_version_id', summary.test_version_id)
+      .order('sort_order', { ascending: true })
+  );
 
-  if (secErr) throw secErr;
   return { ...summary, sections: sections || [] };
 }
 
@@ -54,15 +63,11 @@ export async function fetchPublishedResources(kind = null) {
   if (!client) throw new Error('BACKEND_NOT_CONFIGURED');
   let query = client.from('resources').select('*').eq('review_status', 'published').order('created_at', { ascending: false });
   if (kind) query = query.eq('kind', kind);
-  const { data, error } = await query;
-  if (error) throw error;
-  return data || [];
+  return unwrapResponse(await query) || [];
 }
 
 export async function fetchSubjects() {
   const client = getSupabaseClient();
   if (!client) throw new Error('BACKEND_NOT_CONFIGURED');
-  const { data, error } = await client.from('subjects').select('*').order('name_en');
-  if (error) throw error;
-  return data || [];
+  return unwrapResponse(await client.from('subjects').select('*').order('name_en')) || [];
 }

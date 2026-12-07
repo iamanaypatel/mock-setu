@@ -18,3 +18,4 @@ Disallow: /my-tests
 Disallow: /bookmarks
 Disallow: /mistakes
 Disallow: /profile
+Sitemap: https://mock-setu-jet.vercel.app/sitemap.xml
