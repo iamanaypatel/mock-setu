@@ -5,8 +5,8 @@
 -- Prerequisites:
 --   1. Create your real personal user in Supabase Dashboard -> Authentication -> Users
 --      (recommended: use a strong password and enable MFA / 2FA on your account).
---   2. Replace '<YOUR_OWNER_EMAIL>' below with your exact email address in auth.users
---      (or replace the lookup with your exact auth.users UUID).
+--   2. Replace <YOUR_OWNER_EMAIL> on line 15 below with your exact email address in auth.users
+--      (safe for Find-and-Replace).
 --   3. Run this script ONCE in Supabase Dashboard -> SQL Editor (do NOT commit real emails/IDs).
 -- ============================================================================
 
@@ -15,8 +15,8 @@ DECLARE
   v_owner_email text := '<YOUR_OWNER_EMAIL>';
   v_owner_id uuid;
 BEGIN
-  IF v_owner_email = '<YOUR_OWNER_EMAIL>' OR trim(v_owner_email) = '' THEN
-    RAISE EXCEPTION 'Replace <YOUR_OWNER_EMAIL> with the exact email registered in auth.users before running OWNER_SETUP.sql.';
+  IF trim(v_owner_email) = '' OR v_owner_email LIKE '<%>' THEN
+    RAISE EXCEPTION 'Set v_owner_email on line 15 to the exact email registered in auth.users before running OWNER_SETUP.sql.';
   END IF;
 
   SELECT id INTO v_owner_id
