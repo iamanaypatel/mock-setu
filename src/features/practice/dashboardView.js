@@ -300,10 +300,15 @@ export async function renderDashboardView(ctx, tab = 'dashboard') {
                   type: 'button',
                   className: 'btn btn-sm',
                   text: 'Link Google Account',
-                  onClick: async () => {
+                  onClick: async (ev) => {
+                    const btn = ev.currentTarget;
+                    btn.disabled = true;
+                    btn.textContent = 'Redirecting to Google...';
                     try {
                       await linkGoogleIdentity();
                     } catch (err) {
+                      btn.disabled = false;
+                      btn.textContent = 'Link Google Account';
                       showToast(err.message);
                     }
                   },

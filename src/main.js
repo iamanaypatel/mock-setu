@@ -6,7 +6,7 @@ import { getPublicConfig } from './lib/config.js';
 import { el } from './lib/dom.js';
 import { getUiPreferences, saveUiPreferences } from './lib/pendingCache.js';
 import { parseLocation, updateRouteSeo } from './lib/router.js';
-import { getSupabaseClient } from './lib/supabase.js';
+import { ensureAuthInitialized, getSupabaseClient } from './lib/supabase.js';
 import { closeModal, renderShell } from './components/shell.js';
 import { loadAuthSession } from './features/auth/authService.js';
 import { renderAuthCallbackView, renderAuthView } from './features/auth/authView.js';
@@ -86,37 +86,47 @@ async function bootstrap() {
 
   if (cfg.isConfigured) {
     try {
-      await ctx.refreshAuth();
       const client = getSupabaseClient();
-      client?.auth.onAuthStateChange((event, session) => {
-        if (event === 'PASSWORD_RECOVERY') {
-          ctx.state.passwordRecovery = true;
-        } else if (event === 'SIGNED_OUT') {
-          ctx.state.passwordRecovery = false;
-        }
-        if (event === 'INITIAL_SESSION') return;
+      const subFlag = Symbol.for('mockSetuAuthSubscribed');
+      if (client && !client[subFlag]) {
+        client[subFlag] = true;
+        client.auth.onAuthStateChange((event, session) => {
+          if (event === 'PASSWORD_RECOVERY') {
+            ctx.state.passwordRecovery = true;
+          } else if (event === 'SIGNED_OUT') {
+            ctx.state.passwordRecovery = false;
+          }
+          if (event === 'INITIAL_SESSION') return;
 
-        // Defer strictly outside Supabase Auth lock callback to avoid NavigatorLock/getSession deadlock
-        setTimeout(() => {
-          void (async () => {
-            try {
-              const nextSession = event === 'SIGNED_OUT' ? null : (session ?? undefined);
-              await ctx.refreshAuth(nextSession);
-              if (event === 'PASSWORD_RECOVERY') {
-                window.history.replaceState({}, '', '/login?recovery=1');
+          // Defer strictly outside Supabase Auth callback to avoid deadlocks with getSession/RPCs
+          setTimeout(() => {
+            void (async () => {
+              try {
+                const current = parseLocation();
+                // While on /auth/callback, renderAuthCallbackView owns hydration and single navigation
+                if (current.route === 'auth') return;
+
+                const nextSession = event === 'SIGNED_OUT' ? null : (session ?? undefined);
+                await ctx.refreshAuth(nextSession);
+                if (event === 'PASSWORD_RECOVERY') {
+                  window.history.replaceState({}, '', '/login?recovery=1');
+                }
+                if (!activeController) {
+                  void renderRoute();
+                }
+              } catch (err) {
+                console.warn('[MockSetu Auth] Deferred auth state update failed:', err?.message || err);
               }
-              const current = parseLocation();
-              // Avoid duplicate callback processing & redirect races while /auth/callback owns the flow
-              if (current.route === 'auth') return;
-              if (!activeController) {
-                void renderRoute();
-              }
-            } catch (err) {
-              console.warn('[MockSetu Auth] Deferred auth state update failed:', err?.message || err);
-            }
-          })();
-        }, 0);
-      });
+            })();
+          }, 0);
+        });
+      }
+
+      // Wait for auth URL/storage initialization BEFORE loading profile, role, or rendering routes
+      await ensureAuthInitialized(client);
+      if (parseLocation().route !== 'auth') {
+        await ctx.refreshAuth();
+      }
     } catch {
       // Backend unreachable handled cleanly per route
     }

@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.0.5] - 2026-12-07
+### Permanent PKCE Verifier & Single-Strategy Automatic Callback Fix
+- **Single Shared Client & Consistent Persistent Storage (`src/lib/supabase.js`):**
+  - Enforced global singleton slot (`globalThis.__mockSetuSupabaseSingleton`), deterministic `storageKey` (`sb-<project-ref>-auth-token`), persistent `localStorage`-backed `getPersistentBrowserStorage()`, `flowType: 'pkce'`, `persistSession: true`, `autoRefreshToken: true`, and `detectSessionInUrl: true`, plus exported `ensureAuthInitialized()` (`client.auth.initialize()`).
+- **Single-Strategy Automatic Callback Resolution & Same-Origin OAuth (`src/features/auth/authService.js`, `src/main.js`):**
+  - Removed conflicting manual `client.auth.exchangeCodeForSession()` from `completeAuthCallback` so only Supabase's built-in `detectSessionInUrl` exchanges each single-use PKCE authorization code once; surfaced `initialize()` errors explicitly and cleaned spent `?code=` / `?sb_flow_id=` URL params (`cleanSpentCallbackUrl`) without disturbing `flow=recovery` / `recovery=1` / `flow=signup`.
+  - Updated `resolveAppOrigin()` to match the active browser origin (`window.location.origin`) so PKCE code verifiers stored on initiation and OAuth callbacks share the exact same `localStorage` partition.
+  - Added module-level OAuth request lock (`acquireOAuthLock`) and button disabling on both `#auth-google-btn` and `Link Google Account` (`dashboardView.js`), single per-client `onAuthStateChange` guard, and strict `await ensureAuthInitialized(client)` ordering before profile loading, DB role detection, or dashboard routing in `src/main.js`.
+  - Classified `PKCE_VERIFIER_MISSING`, `PKCE_RECOVERY_VERIFIER_MISSING`, `PKCE_SIGNUP_VERIFIER_MISSING`, and `AUTH_CODE_EXPIRED` in `authView.js` with direct retry actions (`Continue with Google Again`, `Request New Reset Link`, `Back to Sign In`).
+- **Verification:** Expanded `tests/unit/core.test.mjs` (`13/13` including zero manual `exchangeCodeForSession` scan) and `tests/e2e/browser-e2e.test.mjs` (`4/4` including missing-verifier URL cleanup and recovery UI checks).
+
 ## [3.0.4] - 2026-12-07
 ### Fix PostgREST `.catch()` Crash (`t.rpc(...).catch is not a function`) & Auth Lifecycle Hardening
 - **Root-Cause PostgREST Builder Fix (`src/features/auth/authService.js`, `src/features/cbt/cbtView.js`):**

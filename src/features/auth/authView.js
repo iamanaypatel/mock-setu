@@ -43,37 +43,90 @@ function createGoogleLogoSvg() {
 
 function mapAuthErrorMessage(err) {
   const raw = String(err?.message || 'Authentication failed');
+  const code = String(err?.code || '');
+  if (code === 'PKCE_VERIFIER_MISSING' || /code verifier not found/i.test(raw)) {
+    return {
+      text: raw.includes('browser storage')
+        ? raw
+        : 'Sign-in verification could not be completed because the PKCE security verifier was not found in browser storage (for example, login started in another tab/browser or a spent callback link was reloaded).',
+      canResend: false,
+      retryGoogle: true,
+      retryReset: false,
+    };
+  }
+  if (code === 'PKCE_RECOVERY_VERIFIER_MISSING') {
+    return {
+      text: raw,
+      canResend: false,
+      retryGoogle: false,
+      retryReset: true,
+    };
+  }
+  if (code === 'PKCE_SIGNUP_VERIFIER_MISSING') {
+    return {
+      text: raw,
+      canResend: false,
+      retryGoogle: false,
+      retryReset: false,
+    };
+  }
+  if (code === 'AUTH_CODE_EXPIRED' || /expired|already.*used|invalid.*grant/i.test(raw)) {
+    return {
+      text: 'This sign-in or verification link has expired or has already been used. Please sign in again below.',
+      canResend: false,
+      retryGoogle: true,
+      retryReset: err?.flow === 'recovery',
+    };
+  }
+  if (/OAUTH_IN_PROGRESS/i.test(raw)) {
+    return {
+      text: 'Google sign-in redirect is already in progress. Please wait...',
+      canResend: false,
+      retryGoogle: false,
+      retryReset: false,
+    };
+  }
   if (/email not confirmed/i.test(raw)) {
     return {
       text: 'Email not confirmed yet. Check your inbox (and spam folder) for the verification link, or resend verification below.',
       canResend: true,
+      retryGoogle: false,
+      retryReset: false,
     };
   }
   if (/invalid login credentials/i.test(raw)) {
     return {
       text: 'Invalid email or password. If you signed up using Google, click "Continue with Google" below or use "Forgot Password?".',
       canResend: false,
+      retryGoogle: false,
+      retryReset: false,
     };
   }
   if (/user already registered|already exists/i.test(raw)) {
     return {
       text: 'An account with this email already exists. Please Sign In with your password or click "Continue with Google".',
       canResend: false,
+      retryGoogle: false,
+      retryReset: false,
     };
   }
   if (/identity.*already|manual linking|already linked/i.test(raw)) {
     return {
       text: 'This Google account is already associated with another user profile.',
       canResend: false,
+      retryGoogle: false,
+      retryReset: false,
     };
   }
   if (/rate limit|too many requests/i.test(raw)) {
     return {
       text: 'Too many authentication attempts. Please wait a minute and try again.',
       canResend: false,
+      retryGoogle: false,
+      retryReset: false,
     };
   }
-  return { text: raw, canResend: false };
+  return { text: raw, canResend: false, retryGoogle: false, retryReset: false };
 }
 
 export async function renderAuthCallbackView(ctx) {
@@ -86,11 +139,11 @@ export async function renderAuthCallbackView(ctx) {
   }
 
   try {
-    const { session, isRecovery, nextPath, linked } = await completeAuthCallback(globalThis.location);
+    const { session, isRecovery, flow, nextPath, linked } = await completeAuthCallback(globalThis.location);
 
-    if (isRecovery) {
+    if (isRecovery && session) {
       ctx.state.passwordRecovery = true;
-      await ctx.refreshAuth(session ?? undefined);
+      await ctx.refreshAuth(session);
       setTimeout(() => {
         if (parseLocation().route === 'auth') {
           navigate('/login?recovery=1', {}, { replace: true });
@@ -101,9 +154,19 @@ export async function renderAuthCallbackView(ctx) {
 
     if (!session) {
       return el('div', { className: 'card stack-md', style: { maxWidth: '520px', margin: '0 auto' } }, [
-        el('h1', { text: 'Verification Processed' }),
-        el('p', { className: 'muted', text: 'Your email verification link was opened, or no active session cookie was returned. Sign in to continue.' }),
-        el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Continue to Sign In', onClick: () => navigate('/login', {}, { replace: true }) }),
+        el('h1', { text: flow === 'recovery' ? 'Reset Link Processed' : 'Verification Processed' }),
+        el('p', {
+          className: 'muted',
+          text:
+            flow === 'recovery'
+              ? 'No active recovery session was returned. Open the reset link in the same browser where you requested it, or request a new reset link below.'
+              : 'Your email verification link was opened, or no active session cookie was returned. Sign in to continue.',
+        }),
+        el('div', { className: 'flex-row' }, [
+          flow === 'recovery'
+            ? el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Request New Reset Link', onClick: () => navigate('/login?mode=reset', {}, { replace: true }) })
+            : el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Continue to Sign In', onClick: () => navigate('/login', {}, { replace: true }) }),
+        ]),
       ]);
     }
 
@@ -121,13 +184,39 @@ export async function renderAuthCallbackView(ctx) {
     ]);
   } catch (err) {
     const mapped = mapAuthErrorMessage(err);
-    return el('div', { className: 'card notice-banner danger stack-md', style: { maxWidth: '520px', margin: '0 auto' } }, [
+    const actions = [
+      mapped.retryGoogle && cfg.enableGoogleOAuth
+        ? (() => {
+            const btn = el('button', {
+              type: 'button',
+              className: 'btn btn-primary btn-sm',
+              text: 'Continue with Google Again',
+              onClick: async () => {
+                btn.disabled = true;
+                btn.textContent = 'Redirecting...';
+                try {
+                  await signInWithGoogle();
+                } catch (gErr) {
+                  btn.disabled = false;
+                  btn.textContent = 'Continue with Google Again';
+                  showToast(mapAuthErrorMessage(gErr).text);
+                }
+              },
+            });
+            return btn;
+          })()
+        : null,
+      mapped.retryReset
+        ? el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Request New Reset Link', onClick: () => navigate('/login?mode=reset', {}, { replace: true }) })
+        : null,
+      el('button', { type: 'button', className: `btn ${mapped.retryGoogle || mapped.retryReset ? '' : 'btn-primary'} btn-sm`, text: 'Back to Sign In', onClick: () => navigate('/login', {}, { replace: true }) }),
+      el('button', { type: 'button', className: 'btn btn-sm', text: 'Try Guest Practice', onClick: () => navigate('/test-series') }),
+    ].filter(Boolean);
+
+    return el('div', { className: 'card notice-banner danger stack-md', style: { maxWidth: '540px', margin: '0 auto' } }, [
       el('h1', { text: 'Authentication Callback Failed' }),
       el('p', { text: mapped.text }),
-      el('div', { className: 'flex-row' }, [
-        el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Back to Sign In', onClick: () => navigate('/login', {}, { replace: true }) }),
-        el('button', { type: 'button', className: 'btn btn-sm', text: 'Try Guest Practice', onClick: () => navigate('/test-series') }),
-      ]),
+      el('div', { className: 'flex-row' }, actions),
     ]);
   }
 }
@@ -153,7 +242,13 @@ export function renderAuthView(ctx, routeInfo = { query: {} }) {
     return el('div', { className: 'card', style: { maxWidth: '480px', margin: '0 auto' }, text: `Signed in. Redirecting to ${dest}...` });
   }
 
-  let mode = isRecovery ? 'update_password' : (query.mode === 'signup' && cfg.enablePublicSignup ? 'signup' : 'login');
+  let mode = isRecovery
+    ? 'update_password'
+    : query.mode === 'reset'
+      ? 'reset'
+      : query.mode === 'signup' && cfg.enablePublicSignup
+        ? 'signup'
+        : 'login';
   let email = '';
   let password = '';
   let confirmPassword = '';

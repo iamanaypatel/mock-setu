@@ -9,7 +9,16 @@ import { dryRunImport, hasExecutableMarkup, validateQuestionInput } from '../../
 import { pickOptions, pickText, resolveSectionLang } from '../../src/i18n/strings.js';
 import { computePaletteState, ServerCbtEngine, summarizePalette } from '../../src/features/cbt/cbtEngine.js';
 import { BACKEND_ERROR_KINDS, classifyBackendError } from '../../src/lib/backendDiagnostics.js';
-import { completeAuthCallback, extractUserProfileMeta, loadAuthSession, resolvePostAuthRoute } from '../../src/features/auth/authService.js';
+import { getPersistentBrowserStorage, resolveAuthStorageKey } from '../../src/lib/supabase.js';
+import {
+  completeAuthCallback,
+  extractUserProfileMeta,
+  loadAuthSession,
+  resetAuthServiceLocksForTests,
+  resolveAppOrigin,
+  resolvePostAuthRoute,
+  signOutUser,
+} from '../../src/features/auth/authService.js';
 import { buildSitemapXml, resolveCanonicalSiteUrl } from '../../scripts/generate-sitemap.mjs';
 
 test('Rational fraction arithmetic: exact 1/3 penalties without floating point drift', () => {
@@ -290,10 +299,18 @@ test('loadAuthSession handles strict PostgREST thenables (no .catch/.finally), p
     return chain;
   };
 
+  let initDone = false;
+  let restoredSession = null;
   const mockClient = {
     auth: {
+      async initialize() {
+        await new Promise((r) => setTimeout(r, 5));
+        initDone = true;
+        return { error: null };
+      },
       async getSession() {
-        return { data: { session: null }, error: null };
+        assert.equal(initDone, true, 'getSession must wait for initialize() on session restoration');
+        return { data: { session: restoredSession }, error: null };
       },
     },
     rpc(fnName) {
@@ -337,48 +354,110 @@ test('loadAuthSession handles strict PostgREST thenables (no .catch/.finally), p
   const fallbackAuth = await loadAuthSession({ user: { id: 'admin-1', email: 'admin@mocksetu.in', user_metadata: {} } }, mockClient);
   assert.equal(fallbackAuth.role, 'admin');
 
-  // 4. Explicit sign-out (providedSession === null) clears cleanly
+  // 4. Page refresh (providedSession === undefined) awaits initialize() before getSession() + role loading
+  rpcMode = 'learner';
+  restoredSession = { user: { id: 'refresh-u1', email: 'student@example.com', user_metadata: { full_name: 'Saved Student' } } };
+  const refreshed = await loadAuthSession(undefined, mockClient);
+  assert.equal(initDone, true);
+  assert.equal(refreshed.role, 'learner');
+  assert.equal(refreshed.profile?.display_name, 'Saved Student');
+
+  // 5. Explicit sign-out (providedSession === null) clears cleanly
   const signedOut = await loadAuthSession(null, mockClient);
   assert.deepEqual(signedOut, { user: null, session: null, role: 'anon', profile: null });
 });
 
-test('completeAuthCallback deduplicates concurrent PKCE code exchanges & rejects OAuth errors', async () => {
-  let exchangeCalls = 0;
-  let storedSession = null;
+test('Storage key, persistent storage wrapper & same-origin OAuth resolver behave deterministically', () => {
+  assert.equal(resolveAuthStorageKey('https://dsikcfkynxwfngaflpzy.supabase.co'), 'sb-dsikcfkynxwfngaflpzy-auth-token');
+  const storage = getPersistentBrowserStorage();
+  storage.setItem('sb-test-code-verifier', 'verifier-xyz');
+  assert.equal(storage.getItem('sb-test-code-verifier'), 'verifier-xyz');
+  storage.removeItem('sb-test-code-verifier');
+  assert.equal(storage.getItem('sb-test-code-verifier'), null);
 
-  const mockClient = {
+  assert.equal(resolveAppOrigin({ origin: 'https://mock-setu-jet.vercel.app' }), 'https://mock-setu-jet.vercel.app');
+  assert.equal(resolveAppOrigin({ origin: 'https://mock-setu-preview.vercel.app' }), 'https://mock-setu-preview.vercel.app');
+  assert.equal(resolveAppOrigin({ origin: 'http://localhost:5173' }), 'http://localhost:5173');
+});
+
+test('completeAuthCallback uses automatic URL detection cleanly, never double-exchanges codes & classifies recovery errors', async () => {
+  resetAuthServiceLocksForTests();
+
+  let initCalls = 0;
+  let storedSession = { user: { id: 'google-u1', email: 'student@gmail.com' } };
+  let initResult = { error: null };
+
+  const mockAutoClient = {
     auth: {
+      async initialize() {
+        initCalls += 1;
+        return initResult;
+      },
       async getSession() {
         return { data: { session: storedSession }, error: null };
       },
-      async exchangeCodeForSession(code) {
-        exchangeCalls += 1;
-        await new Promise((r) => setTimeout(r, 10));
-        storedSession = { user: { id: `uid-${code}`, email: 'student@gmail.com' } };
-        return { data: { session: storedSession }, error: null };
+      async exchangeCodeForSession() {
+        throw new Error('BUG: Manual exchangeCodeForSession must never be called when detectSessionInUrl is enabled');
+      },
+      async signOut() {
+        storedSession = null;
+        return { error: null };
       },
     },
   };
 
-  const loc = { search: '?code=pkce_once_999&next=/dashboard', hash: '' };
+  // 1. Fresh Google login callback deduplicates concurrent calls cleanly
+  const googleLoc = { search: '?code=auto_pkce_ok&next=/dashboard', hash: '' };
   const [r1, r2] = await Promise.all([
-    completeAuthCallback(loc, mockClient),
-    completeAuthCallback(loc, mockClient),
+    completeAuthCallback(googleLoc, mockAutoClient),
+    completeAuthCallback(googleLoc, mockAutoClient),
   ]);
-  const r3 = await completeAuthCallback(loc, mockClient);
-
-  assert.equal(exchangeCalls, 1);
-  assert.equal(r1.session.user.id, 'uid-pkce_once_999');
-  assert.equal(r2.session.user.id, 'uid-pkce_once_999');
+  const r3 = await completeAuthCallback(googleLoc, mockAutoClient);
+  assert.equal(initCalls, 1);
+  assert.equal(r1.session.user.id, 'google-u1');
+  assert.equal(r2.session.user.id, 'google-u1');
   assert.equal(r3.nextPath, '/dashboard');
+  assert.equal(r1.isRecovery, false);
 
+  // 2. Password recovery flow preserves isRecovery cleanly
+  const recLoc = { search: '?flow=recovery&code=auto_rec_ok', hash: '' };
+  const recRes = await completeAuthCallback(recLoc, mockAutoClient);
+  assert.equal(recRes.isRecovery, true);
+  assert.equal(recRes.session.user.id, 'google-u1');
+
+  // 3. Logout clears session & dedupe state cleanly
+  await signOutUser(mockAutoClient);
+  assert.equal(storedSession, null);
+
+  // 4. Genuine missing verifier (code present, no session, no init error) throws typed recovery guidance
   await assert.rejects(
-    () => completeAuthCallback({ search: '?error_description=OAuth+cancelled', hash: '' }, mockClient),
+    () => completeAuthCallback({ search: '?code=missing_verifier_oauth', hash: '' }, mockAutoClient),
+    (err) => err?.code === 'PKCE_VERIFIER_MISSING'
+  );
+  await assert.rejects(
+    () => completeAuthCallback({ search: '?flow=recovery&code=missing_verifier_rec', hash: '' }, mockAutoClient),
+    (err) => err?.code === 'PKCE_RECOVERY_VERIFIER_MISSING'
+  );
+  await assert.rejects(
+    () => completeAuthCallback({ search: '?flow=signup&code=missing_verifier_sig', hash: '' }, mockAutoClient),
+    (err) => err?.code === 'PKCE_SIGNUP_VERIFIER_MISSING'
+  );
+
+  // 5. Expired authorization code returned by initialize() maps cleanly to AUTH_CODE_EXPIRED
+  initResult = { error: { message: 'Flow state expired', code: 'flow_state_expired' } };
+  await assert.rejects(
+    () => completeAuthCallback({ search: '?code=expired_code_1', hash: '' }, mockAutoClient),
+    (err) => err?.code === 'AUTH_CODE_EXPIRED'
+  );
+
+  // 6. Provider URL error rejects explicitly
+  await assert.rejects(
+    () => completeAuthCallback({ search: '?error_description=OAuth+cancelled', hash: '' }, mockAutoClient),
     /OAuth cancelled/
   );
 });
 
-test('Source hygiene scan: zero PostgREST .rpc() or .from() builders chain .catch() or .finally()', () => {
+test('Source hygiene scan: zero PostgREST .catch()/.finally() chains and zero manual exchangeCodeForSession calls', () => {
   const srcRoot = path.resolve(import.meta.dirname, '../../src');
   const walk = (dir) => {
     const out = [];
@@ -392,6 +471,11 @@ test('Source hygiene scan: zero PostgREST .rpc() or .from() builders chain .catc
 
   for (const file of walk(srcRoot)) {
     const code = fs.readFileSync(file, 'utf8');
+    assert.equal(
+      /\.exchangeCodeForSession\s*\(/.test(code),
+      false,
+      `Manual exchangeCodeForSession found in ${path.relative(srcRoot, file)} (conflicts with detectSessionInUrl: true)`
+    );
     const lines = code.split('\n');
     for (let i = 0; i < lines.length; i += 1) {
       if (/\.(rpc|from)\(/.test(lines[i])) {

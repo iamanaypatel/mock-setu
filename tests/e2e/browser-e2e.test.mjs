@@ -246,6 +246,27 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
       const cbInfo = await cdp.evaluate(`document.querySelector('main')?.innerText || ''`);
       assert.ok(cbInfo.includes('Access denied') && cbInfo.includes('Back to Sign In'));
 
+      // Missing PKCE verifier / spent callback URL cleans code param cleanly & renders Google retry recovery
+      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/auth/callback?code=missing_verifier_test&sb_flow_id=12345678` });
+      await waitUntil(cdp, `document.querySelector('main h1')?.textContent?.includes('Authentication Callback Failed')`);
+      const pkceMissing = await cdp.evaluate(`({
+        text: document.querySelector('main')?.innerText || '',
+        search: window.location.search,
+      })`);
+      assert.ok(pkceMissing.text.includes('PKCE security verifier was not found in browser storage'));
+      assert.ok(pkceMissing.text.includes('Continue with Google Again'));
+      assert.equal(pkceMissing.search.includes('code='), false, 'Spent ?code= parameter must be cleaned from URL');
+
+      // Recovery link missing verifier guides user cleanly to password reset request
+      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/auth/callback?flow=recovery&code=expired_rec_test` });
+      await waitUntil(cdp, `document.querySelector('main')?.innerText?.includes('Request New Reset Link')`);
+      const recMissing = await cdp.evaluate(`({
+        text: document.querySelector('main')?.innerText || '',
+        search: window.location.search,
+      })`);
+      assert.ok(recMissing.text.includes('Request New Reset Link'));
+      assert.equal(recMissing.search.includes('code='), false);
+
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/admin` });
       await waitUntil(cdp, `Boolean(document.querySelector('main h1'))`);
       const adminH1 = await cdp.evaluate(`document.querySelector('main h1')?.textContent || ''`);
