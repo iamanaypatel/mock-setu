@@ -4,7 +4,7 @@
  * -> Subject -> Topic -> Subtopic, including Featured flags and Archive/Restore controls.
  */
 import { el } from '../../lib/dom.js';
-import { showToast } from '../../components/shell.js';
+import { closeModal, openModal, showToast } from '../../components/shell.js';
 import { iconBtnLabel } from './adminIcons.js';
 import { statusBadge } from './adminUtils.js';
 
@@ -41,6 +41,202 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
     const topics = topRes.data || [];
     const subtopics = subtopRes.data || [];
 
+    function openCategoryEditModal(c) {
+      const mId = el('input', { value: c.id, readOnly: true, disabled: true });
+      const mEn = el('input', { value: c.name_en || '', placeholder: 'Category Name (EN)' });
+      const mHi = el('input', { value: c.name_hi || '', placeholder: 'श्रेणी नाम (HI)' });
+      const mDescEn = el('input', { value: c.description_en || '', placeholder: 'Description (EN)' });
+      const mDescHi = el('input', { value: c.description_hi || '', placeholder: 'विवरण (HI)' });
+      const mOrder = el('input', { type: 'number', value: String(c.sort_order ?? 10), min: '0' });
+      const mPublic = el('input', { type: 'checkbox', checked: c.is_public !== false });
+      const mArchived = el('input', { type: 'checkbox', checked: Boolean(c.is_archived) });
+      const errBox = el('div', { className: 'notice-banner danger', style: { display: 'none' } });
+
+      openModal({
+        title: `Edit Category — ${c.name_en || c.id}`,
+        bodyNodes: [
+          el('div', { className: 'grid-auto' }, [
+            el('div', { className: 'field' }, [el('label', { text: 'Category ID' }), mId]),
+            el('div', { className: 'field' }, [el('label', { text: 'Sort Order' }), mOrder]),
+            el('div', { className: 'field' }, [el('label', { text: 'Name (EN) *' }), mEn]),
+            el('div', { className: 'field' }, [el('label', { text: 'Name (HI)' }), mHi]),
+            el('div', { className: 'field' }, [el('label', { text: 'Description (EN)' }), mDescEn]),
+            el('div', { className: 'field' }, [el('label', { text: 'Description (HI)' }), mDescHi]),
+          ]),
+          el('div', { className: 'row' }, [
+            el('label', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } }, [mPublic, el('span', { text: 'Publicly Visible' })]),
+            el('label', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } }, [mArchived, el('span', { text: 'Archived' })]),
+          ]),
+          errBox,
+        ],
+        actions: [
+          { label: 'Cancel' },
+          {
+            label: 'Save Category',
+            variant: 'btn-primary',
+            onClick: async () => {
+              errBox.style.display = 'none';
+              if (!mEn.value.trim()) {
+                errBox.style.display = 'block';
+                errBox.textContent = 'Category Name (EN) is required.';
+                return false;
+              }
+              const { error } = await client.rpc('upsert_category_cms', {
+                p_payload: {
+                  id: c.id,
+                  slug: c.slug || c.id,
+                  name_en: mEn.value.trim(),
+                  name_hi: mHi.value.trim() || mEn.value.trim(),
+                  description_en: mDescEn.value.trim(),
+                  description_hi: mDescHi.value.trim(),
+                  sort_order: mOrder.value === '' ? 10 : Number(mOrder.value),
+                  is_public: mPublic.checked,
+                  is_archived: mArchived.checked,
+                },
+              });
+              if (error) {
+                errBox.style.display = 'block';
+                errBox.textContent = error.message;
+                return false;
+              }
+              showToast(`Updated category "${mEn.value.trim()}".`);
+              closeModal();
+              await loadAndRender();
+              return false;
+            },
+          },
+        ],
+      });
+      setTimeout(() => mEn.focus(), 20);
+    }
+
+    function openExamEditModal(e, ev) {
+      const mExId = el('input', { value: e.id, readOnly: true, disabled: true });
+      const mExCat = el('select', {}, categories.map((c) =>
+        el('option', {
+          value: c.id,
+          text: c.is_archived ? `${c.name_en} (Archived)` : c.name_en,
+          selected: c.id === e.category_id,
+        })
+      ));
+      const mExEn = el('input', { value: e.title_en || '', placeholder: 'Exam Title (EN)' });
+      const mExHi = el('input', { value: e.title_hi || '', placeholder: 'परीक्षा नाम (HI)' });
+      const mExStage = el('input', { value: ev.stage || e.stage || 'Preliminary', placeholder: 'e.g. Tier-I, CBT-1' });
+      const mExDescEn = el('input', { value: e.description_en || '', placeholder: 'Short description (EN)' });
+      const mExDescHi = el('input', { value: e.description_hi || '', placeholder: 'संक्षिप्त विवरण (HI)' });
+      const mDur = el('input', { type: 'number', value: String(ev.duration_min ?? 60), min: '1' });
+      const mTotQ = el('input', { type: 'number', value: String(ev.total_questions ?? 100), min: '1' });
+      const mTotM = el('input', { type: 'number', value: String(ev.total_marks ?? 200), min: '1', step: '0.5' });
+      const mVerStatus = el('select', {}, [
+        el('option', { value: 'practice_draft', text: 'Practice Draft', selected: (ev.verification_status || 'practice_draft') === 'practice_draft' }),
+        el('option', { value: 'verified', text: 'Verified Official Blueprint', selected: ev.verification_status === 'verified' }),
+        el('option', { value: 'needs_reverification', text: 'Needs Reverification', selected: ev.verification_status === 'needs_reverification' }),
+      ]);
+      const mSrcTitle = el('input', { value: ev.source_title || '', placeholder: 'Official Notification Source Title' });
+      const mSrcUrl = el('input', { type: 'url', value: ev.source_url || '', placeholder: 'https://...' });
+      const mInstEn = el('textarea', { rows: '2', value: ev.instructions_en || '', placeholder: 'Official CBT instructions (EN)...' });
+      const mInstHi = el('textarea', { rows: '2', value: ev.instructions_hi || '', placeholder: 'निर्देश (HI)...' });
+      const mPublic = el('input', { type: 'checkbox', checked: Boolean(e.is_public) });
+      const mFeatured = el('input', { type: 'checkbox', checked: Boolean(e.is_featured) });
+      const mSecTiming = el('input', { type: 'checkbox', checked: Boolean(ev.sectional_timing) });
+      const mSecLock = el('input', { type: 'checkbox', checked: Boolean(ev.sectional_lock) });
+      const mArchived = el('input', { type: 'checkbox', checked: Boolean(e.is_archived) });
+      const errBox = el('div', { className: 'notice-banner danger', style: { display: 'none' } });
+
+      openModal({
+        title: `Edit Exam & Pattern — ${e.title_en || e.id}`,
+        bodyNodes: [
+          el('div', { className: 'grid-auto' }, [
+            el('div', { className: 'field' }, [el('label', { text: 'Exam ID' }), mExId]),
+            el('div', { className: 'field' }, [el('label', { text: 'Category *' }), mExCat]),
+            el('div', { className: 'field' }, [el('label', { text: 'Exam Title (EN) *' }), mExEn]),
+            el('div', { className: 'field' }, [el('label', { text: 'Exam Title (HI)' }), mExHi]),
+            el('div', { className: 'field' }, [el('label', { text: 'Stage' }), mExStage]),
+            el('div', { className: 'field' }, [el('label', { text: 'Duration (min)' }), mDur]),
+            el('div', { className: 'field' }, [el('label', { text: 'Total Questions' }), mTotQ]),
+            el('div', { className: 'field' }, [el('label', { text: 'Total Marks' }), mTotM]),
+            el('div', { className: 'field' }, [el('label', { text: 'Verification Status' }), mVerStatus]),
+            el('div', { className: 'field' }, [el('label', { text: 'Official Source Title' }), mSrcTitle]),
+            el('div', { className: 'field' }, [el('label', { text: 'Official Source URL' }), mSrcUrl]),
+            el('div', { className: 'field' }, [el('label', { text: 'Description (EN)' }), mExDescEn]),
+            el('div', { className: 'field' }, [el('label', { text: 'Description (HI)' }), mExDescHi]),
+          ]),
+          el('div', { className: 'grid-2' }, [
+            el('div', { className: 'field' }, [el('label', { text: 'Blueprint Instructions (EN)' }), mInstEn]),
+            el('div', { className: 'field' }, [el('label', { text: 'Blueprint Instructions (HI)' }), mInstHi]),
+          ]),
+          el('div', { className: 'row' }, [
+            el('label', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } }, [mPublic, el('span', { text: 'Publicly Visible' })]),
+            el('label', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } }, [mFeatured, el('span', { text: 'Featured on Homepage' })]),
+            el('label', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } }, [mSecTiming, el('span', { text: 'Sectional Timing' })]),
+            el('label', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } }, [mSecLock, el('span', { text: 'Sectional Lock' })]),
+            el('label', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } }, [mArchived, el('span', { text: 'Archived' })]),
+          ]),
+          errBox,
+        ],
+        actions: [
+          { label: 'Cancel' },
+          {
+            label: 'Save Exam & Pattern',
+            variant: 'btn-primary',
+            onClick: async () => {
+              errBox.style.display = 'none';
+              if (!mExEn.value.trim() || !mExCat.value) {
+                errBox.style.display = 'block';
+                errBox.textContent = 'Category and Exam Title (EN) are required.';
+                return false;
+              }
+              if (mVerStatus.value === 'verified' && !canApprove) {
+                errBox.style.display = 'block';
+                errBox.textContent = 'Only Reviewers, Admins, or Owners can mark official verification.';
+                return false;
+              }
+              const { error } = await client.rpc('upsert_exam_full_cms', {
+                p_payload: {
+                  id: e.id,
+                  slug: e.slug || e.id.replace(/_/g, '-'),
+                  category_id: mExCat.value,
+                  title_en: mExEn.value.trim(),
+                  title_hi: mExHi.value.trim() || mExEn.value.trim(),
+                  description_en: mExDescEn.value.trim(),
+                  description_hi: mExDescHi.value.trim(),
+                  stage: mExStage.value.trim() || 'Preliminary',
+                  version: ev.version || 1,
+                  duration_min: Number(mDur.value || 60),
+                  is_public: mArchived.checked ? false : mPublic.checked,
+                  is_featured: mFeatured.checked,
+                  is_archived: mArchived.checked,
+                  verification_status: mVerStatus.value,
+                  total_questions: Number(mTotQ.value || 100),
+                  total_marks: Number(mTotM.value || 200),
+                  positive_num: ev.positive_num || 1,
+                  positive_den: ev.positive_den || 1,
+                  negative_num: ev.negative_num ?? 0,
+                  negative_den: ev.negative_den || 1,
+                  sectional_timing: mSecTiming.checked,
+                  sectional_lock: mSecLock.checked,
+                  source_title: mSrcTitle.value.trim(),
+                  source_url: mSrcUrl.value.trim(),
+                  instructions_en: mInstEn.value.trim(),
+                  instructions_hi: mInstHi.value.trim(),
+                },
+              });
+              if (error) {
+                errBox.style.display = 'block';
+                errBox.textContent = error.message;
+                return false;
+              }
+              showToast(`Updated exam "${mExEn.value.trim()}".`);
+              closeModal();
+              await loadAndRender();
+              return false;
+            },
+          },
+        ],
+      });
+      setTimeout(() => mExEn.focus(), 20);
+    }
+
     // 1. Category Manager
     const catId = el('input', { placeholder: 'slug e.g. teaching-exams' });
     const catEn = el('input', { placeholder: 'Category Name (EN)' });
@@ -62,7 +258,7 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
           disabled: !canEdit,
           onClick: async () => {
             const { error } = await client.rpc('upsert_category_cms', {
-              p_payload: { id: catId.value, name_en: catEn.value, name_hi: catHi.value, sort_order: Number(catOrder.value || 10), is_archived: false },
+              p_payload: { id: catId.value, name_en: catEn.value, name_hi: catHi.value, sort_order: catOrder.value === '' ? 10 : Number(catOrder.value), is_archived: false },
             });
             if (error) return showToast(error.message, 'danger');
             showToast('Category saved.');
@@ -79,23 +275,33 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
               el('td', { text: `${c.name_en} · ${c.name_hi || ''}` }),
               el('td', { className: 'small', text: String(c.sort_order ?? 0) }),
               el('td', {}, statusBadge(c.is_archived ? 'archived' : 'active')),
-              el('td', { className: 'row' }, [
+              el('td', {}, el('div', { className: 'row' }, [
                 el('button', {
                   type: 'button', className: 'btn btn-sm', disabled: !canEdit, text: 'Edit',
-                  onClick: () => { catId.value = c.id; catEn.value = c.name_en; catHi.value = c.name_hi || ''; catOrder.value = String(c.sort_order ?? 10); },
+                  onClick: () => openCategoryEditModal(c),
                 }),
                 el('button', {
                   type: 'button', className: 'btn btn-sm', disabled: !canEdit,
                   text: c.is_archived ? 'Restore' : 'Archive',
                   onClick: async () => {
                     const { error } = await client.rpc('upsert_category_cms', {
-                      p_payload: { id: c.id, name_en: c.name_en, name_hi: c.name_hi, sort_order: c.sort_order, is_archived: !c.is_archived },
+                      p_payload: {
+                        id: c.id,
+                        slug: c.slug || c.id,
+                        name_en: c.name_en,
+                        name_hi: c.name_hi,
+                        description_en: c.description_en || '',
+                        description_hi: c.description_hi || '',
+                        sort_order: c.sort_order ?? 10,
+                        is_public: c.is_public !== false,
+                        is_archived: !c.is_archived,
+                      },
                     });
                     if (error) return showToast(error.message, 'danger');
                     await loadAndRender();
                   },
                 }),
-              ]),
+              ])),
             ])
           )),
         ]),
@@ -188,31 +394,14 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
               el('td', {}, [el('strong', { text: e.title_en }), el('div', { className: 'small muted', text: e.id })]),
               el('td', { className: 'small', text: e.category_id }),
               el('td', { className: 'small', text: `${ev.total_questions || 100} Q / ${ev.total_marks || 200} M · ${ev.verification_status || 'practice_draft'}` }),
-              el('td', { className: 'row' }, [
+              el('td', {}, el('div', { className: 'row' }, [
                 statusBadge(e.is_archived ? 'archived' : e.is_public ? 'published' : 'draft'),
                 e.is_featured ? el('span', { className: 'pill', text: 'Featured' }) : null,
-              ]),
-              el('td', { className: 'row' }, [
+              ])),
+              el('td', {}, el('div', { className: 'row' }, [
                 el('button', {
-                  type: 'button', className: 'btn btn-sm', text: 'Edit',
-                  onClick: () => {
-                    exId.value = e.id;
-                    exCat.value = e.category_id;
-                    exEn.value = e.title_en;
-                    exHi.value = e.title_hi || '';
-                    exDescEn.value = e.description_en || '';
-                    exDescHi.value = e.description_hi || '';
-                    exPublic.checked = Boolean(e.is_public);
-                    exFeatured.checked = Boolean(e.is_featured);
-                    exVerStatus.value = ev.verification_status || 'practice_draft';
-                    exTotalQ.value = String(ev.total_questions || 100);
-                    exTotalM.value = String(ev.total_marks || 200);
-                    exSrcTitle.value = ev.source_title || '';
-                    exSrcUrl.value = ev.source_url || '';
-                    exInstEn.value = ev.instructions_en || '';
-                    exSecTiming.checked = Boolean(ev.sectional_timing);
-                    exSecLock.checked = Boolean(ev.sectional_lock);
-                  },
+                  type: 'button', className: 'btn btn-sm', disabled: !canEdit && !canApprove, text: 'Edit',
+                  onClick: () => openExamEditModal(e, ev),
                 }),
                 el('button', {
                   type: 'button', className: 'btn btn-sm', disabled: !canEdit,
@@ -248,7 +437,7 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
                     await loadAndRender();
                   },
                 }),
-              ]),
+              ])),
             ]);
           })),
         ]),

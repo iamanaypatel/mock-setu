@@ -123,7 +123,7 @@ export async function renderAdminSupportSection(host, adminCtx) {
                   ir.assignee_name ? el('div', { className: 'small muted', text: `Assigned: ${ir.assignee_name}` }) : null,
                 ]),
                 el('td', { className: 'small muted', text: formatDateTime(ir.created_at) }),
-                el('td', { className: 'row' }, [
+                el('td', {}, el('div', { className: 'row' }, [
                   el('button', { type: 'button', className: 'btn btn-sm', onClick: () => openResolveModal(ir) }, [iconBtnLabel('edit', 'Manage')]),
                   ir.question_id
                     ? el('button', {
@@ -132,7 +132,7 @@ export async function renderAdminSupportSection(host, adminCtx) {
                         onClick: () => navigateToSection('questions', { search: ir.question_id }),
                       }, [iconBtnLabel('external', 'Open Q')])
                     : null,
-                ]),
+                ])),
               ])
             )),
           ]),

@@ -220,7 +220,7 @@ export async function renderAdminUsersSection(host, adminCtx) {
                   el('div', { text: u.last_active_at ? `Last: ${formatDateTime(u.last_active_at)}` : 'Never attempted' }),
                   el('div', { text: `${u.reported_issues || 0} issue report(s)` }),
                 ]),
-                el('td', { className: 'row' }, [
+                el('td', {}, el('div', { className: 'row' }, [
                   el('button', { type: 'button', className: 'btn btn-sm', onClick: () => openStudentDetailModal(u) }, [iconBtnLabel('eye', 'Inspect')]),
                   !isOwnerRow
                     ? el('button', {
@@ -229,7 +229,7 @@ export async function renderAdminUsersSection(host, adminCtx) {
                         onClick: () => openRestrictModal(u),
                       }, [iconBtnLabel(u.account_status === 'restricted' ? 'unlock' : 'lock', u.account_status === 'restricted' ? 'Restore' : 'Restrict')])
                     : null,
-                ]),
+                ])),
               ]);
             })),
           ]),

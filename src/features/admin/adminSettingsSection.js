@@ -96,9 +96,9 @@ export async function renderAdminSettingsSection(host, adminCtx) {
                 el('tr', {}, [
                   el('td', {}, el('span', { className: 'pill', text: a.kind })),
                   el('td', {}, [el('strong', { text: a.title_en }), el('div', { className: 'small muted', text: a.body_en || a.link_url || '' })]),
-                  el('td', { className: 'row' }, [statusBadge(a.is_published ? 'published' : 'draft'), a.is_pinned ? el('span', { className: 'pill', text: 'Pinned' }) : null]),
+                  el('td', {}, el('div', { className: 'row' }, [statusBadge(a.is_published ? 'published' : 'draft'), a.is_pinned ? el('span', { className: 'pill', text: 'Pinned' }) : null])),
                   el('td', { className: 'small muted', text: formatDateTime(a.created_at) }),
-                  el('td', { className: 'row' }, [
+                  el('td', {}, el('div', { className: 'row' }, [
                     el('button', {
                       type: 'button', className: 'btn btn-sm', text: 'Edit',
                       onClick: () => {
@@ -112,9 +112,11 @@ export async function renderAdminSettingsSection(host, adminCtx) {
                         aPin.checked = Boolean(a.is_pinned);
                         aPub.checked = Boolean(a.is_published);
                         aExp.value = a.expires_at ? String(a.expires_at).slice(0, 10) : '';
+                        aTitleEn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        aTitleEn.focus();
                       },
                     }),
-                  ]),
+                  ])),
                 ])
               )),
             ]),

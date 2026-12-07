@@ -113,4 +113,9 @@ test('Milestone 2A RPC hygiene & deterministic math validator regression checks'
   assert.equal(verifyDeterministicMath({ question_en: 'Find 15% of 240.', options_en: ['31', '46', '41', '36'], correctIndex: 0 }).ok, false);
   assert.equal(verifyDeterministicMath({ question_en: 'An item costs ₹200. Find the selling price at 10% profit.', options_en: ['220', '200', '230', '210'], correctIndex: 0 }).ok, true);
   assert.equal(verifyDeterministicMath({ question_en: 'If each letter is replaced by the next alphabet letter (Z→A), how is TRAIN coded?', options_en: ['SQZHM', 'VTCKP', 'USBJO', 'TRAIN'], correctIndex: 0 }).ok, false);
+
+  const taxSrc = fs.readFileSync(path.join(ROOT, 'src/features/admin/adminTaxonomySection.js'), 'utf8');
+  assert.ok(taxSrc.includes('openCategoryEditModal'));
+  assert.ok(taxSrc.includes('openExamEditModal'));
+  assert.equal(/el\('td',\s*\{\s*className:\s*'row'/.test(taxSrc), false, 'td elements must never use flex .row directly');
 });

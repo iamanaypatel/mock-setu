@@ -596,7 +596,7 @@ export async function renderAdminTestsSection(host, adminCtx) {
               el('tr', {}, [
                 el('td', {}, [el('strong', { text: t.title_en }), el('div', { className: 'small muted', text: t.slug })]),
                 el('td', { className: 'small', text: `${t.mode} · v${t.current_version}` }),
-                el('td', { className: 'row' }, [statusBadge(t.status), t.is_featured ? el('span', { className: 'pill', text: 'Featured' }) : null]),
+                el('td', {}, el('div', { className: 'row' }, [statusBadge(t.status), t.is_featured ? el('span', { className: 'pill', text: 'Featured' }) : null])),
                 el('td', { className: 'small muted', text: formatDateTime(t.updated_at) }),
                 el('td', {}, el('div', { className: 'row' }, [
                   el('button', { type: 'button', className: 'btn btn-sm', onClick: () => loadExistingIntoWizard(t.id) }, [iconBtnLabel('edit', 'Open Wizard')]),
