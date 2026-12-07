@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "4.0",
+  "notes": "Sample Mock Setu 4.0 bulk import template. Every imported item enters pending_review until verified by a Reviewer.",
+  "questions": [
+    {
+      "id": "SAMPLE-TPL-0001",
+      "subjectPool": "quant",
+      "topic": "percentage",
+      "subtopic": "successive_change",
+      "difficulty": "medium",
+      "origin": "original_practice",
+      "sourceTitle": "Mock Setu Sample Template",
+      "question_en": "If the price of sugar increases by $20\\%$, by what percentage should consumption be reduced so that expenditure stays unchanged?",
+      "question_hi": "यदि चीनी की कीमत $20\\%$ बढ़ जाती है, तो खर्च अपरिवर्तित रखने के लिए खपत में कितने प्रतिशत की कमी की जानी चाहिए?",
+      "options_en": ["16.67%", "20%", "25%", "15%"],
+      "options_hi": ["16.67%", "20%", "25%", "15%"],
+      "correctIndex": 0,
+      "explanation_en": "Required reduction = $\\frac{20}{120} \\times 100 = 16\\frac{2}{3}\\% \\approx 16.67\\%$.",
+      "explanation_hi": "आवश्यक कमी = $\\frac{20}{120} \\times 100 = 16.67\\%$।",
+      "tags": ["ssc", "percentage", "arithmetic"]
+    },
+    {
+      "id": "SAMPLE-TPL-0002",
+      "subjectPool": "reasoning",
+      "topic": "syllogism",
+      "subtopic": "two_statements",
+      "difficulty": "easy",
+      "origin": "original_practice",
+      "sourceTitle": "Mock Setu Sample Template",
+      "passage_en": "Read both statements carefully: Statement I: All pens are books. Statement II: Some books are notebooks.",
+      "passage_hi": "दोनों कथनों को ध्यान से पढ़ें: कथन I: सभी पेन किताबें हैं। कथन II: कुछ किताबें नोटबुक हैं।",
+      "question_en": "Which conclusion definitely follows?",
+      "question_hi": "कौन-सा निष्कर्ष निश्चित रूप से अनुसरण करता है?",
+      "options_en": ["Some books are pens.", "All notebooks are pens.", "No pen is book.", "All books are notebooks."],
+      "options_hi": ["कुछ किताबें पेन हैं।", "सभी नोटबुक पेन हैं।", "कोई पेन किताब नहीं है।", "सभी किताबें नोटबुक हैं।"],
+      "correctIndex": 0,
+      "explanation_en": "Since all pens are books, conversion gives 'Some books are pens' definitely true.",
+      "explanation_hi": "चूँकि सभी पेन किताबें हैं, इसलिए 'कुछ किताबें पेन हैं' निश्चित रूप से सत्य है।",
+      "tags": ["reasoning", "syllogism"]
+    }
+  ]
+}

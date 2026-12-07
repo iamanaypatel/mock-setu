@@ -19,19 +19,35 @@ export async function fetchPublicDiscovery() {
   const client = getSupabaseClient();
   if (!client) throw new Error('BACKEND_NOT_CONFIGURED');
 
-  const [catsRes, examsRes, testsRes, seriesRes] = await Promise.all([
+  const [catsRes, examsRes, testsRes, seriesRes, annRes, setRes] = await Promise.all([
     client.from('categories').select('*').eq('is_public', true).order('sort_order', { ascending: true }),
     client.from('exams').select('*, exam_versions(*)').eq('is_public', true).order('title_en'),
     client.from('public_published_tests_summary').select('*').order('published_at', { ascending: false }),
     client.from('test_series').select('*').eq('status', 'published').order('created_at', { ascending: false }),
+    client.from('announcements').select('*').eq('is_published', true).order('is_pinned', { ascending: false }).order('created_at', { ascending: false }).limit(5).then((r) => r, () => ({ data: [], error: null })),
+    client.from('site_settings').select('*').eq('id', 'default').maybeSingle().then((r) => r, () => ({ data: null, error: null })),
   ]);
 
-  const categories = unwrapResponse(catsRes) || [];
-  const exams = unwrapResponse(examsRes) || [];
+  const categories = (unwrapResponse(catsRes) || []).filter((c) => !c.is_archived);
+  const exams = (unwrapResponse(examsRes) || []).filter((e) => !e.is_archived);
   const publishedTests = unwrapResponse(testsRes) || [];
   const testSeries = unwrapResponse(seriesRes) || [];
+  const announcements = !annRes?.error && Array.isArray(annRes?.data) ? annRes.data : [];
+  const siteSettings = !setRes?.error ? setRes?.data || null : null;
 
-  return { categories, exams, publishedTests, testSeries };
+  return { categories, exams, publishedTests, testSeries, announcements, siteSettings };
+}
+
+export async function fetchPublicSiteSettingsSafe() {
+  try {
+    const client = getSupabaseClient();
+    if (!client) return null;
+    const { data, error } = await client.from('site_settings').select('*').eq('id', 'default').maybeSingle();
+    if (error) return null;
+    return data || null;
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchPublishedTestDetail(slug) {

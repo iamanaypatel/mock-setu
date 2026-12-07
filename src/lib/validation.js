@@ -104,6 +104,9 @@ export function validateQuestionInput(raw, { defaultPool = null, defaultOrigin =
   const id = String(raw.id || '').trim();
   if (!id || !VALID_ID_RE.test(id)) errors.push('Valid canonical id required');
 
+  const subtopic = String(raw.subtopic || '').trim().toLowerCase().replace(/\s+/g, '_');
+  if (hasExecutableMarkup(subtopic)) errors.push('Executable markup rejected in subtopic');
+
   if (errors.length) return { ok: false, errors, rawId: id || null };
 
   return {
@@ -112,6 +115,7 @@ export function validateQuestionInput(raw, { defaultPool = null, defaultOrigin =
       id,
       subjectPool,
       topic: String(raw.topic || 'general').trim().toLowerCase().replace(/\s+/g, '_') || 'general',
+      subtopic,
       difficulty,
       question_en: question_en || question_hi,
       question_hi: question_hi || question_en,
@@ -176,19 +180,107 @@ export function parseCsvRows(csvText) {
       id: obj.id,
       subjectPool: obj.subjectPool,
       topic: obj.topic,
+      subtopic: obj.subtopic || '',
       difficulty: obj.difficulty || 'medium',
       question_en: obj.question_en,
       question_hi: obj.question_hi,
+      passage_en: obj.passage_en || '',
+      passage_hi: obj.passage_hi || '',
+      mediaUrl: obj.mediaUrl || null,
       options_en: [obj.opt_en_0 || obj.en_a || '', obj.opt_en_1 || obj.en_b || '', obj.opt_en_2 || obj.en_c || '', obj.opt_en_3 || obj.en_d || ''],
       options_hi: [obj.opt_hi_0 || obj.hi_a || '', obj.opt_hi_1 || obj.hi_b || '', obj.opt_hi_2 || obj.hi_c || '', obj.opt_hi_3 || obj.hi_d || ''],
       correctIndex: obj.correctIndex?.trim() === '' || Number.isNaN(idxNum) ? obj.correctIndex : idxNum,
       explanation_en: obj.explanation_en || '',
       explanation_hi: obj.explanation_hi || '',
       origin: obj.origin || 'original_practice',
+      sourceTitle: obj.sourceTitle || null,
+      sourceUrl: obj.sourceUrl || null,
       reviewStatus: 'pending_review',
       tags: (obj.tags || '').split(',').map((t) => t.trim()).filter(Boolean),
     };
   });
+}
+
+export function extractRawCsvTable(csvText) {
+  const text = String(csvText || '').replace(/^\uFEFF/, '');
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i += 1; } else inQuotes = false;
+      } else field += ch;
+    } else if (ch === '"') inQuotes = true;
+    else if (ch === ',') { row.push(field); field = ''; }
+    else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && text[i + 1] === '\n') i += 1;
+      row.push(field);
+      if (row.some((c) => c !== '')) rows.push(row);
+      row = [];
+      field = '';
+    } else field += ch;
+  }
+  if (field !== '' || row.length > 0) {
+    row.push(field);
+    if (row.some((c) => c !== '')) rows.push(row);
+  }
+  if (rows.length < 2) return { headers: rows[0] || [], records: [] };
+  const headers = rows[0].map((h) => String(h ?? '').trim());
+  const records = rows.slice(1).map((vals) => {
+    const rec = {};
+    headers.forEach((h, i) => { rec[h] = vals[i] ?? ''; });
+    return rec;
+  });
+  return { headers, records };
+}
+
+export function normalizeMappedAnswerIndex(val, oneBased = false) {
+  if (typeof val === 'number' && Number.isInteger(val)) {
+    if (oneBased && val >= 1 && val <= 4) return val - 1;
+    if (!oneBased && val >= 0 && val <= 3) return val;
+    return val;
+  }
+  const s = String(val ?? '').trim().toUpperCase();
+  if (s === 'A' || s === 'OPTION A') return 0;
+  if (s === 'B' || s === 'OPTION B') return 1;
+  if (s === 'C' || s === 'OPTION C') return 2;
+  if (s === 'D' || s === 'OPTION D') return 3;
+  const n = Number(s);
+  if (s !== '' && Number.isInteger(n)) {
+    return oneBased ? n - 1 : n;
+  }
+  return val;
+}
+
+export function mapTabularRecordToQuestion(rec, fieldMap, { defaultPool = 'quant', defaultTopic = 'general', defaultSubtopic = '', oneBasedAnswer = false } = {}) {
+  const get = (key) => {
+    const col = fieldMap[key];
+    return col ? String(rec[col] ?? '').trim() : '';
+  };
+  return {
+    id: get('id') || undefined,
+    subjectPool: get('subjectPool') || defaultPool,
+    topic: get('topic') || defaultTopic,
+    subtopic: get('subtopic') || defaultSubtopic,
+    difficulty: (get('difficulty') || 'medium').toLowerCase(),
+    question_en: get('question_en'),
+    question_hi: get('question_hi') || get('question_en'),
+    passage_en: get('passage_en'),
+    passage_hi: get('passage_hi'),
+    options_en: [get('opt_en_0'), get('opt_en_1'), get('opt_en_2'), get('opt_en_3')],
+    options_hi: [get('opt_hi_0') || get('opt_en_0'), get('opt_hi_1') || get('opt_en_1'), get('opt_hi_2') || get('opt_en_2'), get('opt_hi_3') || get('opt_en_3')],
+    correctIndex: normalizeMappedAnswerIndex(rec[fieldMap.correctIndex], oneBasedAnswer),
+    explanation_en: get('explanation_en'),
+    explanation_hi: get('explanation_hi'),
+    origin: get('origin') || 'original_practice',
+    sourceTitle: get('sourceTitle') || null,
+    sourceUrl: get('sourceUrl') || null,
+    reviewStatus: 'pending_review',
+    tags: get('tags') ? get('tags').split(',').map((t) => t.trim()).filter(Boolean) : [],
+  };
 }
 
 export function dryRunImport(rawPayload, existingIds = new Set(), existingFps = new Set(), { targetPool = null } = {}) {

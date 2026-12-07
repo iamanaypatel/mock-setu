@@ -8,11 +8,27 @@ import { openModal, showToast } from '../../components/shell.js';
 
 export const RESOURCE_KINDS = Object.freeze([
   { id: 'notes', label: 'Study Notes' },
-  { id: 'formula', label: 'Formula Sheet' },
-  { id: 'syllabus', label: 'Exam Syllabus' },
+  { id: 'chapter_notes', label: 'Chapter Notes (PDF / Guide)' },
   { id: 'pyq', label: 'Verified PYQ' },
+  { id: 'syllabus', label: 'Exam Syllabus' },
   { id: 'current_affairs', label: 'Current Affairs' },
+  { id: 'formula', label: 'Formula Sheet' },
+  { id: 'practice_instructions', label: 'Practice Guide / Instructions' },
+  { id: 'article', label: 'Exam Strategy Article' },
 ]);
+
+const ALLOWED_UPLOAD_MIMES = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/webp']);
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+export async function renderAdminResourcesSection(host, adminCtx) {
+  await renderResourcesCmsView({
+    client: adminCtx.client,
+    container: host,
+    canEdit: adminCtx.canEdit,
+    canApprove: adminCtx.canApprove,
+  });
+  return () => {};
+}
 
 export async function renderResourcesCmsView({ client, container, canEdit, canApprove }) {
   let kindFilter = '';
@@ -42,10 +58,53 @@ export async function renderResourcesCmsView({ client, container, canEdit, canAp
       source_url: existing?.source_url || '',
       fact_checked_at: existing?.fact_checked_at || '',
       expires_at: existing?.expires_at || '',
+      attachment_url: existing?.attachment_url || '',
+      attachment_name: existing?.attachment_name || '',
+      attachment_mime: existing?.attachment_mime || '',
       review_status: existing?.review_status || 'pending_review',
     };
     const errEl = el('p', { className: 'small', style: { color: 'var(--danger)' } });
     const statusChoices = ['draft', 'pending_review', ...(canApprove ? ['approved', 'published', 'archived'] : [])];
+    const attStatus = el('div', { className: 'small muted', text: form.attachment_url ? `Attached: ${form.attachment_name || form.attachment_url}` : 'No PDF or diagram uploaded yet (max 5 MB: PDF, PNG, JPG, WEBP).' });
+    const attUrlIn = el('input', {
+      type: 'url',
+      value: form.attachment_url,
+      placeholder: 'Or paste HTTPS attachment URL (PDF / image)',
+      onInput: (e) => { form.attachment_url = e.target.value; },
+    });
+    const attFileIn = el('input', {
+      type: 'file',
+      accept: '.pdf,.png,.jpg,.jpeg,.webp',
+      onChange: async (ev) => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        errEl.textContent = '';
+        if (!ALLOWED_UPLOAD_MIMES.has(file.type)) {
+          errEl.textContent = `Unsupported file type (${file.type || 'unknown'}). Upload PDF, PNG, JPG, or WEBP only.`;
+          return;
+        }
+        if (file.size > MAX_UPLOAD_BYTES) {
+          errEl.textContent = 'File exceeds 5 MB upload cap.';
+          return;
+        }
+        attStatus.textContent = `Uploading ${file.name} securely...`;
+        const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]+/g, '_')}`;
+        const path = `${form.kind || 'notes'}/${safeName}`;
+        const up = await client.storage.from('study-materials').upload(path, file, { contentType: file.type, upsert: false });
+        if (up.error) {
+          attStatus.textContent = 'Upload failed. Ensure Migration 009 storage bucket "study-materials" exists.';
+          errEl.textContent = up.error.message;
+          return;
+        }
+        const { data: pub } = client.storage.from('study-materials').getPublicUrl(path);
+        form.attachment_url = pub?.publicUrl || '';
+        form.attachment_name = file.name;
+        form.attachment_mime = file.type;
+        attUrlIn.value = form.attachment_url;
+        attStatus.textContent = `Uploaded: ${file.name}`;
+        showToast('File uploaded to Storage cleanly.');
+      },
+    });
 
     openModal({
       title: existing ? `Edit Resource: ${existing.title_en}` : 'Create Bilingual Study / PYQ Resource',
@@ -79,6 +138,12 @@ export async function renderResourcesCmsView({ client, container, canEdit, canAp
           el('input', { type: 'date', value: form.fact_checked_at, title: 'Fact-checked Date', onInput: (e) => { form.fact_checked_at = e.target.value; } }),
           el('input', { type: 'date', value: form.expires_at, title: 'Optional Expiry (Current Affairs)', onInput: (e) => { form.expires_at = e.target.value; } }),
         ]),
+        el('div', { className: 'card-pale stack-sm' }, [
+          el('strong', { className: 'small', text: 'PDF / Diagram Attachment (Supabase Storage Bucket: study-materials)' }),
+          attFileIn,
+          attUrlIn,
+          attStatus,
+        ]),
         errEl,
       ],
       actions: [
@@ -94,6 +159,10 @@ export async function renderResourcesCmsView({ client, container, canEdit, canAp
             }
             if (form.source_url.trim() && !sanitizeHttpUrl(form.source_url)) {
               errEl.textContent = 'Source URL must start with http:// or https://';
+              return false;
+            }
+            if (form.attachment_url.trim() && !sanitizeHttpUrl(form.attachment_url)) {
+              errEl.textContent = 'Attachment URL must start with http:// or https://';
               return false;
             }
             const { error } = await client.rpc('upsert_resource_cms', { p_payload: form });

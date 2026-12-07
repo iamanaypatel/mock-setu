@@ -102,6 +102,8 @@ function navAnchor(href, label, active) {
 export function renderShell(root, ctx, activeRoute, contentNode, { cbtFocusMode = false } = {}) {
   const { lang, user, staffRole } = ctx.state;
   const cfg = getPublicConfig();
+  const ss = ctx.state.siteSettings || {};
+  const platformName = ss.platform_name || 'Mock Setu';
   clear(root);
 
   if (cbtFocusMode) {
@@ -132,9 +134,9 @@ export function renderShell(root, ctx, activeRoute, contentNode, { cbtFocusMode 
           navigate('/');
         },
       }, [
-        el('img', { className: 'brand-logo-full', src: '/assets/logo.webp', alt: 'Mock Setu', width: 175, height: 42 }),
-        el('img', { className: 'brand-logo-compact', src: '/assets/logo-mark.webp', alt: 'Mock Setu', width: 36, height: 36 }),
-        el('span', { className: 'brand-title-mobile', text: 'Mock Setu' }),
+        el('img', { className: 'brand-logo-full', src: '/assets/logo.webp', alt: platformName, width: 175, height: 42 }),
+        el('img', { className: 'brand-logo-compact', src: '/assets/logo-mark.webp', alt: platformName, width: 36, height: 36 }),
+        el('span', { className: 'brand-title-mobile', text: platformName }),
       ]),
       el('nav', { className: 'main-nav', 'aria-label': 'Primary navigation' }, [
         ...navItems.map((i) => navAnchor(i.href, i.label, activeRoute === i.id)),
@@ -213,12 +215,24 @@ export function renderShell(root, ctx, activeRoute, contentNode, { cbtFocusMode 
     el('div', { className: 'container' }, [contentNode]),
   ]);
 
+  const supportVal = ss.support_email || cfg.supportContact;
+  const footerNotice = lang === 'hi' ? (ss.footer_notice_hi || ss.footer_notice_en || t('disclaimerText', lang)) : (ss.footer_notice_en || t('disclaimerText', lang));
+  const taglineText = lang === 'hi' ? (ss.tagline_hi || ss.tagline_en || t('aboutText', lang)) : (ss.tagline_en || t('aboutText', lang));
+  const socialLinks = ss.social_links && typeof ss.social_links === 'object' ? Object.entries(ss.social_links).filter(([, u]) => sanitizeHttpUrl(u)) : [];
+
   const footer = el('footer', { className: 'site-footer no-print' }, [
     el('div', { className: 'container footer-grid' }, [
       el('div', { className: 'stack-sm' }, [
-        el('img', { src: '/assets/logo.webp', alt: 'Mock Setu', width: 155, height: 38, style: { height: '38px', width: 'auto' } }),
-        el('p', { className: 'small muted', text: t('aboutText', lang) }),
-        el('p', { className: 'small muted', text: t('disclaimerText', lang) }),
+        el('img', { src: '/assets/logo.webp', alt: platformName, width: 155, height: 38, style: { height: '38px', width: 'auto' } }),
+        el('p', { className: 'small muted', text: taglineText }),
+        el('p', { className: 'small muted', text: footerNotice }),
+        socialLinks.length
+          ? el('div', { className: 'row', style: { gap: '10px' } },
+              socialLinks.map(([k, u]) =>
+                el('a', { className: 'small', href: sanitizeHttpUrl(u), target: '_blank', rel: 'noopener noreferrer', text: k.charAt(0).toUpperCase() + k.slice(1) })
+              )
+            )
+          : null,
       ]),
       el('div', {}, [
         el('h3', { text: lang === 'hi' ? 'प्लेटफ़ॉर्म' : 'Platform' }),
@@ -240,12 +254,12 @@ export function renderShell(root, ctx, activeRoute, contentNode, { cbtFocusMode 
         ]),
         el('p', { className: 'small muted' }, [
           'Support: ',
-          cfg.supportContact
-            ? /^https?:\/\//i.test(cfg.supportContact)
-              ? el('a', { href: cfg.supportContact, text: 'Learner Support Desk', target: '_blank', rel: 'noopener noreferrer' })
-              : cfg.supportContact.includes('@')
-                ? el('a', { href: `mailto:${cfg.supportContact}`, text: cfg.supportContact })
-                : cfg.supportContact
+          supportVal
+            ? /^https?:\/\//i.test(supportVal)
+              ? el('a', { href: supportVal, text: 'Learner Support Desk', target: '_blank', rel: 'noopener noreferrer' })
+              : supportVal.includes('@')
+                ? el('a', { href: `mailto:${supportVal}`, text: supportVal })
+                : supportVal
             : navAnchor('/contact', 'Learner Support & Issue Desk', false),
         ]),
       ]),

@@ -11,6 +11,8 @@ export default defineConfig(({ mode }) => ({
       output: {
         manualChunks(id) {
           if (id.includes('@supabase')) return 'vendor_supabase';
+          if (id.includes('lucide')) return 'vendor_icons';
+          if (id.includes('read-excel-file')) return 'vendor_xlsx';
           if (id.includes('katex') || id.includes('chart.js') || id.includes('qrcode')) return 'vendor_ui';
         },
       },

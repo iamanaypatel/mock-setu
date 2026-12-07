@@ -11,6 +11,7 @@ import { closeModal, renderShell } from './components/shell.js';
 import { loadAuthSession } from './features/auth/authService.js';
 import { renderAuthCallbackView, renderAuthView } from './features/auth/authView.js';
 import { renderHomeView } from './features/catalog/homeView.js';
+import { fetchPublicSiteSettingsSafe } from './features/catalog/catalogApi.js';
 import {
   renderCustomPracticeView,
   renderDailyPracticeView,
@@ -23,7 +24,6 @@ import { renderCbtView } from './features/cbt/cbtView.js';
 import { renderResultsView } from './features/results/resultsView.js';
 import { renderLeaderboardView } from './features/results/leaderboardView.js';
 import { renderDashboardView } from './features/practice/dashboardView.js';
-import { renderAdminView } from './features/admin/adminView.js';
 import { renderBackendUnavailableView, renderStaticPageView } from './routes/staticPages.js';
 
 async function bootstrap() {
@@ -44,6 +44,7 @@ async function bootstrap() {
       staffRole: 'anon',
       profile: null,
       passwordRecovery: false,
+      siteSettings: null,
     },
     toggleLang() {
       ctx.state.lang = ctx.state.lang === 'en' ? 'hi' : 'en';
@@ -240,9 +241,17 @@ async function bootstrap() {
             if (info.param === 'callback') contentNode = await renderAuthCallbackView(ctx);
             else contentNode = renderStaticPageView(ctx, '404');
             break;
-          case 'admin':
-            contentNode = await renderAdminView(ctx);
+          case 'admin': {
+            const { renderAdminView } = await import('./features/admin/adminView.js');
+            const view = await renderAdminView(ctx);
+            if (view && typeof view === 'object' && view.node) {
+              contentNode = view.node;
+              cbtFocusMode = Boolean(view.adminFocusMode);
+            } else {
+              contentNode = view;
+            }
             break;
+          }
           case 'about':
           case 'contact':
           case 'privacy':
@@ -276,6 +285,12 @@ async function bootstrap() {
   if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+
+  if (cfg.isConfigured) {
+    void fetchPublicSiteSettingsSafe().then((ss) => {
+      if (ss && !ctx.state.siteSettings) ctx.state.siteSettings = ss;
     });
   }
 

@@ -873,6 +873,295 @@ test('PostgreSQL RLS & RPC Security Suite', async (t) => {
       assert.equal(revAttempt.attempt.is_ranked_eligible, false);
       assert.equal('correct_index' in revAttempt.items[0], false);
     });
+
+    // Migration 009: Enterprise Admin Panel, Subtopics, Clone/Bulk/Review, Account Restrictions, Announcements, Settings, Analytics & Export RBAC
+    await t.test('Migration 009: enterprise admin panel schema, RBAC, workflows, restrictions, settings, search & audit exports', async () => {
+      const mig009 = fs.readFileSync(path.join(MIGRATIONS_DIR, '009_enterprise_admin_panel.sql'), 'utf8');
+      await pool.query(mig009);
+      await pool.query(mig009); // Verify full idempotency on populated DB
+
+      const adminId = '66666666-6666-6666-6666-666666666666';
+
+      // 1. Enterprise Dashboard Analytics + Date Range (learner blocked, staff allowed)
+      await assert.rejects(
+        () => withRole('authenticated', learnerA, (c) => c.query(`SELECT public.get_admin_dashboard_analytics_cms(30, null, null)`)),
+        /FORBIDDEN/
+      );
+      const dashRes = await withRole('authenticated', ownerId, (c) =>
+        c.query(`SELECT public.get_admin_dashboard_analytics_cms(7, '2020-01-01'::date, '2030-12-31'::date) AS out`)
+      );
+      const dash = dashRes.rows[0].out;
+      assert.ok(dash.kpis.total_questions >= 6);
+      assert.ok(dash.daily_series.length >= 1);
+      assert.ok(Array.isArray(dash.popular_tests));
+      assert.ok(Array.isArray(dash.recent_activities));
+
+      // 2. Hierarchical Taxonomy: Topic + Subtopic CRUD + Exam Version pattern extensions + Category archive
+      const topicCreate = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.upsert_topic_cms($1::jsonb) AS out`, [
+          JSON.stringify({ subject_id: 'quant', slug: 'interest-math', name_en: 'Simple & Compound Interest', name_hi: 'ब्याज' }),
+        ])
+      );
+      const topicRow = topicCreate.rows[0].out;
+      const subRes = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.upsert_subtopic_cms($1::jsonb) AS out`, [
+          JSON.stringify({
+            topic_id: topicRow.id,
+            slug: 'compound-interest-sub',
+            name_en: 'Compound Interest',
+            name_hi: 'चक्रवृद्धि ब्याज',
+          }),
+        ])
+      );
+      assert.equal(subRes.rows[0].out.slug, 'compound-interest-sub');
+
+      const examUp = await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.upsert_exam_full_cms($1::jsonb) AS out`, [
+          JSON.stringify({
+            id: 'ssc-cgl',
+            category_id: 'ssc',
+            title_en: 'SSC CGL Tier I',
+            description_en: 'Combined Graduate Level Tier 1 exam',
+            is_public: true,
+            is_featured: true,
+            total_questions: 100,
+            total_marks: 200,
+            instructions_en: 'Negative marking 0.50 per wrong answer.',
+          }),
+        ])
+      );
+      assert.equal(examUp.rows[0].out.ok, true);
+
+      // 3. Question CMS: Subtopic, Clone as Draft, Bulk Metadata, Reviewer Reject/Restore, and 11-arg Paginated Filters
+      await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.upsert_question_cms($1::jsonb)`, [
+          JSON.stringify({
+            id: 'M9-Q1',
+            subjectPool: 'quant',
+            topic: 'percentage',
+            subtopic: 'compound-interest-sub',
+            difficulty: 'medium',
+            origin: 'original_practice',
+            question_en: 'Find compound interest on Rs 1000 at 10% for 2 years.',
+            options_en: ['Rs 200', 'Rs 210', 'Rs 220', 'Rs 190'],
+            correctIndex: 1,
+            explanation_en: '1000 * 1.1^2 - 1000 = 210',
+            reviewStatus: 'pending_review',
+          }),
+        ])
+      );
+
+      const cloneRes = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.clone_question_cms('M9-Q1', 'M9-Q1-CLONE') AS out`)
+      );
+      assert.equal(cloneRes.rows[0].out.review_status, 'draft');
+
+      // Reviewer moves M9-Q1 to in_review then rejects back to draft with correction notes
+      await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.transition_question_status('M9-Q1', 'in_review', 'Checking formula accuracy')`)
+      );
+      await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.transition_question_status('M9-Q1', 'draft', 'Add Hindi option labels')`)
+      );
+
+      // Archive then restore M9-Q1-CLONE back to draft
+      await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.transition_question_status('M9-Q1-CLONE', 'archived', 'Duplicate check')`)
+      );
+      await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.transition_question_status('M9-Q1-CLONE', 'draft', 'Restored for revision')`)
+      );
+
+      const qDetail = await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.get_question_for_cms('M9-Q1') AS out`)
+      );
+      assert.equal(qDetail.rows[0].out.subtopic, 'compound-interest-sub');
+      assert.ok(qDetail.rows[0].out.reviewEvents.length >= 2);
+
+      const bulkMeta = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.bulk_assign_question_metadata_cms($1::text[], 'arithmetic', 'compound-interest-sub', $2::text[], false) AS out`, [
+          ['M9-Q1', 'M9-Q1-CLONE'],
+          ['tier1', 'ci'],
+        ])
+      );
+      assert.equal(bulkMeta.rows[0].out.updated, 2);
+
+      // 11-arg paginated query with origin + subtopic filters
+      const page11 = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.list_questions_paginated_cms('', 'quant', '', '', 'arithmetic', false, null, null, 20, 'original_practice', 'compound-interest-sub') AS out`)
+      );
+      assert.ok(page11.rows[0].out.items.some((x) => x.id === 'M9-Q1'));
+
+      // 4. Test Builder: Auto-Pick live counts (only picks approved/published, excludes drafts/excludeIds)
+      const autoRes = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.auto_select_questions_for_section_cms('quant', '', '', 5, $1::text[]) AS out`, [['SEC-Q2']])
+      );
+      assert.ok(autoRes.rows[0].out.available_count >= 1);
+      assert.ok(!autoRes.rows[0].out.items.some((x) => x.question_id === 'M9-Q1' || x.question_id === 'SEC-Q2'));
+
+      // 5. Student Management & Server-Side Restriction Enforcement
+      await assert.rejects(
+        () => withRole('authenticated', editorId, (c) => c.query(`SELECT public.get_student_detail_cms($1)`, [learnerB])),
+        /FORBIDDEN/
+      );
+      await assert.rejects(
+        () => withRole('authenticated', adminId, (c) => c.query(`SELECT public.set_user_account_status_cms($1, 'restricted', 'test')`, [ownerId])),
+        /FORBIDDEN/
+      );
+
+      await withRole('authenticated', adminId, (c) =>
+        c.query(`SELECT public.set_user_account_status_cms($1, 'restricted', 'Multiple spam reports') AS out`, [learnerB])
+      );
+      await assert.rejects(
+        () => withRole('authenticated', learnerB, (c) => c.query(`SELECT public.start_attempt('sec-test-01', 'full_mock', null, null)`)),
+        /ACCOUNT_RESTRICTED/
+      );
+      await withRole('authenticated', adminId, (c) =>
+        c.query(`SELECT public.set_user_account_status_cms($1, 'active', 'Appeal verified') AS out`, [learnerB])
+      );
+      const restoredStart = await withRole('authenticated', learnerB, (c) =>
+        c.query(`SELECT public.start_attempt('sec-test-01', 'full_mock', null, null) AS out`)
+      );
+      assert.ok(restoredStart.rows[0].out.attempt.id);
+
+      const stuDetail = await withRole('authenticated', ownerId, (c) =>
+        c.query(`SELECT public.get_student_detail_cms($1) AS out`, [learnerA])
+      );
+      assert.equal(stuDetail.rows[0].out.account_status, 'active');
+      assert.ok(Array.isArray(stuDetail.rows[0].out.attempts));
+
+      // 6. Study Material Kinds (8 types) + Unsafe Attachment URL Rejected
+      await assert.rejects(
+        () => withRole('authenticated', editorId, (c) =>
+          c.query(`SELECT public.upsert_resource_cms($1::jsonb)`, [
+            JSON.stringify({ kind: 'chapter_notes', title_en: 'Bad Attachment', attachment_url: 'javascript:alert(1)' }),
+          ])
+        ),
+        /INVALID_ATTACHMENT_URL/
+      );
+      const chNote = await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.upsert_resource_cms($1::jsonb) AS out`, [
+          JSON.stringify({
+            kind: 'chapter_notes',
+            subject_id: 'quant',
+            title_en: 'Ratio & Proportion PDF Guide',
+            attachment_url: 'https://example.supabase.co/storage/v1/object/public/study-materials/ratio.pdf',
+            attachment_name: 'ratio.pdf',
+            attachment_mime: 'application/pdf',
+            review_status: 'published',
+          }),
+        ])
+      );
+      assert.equal(chNote.rows[0].out.kind, 'chapter_notes');
+
+      // 7. Support Issue Assignment & Resolution
+      await withRole('authenticated', learnerA, (c) =>
+        c.query(`SELECT public.submit_issue_report('SEC-Q1', null, 'wrong_answer', 'Please verify step 2')`)
+      );
+      const issueList = await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.list_issues_cms('open', null, 10) AS out`)
+      );
+      assert.ok(issueList.rows[0].out.length >= 1);
+      const issueUpd = await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.update_issue_report_cms($1, 'resolved', $2, 'Explanation clarified') AS out`, [
+          issueList.rows[0].out[0].id,
+          reviewerId,
+        ])
+      );
+      assert.equal(issueUpd.rows[0].out.status, 'resolved');
+
+      // 8. Announcements & Website Settings RBAC + Public Visibility
+      await assert.rejects(
+        () => withRole('authenticated', editorId, (c) =>
+          c.query(`SELECT public.upsert_announcement_cms($1::jsonb)`, [
+            JSON.stringify({ kind: 'announcement', title_en: 'Test', is_published: true }),
+          ])
+        ),
+        /FORBIDDEN/
+      );
+      await assert.rejects(
+        () => withRole('authenticated', adminId, (c) =>
+          c.query(`SELECT public.upsert_announcement_cms($1::jsonb)`, [
+            JSON.stringify({ kind: 'announcement', title_en: 'Test', link_url: 'javascript:evil()', is_published: true }),
+          ])
+        ),
+        /INVALID_LINK_URL/
+      );
+      await withRole('authenticated', adminId, (c) =>
+        c.query(`SELECT public.upsert_announcement_cms($1::jsonb) AS out`, [
+          JSON.stringify({ kind: 'test_release', title_en: 'New SSC Test Live', link_url: '/tests', is_published: true, is_pinned: true }),
+        ])
+      );
+      const anonAnn = await withRole('anon', null, (c) => c.query(`SELECT title_en FROM public.announcements`));
+      assert.ok(anonAnn.rows.some((r) => r.title_en === 'New SSC Test Live'));
+
+      await assert.rejects(
+        () => withRole('authenticated', editorId, (c) =>
+          c.query(`SELECT public.upsert_site_settings_cms($1::jsonb)`, [JSON.stringify({ platform_name: 'Hacked' })])
+        ),
+        /FORBIDDEN/
+      );
+      await assert.rejects(
+        () => withRole('authenticated', adminId, (c) =>
+          c.query(`SELECT public.upsert_site_settings_cms($1::jsonb)`, [JSON.stringify({ support_email: 'not-an-email' })])
+        ),
+        /INVALID_EMAIL/
+      );
+      const setRes = await withRole('authenticated', adminId, (c) =>
+        c.query(`SELECT public.upsert_site_settings_cms($1::jsonb) AS out`, [
+          JSON.stringify({
+            platform_name: 'Mock Setu',
+            support_email: 'support@mocksetu.example',
+            footer_notice_en: 'All mock tests are practice aids.',
+            social_links: { telegram: 'https://t.me/mocksetu' },
+          }),
+        ])
+      );
+      assert.equal(setRes.rows[0].out.support_email, 'support@mocksetu.example');
+
+      // 9. Reporting Analytics, Global Search, Audit Logs & Export RBAC
+      const repRes = await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.get_admin_reporting_analytics_cms(10) AS out`)
+      );
+      assert.ok(repRes.rows[0].out.most_attempted_tests.length >= 1);
+
+      const gSearchEditor = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.global_admin_search_cms('SSC', 5) AS out`)
+      );
+      assert.equal(gSearchEditor.rows[0].out.users.length, 0, 'Editors must NOT receive user search results');
+      assert.ok(gSearchEditor.rows[0].out.exams.length >= 1);
+
+      await assert.rejects(
+        () => withRole('authenticated', editorId, (c) => c.query(`SELECT public.list_audit_logs_cms(null, null, 20)`)),
+        /FORBIDDEN/
+      );
+      const logsRev = await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.list_audit_logs_cms(null, null, 20) AS out`)
+      );
+      assert.ok(logsRev.rows[0].out.length >= 3);
+
+      // Export with answer keys strictly restricted to owner/admin
+      await assert.rejects(
+        () => withRole('authenticated', reviewerId, (c) => c.query(`SELECT public.admin_export_bundle_cms('questions', true)`)),
+        /FORBIDDEN/
+      );
+      const revExportSafe = await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.admin_export_bundle_cms('questions', false) AS out`)
+      );
+      assert.equal('correctIndex' in revExportSafe.rows[0].out.data[0], false);
+      const ownerExportKeys = await withRole('authenticated', ownerId, (c) =>
+        c.query(`SELECT public.admin_export_bundle_cms('questions', true) AS out`)
+      );
+      assert.ok('correctIndex' in ownerExportKeys.rows[0].out.data[0]);
+
+      // Verify zero TRUNCATE/REFERENCES/TRIGGER privileges leaked onto public schema
+      const unsafePriv = await pool.query(`
+        SELECT COUNT(*)::int AS cnt FROM information_schema.role_table_grants
+        WHERE grantee IN ('anon', 'authenticated') AND table_schema = 'public'
+          AND privilege_type IN ('TRUNCATE', 'REFERENCES', 'TRIGGER')
+      `);
+      assert.equal(unsafePriv.rows[0].cnt, 0);
+    });
   } finally {
     await pool.end().catch(() => {});
     try {

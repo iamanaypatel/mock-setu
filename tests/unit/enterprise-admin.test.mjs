@@ -1,0 +1,97 @@
+/**
+ * Mock Setu 4.0 Enterprise Admin Panel Unit Tests:
+ * Validates tabular CSV/XLSX mapping helpers, downloadable templates,
+ * CSV formula-injection neutralization, lazy admin routing, and SQL parity.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  dryRunImport,
+  extractRawCsvTable,
+  mapTabularRecordToQuestion,
+  normalizeMappedAnswerIndex,
+  validateQuestionInput,
+} from '../../src/lib/validation.js';
+import { arrayToCsv, csvEscapeCell } from '../../src/features/admin/adminUtils.js';
+
+const ROOT = path.resolve(import.meta.dirname, '../..');
+
+test('Bulk import JSON & CSV templates validate cleanly with subtopics and explanations', () => {
+  const jsonTpl = fs.readFileSync(path.join(ROOT, 'public/content/templates/question_import_template.json'), 'utf8');
+  const csvTpl = fs.readFileSync(path.join(ROOT, 'public/content/templates/question_import_template.csv'), 'utf8');
+
+  const resJson = dryRunImport(jsonTpl);
+  assert.equal(resJson.ok, true);
+  assert.equal(resJson.valid.length, 2);
+  assert.equal(resJson.errors.length, 0);
+  assert.equal(resJson.valid[0].subtopic, 'successive_change');
+
+  const resCsv = dryRunImport(csvTpl);
+  assert.equal(resCsv.ok, true);
+  assert.equal(resCsv.valid.length, 2);
+  assert.equal(resCsv.errors.length, 0);
+  assert.equal(resCsv.valid[1].subtopic, 'fundamental_rights');
+});
+
+test('Tabular field mapping supports custom CSV/XLSX columns and 0-3, A-D, or 1-4 answer encoding', () => {
+  assert.equal(normalizeMappedAnswerIndex('A', false), 0);
+  assert.equal(normalizeMappedAnswerIndex('D', false), 3);
+  assert.equal(normalizeMappedAnswerIndex(2, false), 2);
+  assert.equal(normalizeMappedAnswerIndex(4, true), 3);
+  assert.equal(normalizeMappedAnswerIndex('1', true), 0);
+
+  const table = extractRawCsvTable('QID,Stem,A,B,C,D,Ans\nX-1,"2+2=?",3,4,5,6,B');
+  assert.equal(table.headers.length, 7);
+  assert.equal(table.records.length, 1);
+
+  const mapped = mapTabularRecordToQuestion(
+    table.records[0],
+    {
+      id: 'QID',
+      question_en: 'Stem',
+      opt_en_0: 'A',
+      opt_en_1: 'B',
+      opt_en_2: 'C',
+      opt_en_3: 'D',
+      correctIndex: 'Ans',
+    },
+    { defaultPool: 'quant', defaultTopic: 'arithmetic', defaultSubtopic: 'addition' }
+  );
+  const check = validateQuestionInput(mapped);
+  assert.equal(check.ok, true);
+  assert.equal(check.question.correctIndex, 1);
+  assert.equal(check.question.subtopic, 'addition');
+});
+
+test('XSS executable markup is rejected in subtopic and CSV export neutralizes formula injection', () => {
+  const badSub = validateQuestionInput({
+    id: 'BAD-SUB-1',
+    subjectPool: 'quant',
+    topic: 'algebra',
+    subtopic: '<script>alert(1)</script>',
+    question_en: 'Test',
+    options_en: ['A', 'B', 'C', 'D'],
+    correctIndex: 0,
+  });
+  assert.equal(badSub.ok, false);
+
+  assert.equal(csvEscapeCell('=CMD()'), "'=CMD()");
+  assert.equal(csvEscapeCell('+SUM(A1:A2)'), "'+SUM(A1:A2)");
+  assert.equal(csvEscapeCell('-1+1'), "'-1+1");
+  assert.equal(csvEscapeCell('@evil'), "'@evil");
+  const csv = arrayToCsv(['id', 'formula'], [['Q1', '=HYPERLINK("http://evil")']]);
+  assert.ok(csv.includes("'=HYPERLINK("));
+});
+
+test('Admin console stays lazy-loaded out of initial main bundle and migration 009 is synced in ALL_IN_ONE_SETUP', () => {
+  const mainSrc = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
+  assert.equal(mainSrc.includes("from './features/admin/adminView.js'"), false, 'main.js must not statically import adminView.js');
+  assert.ok(mainSrc.includes("await import('./features/admin/adminView.js')"), 'main.js must lazy-import adminView.js on /admin navigation');
+
+  const allInOne = fs.readFileSync(path.join(ROOT, 'supabase/ALL_IN_ONE_SETUP.sql'), 'utf8');
+  assert.ok(allInOne.includes('009_enterprise_admin_panel.sql'), 'ALL_IN_ONE_SETUP.sql must include migration 009');
+  assert.ok(allInOne.includes('get_admin_dashboard_analytics_cms'));
+  assert.ok(allInOne.includes('set_user_account_status_cms'));
+});

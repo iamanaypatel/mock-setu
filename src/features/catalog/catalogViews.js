@@ -521,7 +521,7 @@ export async function renderCustomPracticeView(ctx, routeInfo = { query: {} }) {
 
 export async function renderResourceLibraryView(ctx, kind) {
   const { lang } = ctx.state;
-  const isStudyHub = ['notes', 'formula', 'syllabus'].includes(kind);
+  const isStudyHub = ['notes', 'chapter_notes', 'formula', 'syllabus', 'practice_instructions', 'article'].includes(kind);
   let activeKind = kind;
   let search = '';
   let subjectFilter = '';
@@ -530,8 +530,11 @@ export async function renderResourceLibraryView(ctx, kind) {
     isStudyHub
       ? Promise.all([
           fetchPublishedResources('notes'),
+          fetchPublishedResources('chapter_notes'),
           fetchPublishedResources('formula'),
           fetchPublishedResources('syllabus'),
+          fetchPublishedResources('practice_instructions'),
+          fetchPublishedResources('article'),
         ]).then((groups) => groups.flat())
       : fetchPublishedResources(kind),
     fetchSubjects(),
@@ -561,8 +564,11 @@ export async function renderResourceLibraryView(ctx, kind) {
       tabsWrap.replaceChildren(
         ...[
           { id: 'notes', label: 'Study Notes' },
+          { id: 'chapter_notes', label: 'Chapter PDFs' },
           { id: 'formula', label: 'Formula Sheets' },
           { id: 'syllabus', label: 'Exam Syllabus' },
+          { id: 'practice_instructions', label: 'Practice Guides' },
+          { id: 'article', label: 'Strategy Articles' },
         ].map((tb) =>
           el('button', {
             type: 'button',
@@ -614,6 +620,13 @@ export async function renderResourceLibraryView(ctx, kind) {
             : null,
           cleanUrl
             ? el('a', { href: cleanUrl, target: '_blank', rel: 'noopener noreferrer', text: `${r.source_title || 'Official Reference'} ↗` })
+            : null,
+          r.attachment_url && sanitizeHttpUrl(r.attachment_url)
+            ? el('div', { className: 'stack-sm' }, [
+                r.attachment_mime && r.attachment_mime.startsWith('image/')
+                  ? el('img', { src: sanitizeHttpUrl(r.attachment_url), alt: r.attachment_name || title, style: { maxHeight: '200px', maxWidth: '100%', borderRadius: '8px' } })
+                  : el('a', { className: 'btn btn-sm', href: sanitizeHttpUrl(r.attachment_url), target: '_blank', rel: 'noopener noreferrer', text: `Download ${r.attachment_name || 'Attachment (PDF)'} ↗` }),
+              ])
             : null,
         ]);
       }))

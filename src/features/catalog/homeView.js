@@ -6,6 +6,7 @@ import { el } from '../../lib/dom.js';
 import { formatMarkingScheme } from '../../lib/fraction.js';
 import { navigate } from '../../lib/router.js';
 import { getSupabaseClient } from '../../lib/supabase.js';
+import { sanitizeHttpUrl } from '../../lib/validation.js';
 import { t } from '../../i18n/strings.js';
 import { fetchPublicDiscovery } from './catalogApi.js';
 
@@ -61,6 +62,9 @@ export async function renderHomeView(ctx) {
   const { lang, user } = ctx.state;
   const client = getSupabaseClient();
   const data = await fetchPublicDiscovery();
+  if (data.siteSettings) ctx.state.siteSettings = data.siteSettings;
+  const ss = ctx.state.siteSettings || {};
+  const flags = ss.feature_flags || {};
 
   let unfinished = null;
   if (user && client) {
@@ -77,6 +81,36 @@ export async function renderHomeView(ctx) {
 
   let searchTerm = '';
   const root = el('div', { className: 'stack-lg' });
+
+  if (ss.maintenance_enabled) {
+    const maintMsg = (lang === 'hi' ? ss.maintenance_message_hi : ss.maintenance_message_en)
+      || ss.maintenance_message_en
+      || 'Scheduled maintenance notice from Mock Setu administration.';
+    root.appendChild(el('div', { className: 'card notice-banner warn', text: maintMsg }));
+  }
+
+  if (Array.isArray(data.announcements) && data.announcements.length) {
+    data.announcements.forEach((ann) => {
+      const title = (lang === 'hi' && ann.title_hi) ? ann.title_hi : ann.title_en;
+      const body = (lang === 'hi' && ann.body_hi) ? ann.body_hi : ann.body_en;
+      const rawLink = ann.link_url || '';
+      const isRel = rawLink.startsWith('/');
+      const safeExt = !isRel ? sanitizeHttpUrl(rawLink) : null;
+      root.appendChild(
+        el('div', { className: `card notice-banner ${ann.kind === 'maintenance' ? 'warn' : ''} space-between` }, [
+          el('div', {}, [
+            el('strong', { text: title }),
+            body ? el('div', { className: 'small muted', text: body }) : null,
+          ]),
+          isRel
+            ? el('button', { type: 'button', className: 'btn btn-sm', text: 'View →', onClick: () => navigate(rawLink) })
+            : safeExt
+              ? el('a', { className: 'btn btn-sm', href: safeExt, target: '_blank', rel: 'noopener noreferrer', text: 'Open ↗' })
+              : null,
+        ])
+      );
+    });
+  }
 
   // Continue Test banner (eligible signed-in users)
   if (unfinished) {
@@ -96,13 +130,17 @@ export async function renderHomeView(ctx) {
     );
   }
 
+  const badgeTagline = (lang === 'hi' ? ss.tagline_hi : ss.tagline_en) || t('tagline', lang);
+  const heroHeadline = (lang === 'hi' ? ss.hero_headline_hi : ss.hero_headline_en) || t('heroHeadline', lang);
+  const heroSubhead = (lang === 'hi' ? ss.hero_subhead_hi : ss.hero_subhead_en) || t('heroSubhead', lang);
+
   // Hero
   root.appendChild(
     el('section', { className: 'hero-grid', 'aria-labelledby': 'hero-h1' }, [
       el('div', { className: 'stack-md' }, [
-        el('span', { className: 'badge badge-blue', text: t('tagline', lang) }),
-        el('h1', { id: 'hero-h1', text: t('heroHeadline', lang) }),
-        el('p', { className: 'muted', text: t('heroSubhead', lang) }),
+        el('span', { className: 'badge badge-blue', text: badgeTagline }),
+        el('h1', { id: 'hero-h1', text: heroHeadline }),
+        el('p', { className: 'muted', text: heroSubhead }),
         el('div', { className: 'flex-row' }, [
           el('button', {
             type: 'button',
@@ -119,6 +157,14 @@ export async function renderHomeView(ctx) {
             text: t('ctaSecondary', lang),
             onClick: () => navigate('/exams'),
           }),
+          flags.showCustomBuilder !== false
+            ? el('button', {
+                type: 'button',
+                className: 'btn',
+                text: lang === 'hi' ? 'कस्टम अभ्यास' : 'Custom Practice',
+                onClick: () => navigate('/custom-test'),
+              })
+            : null,
         ]),
       ]),
       buildOriginalCbtIllustration(lang),

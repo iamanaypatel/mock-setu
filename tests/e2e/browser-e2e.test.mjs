@@ -321,6 +321,17 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
       await waitUntil(cdp, `Boolean(document.querySelector('main h1'))`);
       const adminH1 = await cdp.evaluate(`document.querySelector('main h1')?.textContent || ''`);
       assert.equal(adminH1, 'Authentication Required');
+
+      // Downloadable templates must serve HTTP 200 without HTML SPA fallback
+      const tplJsonRes = await fetch(`http://127.0.0.1:${PORT}/content/templates/question_import_template.json`);
+      assert.equal(tplJsonRes.status, 200);
+      const tplJsonData = await tplJsonRes.json();
+      assert.equal(tplJsonData.questions.length, 2);
+
+      const tplCsvRes = await fetch(`http://127.0.0.1:${PORT}/content/templates/question_import_template.csv`);
+      assert.equal(tplCsvRes.status, 200);
+      const tplCsvText = await tplCsvRes.text();
+      assert.ok(tplCsvText.includes('SAMPLE-TPL-0001'));
     });
 
     await t.test('Responsive matrix (360, 390, 768, 1024, 1440, 1920): zero overflow & interactive mobile drawer + lang switcher', async () => {
