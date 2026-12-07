@@ -1162,6 +1162,156 @@ test('PostgreSQL RLS & RPC Security Suite', async (t) => {
       `);
       assert.equal(unsafePriv.rows[0].cnt, 0);
     });
+
+    // Migration 010: Phase 2 Subjects (9), Exams, PYQ Provenance, Difficulty Tiers, Smart Custom Pool & Import Batches
+    await t.test('Migration 010: phase 2 taxonomy, PYQ fields, difficulty/origin constraints, reuse mapping, custom pool & CA metadata', async () => {
+      const mig010 = fs.readFileSync(path.join(MIGRATIONS_DIR, '010_phase2_content_architecture.sql'), 'utf8');
+      await pool.query(mig010);
+      await pool.query(mig010); // Verify idempotency on populated DB
+
+      // 1. All 9 subject pools and all 7 exam categories exist
+      const subjCount = Number((await pool.query('SELECT COUNT(*) FROM public.subjects')).rows[0].count);
+      const catCount = Number((await pool.query('SELECT COUNT(*) FROM public.categories')).rows[0].count);
+      const examCount = Number((await pool.query('SELECT COUNT(*) FROM public.exams')).rows[0].count);
+      assert.ok(subjCount >= 9, `Expected >= 9 subjects, got ${subjCount}`);
+      assert.ok(catCount >= 7, `Expected >= 7 categories, got ${catCount}`);
+      assert.ok(examCount >= 28, `Expected >= 28 exams, got ${examCount}`);
+
+      // 2. Question CMS supports extended difficulties ('foundation', 'moderate', 'advanced'), new origin, PYQ fields & formulas
+      await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.upsert_question_cms($1::jsonb)`, [
+          JSON.stringify({
+            id: 'M10-COMP-1',
+            subjectPool: 'computer',
+            topic: 'networking',
+            subtopic: 'osi_layers',
+            difficulty: 'moderate',
+            origin: 'pyq_pattern_original',
+            examCompatibility: ['gate_cs', 'ccc', 'ssc_cgl'],
+            estimatedTimeSec: 45,
+            formula_en: '7 OSI layers from Physical to Application',
+            shortcut_en: 'Remember: Please Do Not Throw Sausage Pizza Away',
+            common_mistakes_en: 'Confusing Transport (Layer 4) with Network (Layer 3)',
+            question_en: 'Which OSI layer handles end-to-end process-to-process transport and TCP/UDP port addressing?',
+            question_hi: 'कौन-सी OSI परत एंड-टू-एंड ट्रांसपोर्ट और TCP/UDP पोर्ट एड्रेसिंग संभालती है?',
+            options_en: ['Network Layer', 'Transport Layer', 'Session Layer', 'Data Link Layer'],
+            options_hi: ['नेटवर्क लेयर', 'ट्रांसपोर्ट लेयर', 'सेशन लेयर', 'डेटा लिंक लेयर'],
+            correctIndex: 1,
+            explanation_en: 'Layer 4 (Transport Layer) manages TCP/UDP segments and port numbers.',
+            explanation_hi: 'लेयर 4 (ट्रांसपोर्ट लेयर) TCP/UDP सेगमेंट और पोर्ट नंबर प्रबंधित करती है।',
+            reviewStatus: 'pending_review',
+          }),
+        ])
+      );
+      await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.transition_question_status('M10-COMP-1', 'approved', 'Verified technical details')`)
+      );
+      await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.transition_question_status('M10-COMP-1', 'published', 'Published for Phase 2 computer track')`)
+      );
+
+      const q10 = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.get_question_for_cms('M10-COMP-1') AS out`)
+      );
+      assert.equal(q10.rows[0].out.difficulty, 'moderate');
+      assert.equal(q10.rows[0].out.origin, 'pyq_pattern_original');
+      assert.ok(q10.rows[0].out.shortcut_en.includes('Pizza'));
+
+      // 3. Language purity check: 'hindi' subject starts attempt cleanly as hindi_only without key leaks
+      await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.upsert_question_cms($1::jsonb)`, [
+          JSON.stringify({
+            id: 'M10-HIN-1',
+            subjectPool: 'hindi',
+            topic: 'sandhi_samas',
+            difficulty: 'foundation',
+            origin: 'original_practice',
+            question_en: "'विद्या + आलय' की संधि क्या होगी?",
+            question_hi: "'विद्या + आलय' की संधि क्या होगी?",
+            options_en: ['विद्यालय', 'विद्याल्य', 'विदयालय', 'विद्यालाय'],
+            options_hi: ['विद्यालय', 'विद्याल्य', 'विदयालय', 'विद्यालाय'],
+            correctIndex: 0,
+            explanation_en: 'दीर्घ स्वर संधि (आ + आ = आ) से विद्यालय बनता है।',
+            reviewStatus: 'pending_review',
+          }),
+        ])
+      );
+      await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.transition_question_status('M10-HIN-1', 'approved', 'Verified Hindi')`)
+      );
+      await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.transition_question_status('M10-HIN-1', 'published', 'Published Hindi')`)
+      );
+
+      // 4. Smart custom pool check & strict count enforcement
+      const poolCnt = await withRole('authenticated', learnerA, (c) =>
+        c.query(`SELECT public.count_custom_practice_pool(ARRAY['computer'], 'moderate', '', 'gate_cs', 'all') AS out`)
+      );
+      assert.equal(Number(poolCnt.rows[0].out.available_count), 1);
+
+      await assert.rejects(
+        () => withRole('authenticated', learnerA, (c) =>
+          c.query(`SELECT public.start_attempt(null, 'custom_shared', $1::jsonb, null)`, [
+            JSON.stringify({ subjectPools: ['computer'], count: 10, difficulty: 'moderate', examId: 'gate_cs', strictCount: true }),
+          ])
+        ),
+        /INSUFFICIENT_POOL/
+      );
+
+      const customHin = await withRole('authenticated', learnerA, (c) =>
+        c.query(`SELECT public.start_attempt(null, 'custom_shared', $1::jsonb, null) AS out`, [
+          JSON.stringify({ subjectPools: ['hindi'], count: 1, difficulty: 'foundation' }),
+        ])
+      );
+      assert.equal(customHin.rows[0].out.items[0].language_policy, 'hindi_only');
+      assert.equal('correct_index' in customHin.rows[0].out.items[0], false);
+
+      // Unauthenticated call with 'incorrect' source filter is blocked cleanly
+      const anonInc = await withRole('anon', null, (c) =>
+        c.query(`SELECT public.count_custom_practice_pool(ARRAY['quant'], 'all', '', '', 'incorrect') AS out`)
+      );
+      assert.equal(anonInc.rows[0].out.requires_auth, true);
+
+      // 5. Batch tracking & question-to-exam reuse mapping
+      const evRow = (await pool.query(`SELECT id FROM public.exam_versions WHERE exam_id = 'ssc_cgl' LIMIT 1`)).rows[0];
+      if (evRow) {
+        const mapOut = await withRole('authenticated', editorId, (c) =>
+          c.query(`SELECT public.map_questions_to_exam_cms($1, 'computer', ARRAY['M10-COMP-1']) AS out`, [evRow.id])
+        );
+        assert.equal(mapOut.rows[0].out.ok, true);
+      }
+
+      await assert.rejects(
+        () => withRole('authenticated', learnerA, (c) =>
+          c.query(`SELECT public.record_import_batch_cms($1::jsonb)`, [JSON.stringify({ batchId: 'b-hack', subjectPool: 'quant' })])
+        ),
+        /FORBIDDEN/
+      );
+      const bOut = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.record_import_batch_cms($1::jsonb) AS out`, [
+          JSON.stringify({ batchId: 'batch-test-01', targetExamId: 'ssc_cgl', subjectPool: 'quant', topic: 'percentage', generatedCount: 50, validCount: 50 }),
+        ])
+      );
+      assert.equal(bOut.rows[0].out.review_status, 'pending_review');
+
+      // 6. Current Affairs resource metadata
+      const caRes = await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.upsert_resource_cms($1::jsonb) AS out`, [
+          JSON.stringify({
+            kind: 'current_affairs',
+            ca_category: 'science_tech',
+            event_date: '2026-12-01',
+            publication_date: '2026-12-07',
+            title_en: 'ISRO Mission Milestone Summary',
+            source_title: 'PIB India Official Release',
+            source_url: 'https://pib.gov.in/',
+            linked_question_ids: ['SEC-Q1'],
+            review_status: 'published',
+          }),
+        ])
+      );
+      assert.equal(caRes.rows[0].out.ca_category, 'science_tech');
+    });
   } finally {
     await pool.end().catch(() => {});
     try {

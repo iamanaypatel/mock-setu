@@ -1,10 +1,29 @@
 /**
  * Client-side schema validation, XSS sanitization checks, deduplication, and CSV/JSON import dry-run.
  */
-export const ALLOWED_POOLS = Object.freeze(['quant', 'reasoning', 'ga', 'english', 'science', 'home_science']);
-export const ALLOWED_DIFFICULTIES = Object.freeze(['easy', 'medium', 'hard']);
-export const ALLOWED_ORIGINS = Object.freeze(['original_practice', 'verified_pyq', 'user_authored', 'legacy_migrated']);
+export const ALLOWED_POOLS = Object.freeze([
+  'quant',
+  'reasoning',
+  'ga',
+  'science',
+  'english',
+  'hindi',
+  'computer',
+  'home_science',
+  'teaching',
+]);
+export const ALLOWED_DIFFICULTIES = Object.freeze(['foundation', 'easy', 'medium', 'moderate', 'hard', 'advanced']);
+export const ALLOWED_ORIGINS = Object.freeze([
+  'original_practice',
+  'verified_pyq',
+  'authorized_pyq_resource',
+  'pyq_pattern_original',
+  'unverified_submission',
+  'user_authored',
+  'legacy_migrated',
+]);
 export const ALLOWED_REVIEW_STATUSES = Object.freeze(['draft', 'pending_review', 'in_review', 'approved', 'published', 'archived']);
+const PLACEHOLDER_EXPLANATION_RE = /^\s*(option\s*[a-d0-3]\s*is\s*correct(\s*because\s*it\s*is\s*correct)?\.?|correct\s*answer\.?|tbd|todo|n\/a)\s*$/i;
 
 const EXECUTABLE_MARKUP_RE = /<\s*script\b|<\s*iframe\b|<\s*object\b|<\s*embed\b|on[a-z]+\s*=|javascript\s*:|data\s*:\s*text\/html/i;
 const VALID_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{1,63}$/;
@@ -79,6 +98,9 @@ export function validateQuestionInput(raw, { defaultPool = null, defaultOrigin =
   if (hasExecutableMarkup(explanation_en) || hasExecutableMarkup(explanation_hi)) {
     errors.push('Executable markup rejected in explanations');
   }
+  if (PLACEHOLDER_EXPLANATION_RE.test(explanation_en) || PLACEHOLDER_EXPLANATION_RE.test(explanation_hi)) {
+    errors.push('Placeholder explanation rejected; provide substantive reasoning');
+  }
 
   const difficulty = String(raw.difficulty || 'medium').trim().toLowerCase();
   if (!ALLOWED_DIFFICULTIES.includes(difficulty)) errors.push(`Invalid difficulty "${difficulty}"`);
@@ -132,6 +154,23 @@ export function validateQuestionInput(raw, { defaultPool = null, defaultOrigin =
       sourceUrl,
       reviewStatus,
       tags: Array.isArray(raw.tags) ? raw.tags.map((t) => String(t).trim()).filter(Boolean) : [],
+      examCompatibility: Array.isArray(raw.examCompatibility) ? raw.examCompatibility.map((e) => String(e).trim()).filter(Boolean) : [],
+      pyqExamId: raw.pyqExamId ? String(raw.pyqExamId).trim() : null,
+      pyqYear: Number.isInteger(Number(raw.pyqYear)) && Number(raw.pyqYear) > 1990 ? Number(raw.pyqYear) : null,
+      pyqStage: raw.pyqStage ? String(raw.pyqStage).trim() : null,
+      pyqDate: raw.pyqDate ? String(raw.pyqDate).trim() : null,
+      pyqShift: raw.pyqShift ? String(raw.pyqShift).trim() : null,
+      usageRights: raw.usageRights ? String(raw.usageRights).trim() : null,
+      estimatedTimeSec: Number.isFinite(Number(raw.estimatedTimeSec)) && Number(raw.estimatedTimeSec) > 0 ? Math.round(Number(raw.estimatedTimeSec)) : 60,
+      formula_en: raw.formula_en ? String(raw.formula_en).trim() : '',
+      formula_hi: raw.formula_hi ? String(raw.formula_hi).trim() : '',
+      shortcut_en: raw.shortcut_en ? String(raw.shortcut_en).trim() : '',
+      shortcut_hi: raw.shortcut_hi ? String(raw.shortcut_hi).trim() : '',
+      alt_solution_en: raw.alt_solution_en ? String(raw.alt_solution_en).trim() : '',
+      alt_solution_hi: raw.alt_solution_hi ? String(raw.alt_solution_hi).trim() : '',
+      common_mistakes_en: raw.common_mistakes_en ? String(raw.common_mistakes_en).trim() : '',
+      common_mistakes_hi: raw.common_mistakes_hi ? String(raw.common_mistakes_hi).trim() : '',
+      batchId: raw.batchId ? String(raw.batchId).trim() : null,
     },
   };
 }

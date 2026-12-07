@@ -250,14 +250,25 @@ if (!dryRunOnly) {
     : 'live Supabase import via service_role import_question_service RPC';
   console.log(`Live import complete: ${stats.importedCount} starter created/updated, ${stats.unchangedCount} unchanged; ${batchImportedCount} expansion imported, ${batchUnchangedCount} unchanged.`);
 
-  if (withBlueprints) {
-    for (const tst of bp.tests || []) {
-      const { data, error } = await admin.rpc('import_test_blueprint_service', { p_payload: tst });
-      if (error) {
-        throw new Error(`import_test_blueprint_service failed on ${tst.slug}: ${error.message}`);
+  if (withBlueprints || process.argv.includes('--with-all-blueprints')) {
+    const bpFiles = [bp.tests || []];
+    if (process.argv.includes('--with-all-blueprints')) {
+      for (const extraName of ['mock_test_blueprints.json', 'sectional_test_blueprints.json', 'topic_test_blueprints.json']) {
+        const extraPath = path.join(ROOT, 'content/private-imports', extraName);
+        if (fs.existsSync(extraPath)) {
+          bpFiles.push(JSON.parse(fs.readFileSync(extraPath, 'utf8')).tests || []);
+        }
       }
-      stats.blueprintsSynced += 1;
-      console.log(`Blueprint draft synced: ${data?.slug} (status=${data?.status || 'draft'}, mapped=${data?.mapped ?? 0})`);
+    }
+    for (const group of bpFiles) {
+      for (const tst of group) {
+        const { data, error } = await admin.rpc('import_test_blueprint_service', { p_payload: tst });
+        if (error) {
+          throw new Error(`import_test_blueprint_service failed on ${tst.slug}: ${error.message}`);
+        }
+        stats.blueprintsSynced += 1;
+        console.log(`Blueprint draft synced: ${data?.slug} (status=${data?.status || 'draft'}, mapped=${data?.mapped ?? 0})`);
+      }
     }
   }
 }

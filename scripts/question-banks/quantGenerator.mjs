@@ -6,7 +6,7 @@ import { buildMcq, makeQuestionRecord, gcd } from './helpers.mjs';
 const DAYS_EN_NUM = (v) => String(v);
 const UNIT_RS_HI = (s) => String(s).replace('Rs. ', '₹');
 
-export function generateQuantQuestions(startNum = 1) {
+export function generateQuantQuestions(startNum = 1, targetCount = 2000) {
   const out = [];
   let seq = startNum;
   const pushItem = (rec) => {
@@ -669,6 +669,102 @@ export function generateQuantQuestions(startNum = 1) {
       explanation_en: `${askUp ? 'Upstream' : 'Downstream'} speed = ${boat} ${askUp ? '-' : '+'} ${stream} = ${speed} km/h. Distance = ${speed} × ${hrs} = ${dist} km.`,
       explanation_hi: `${askUp ? 'प्रतिकूल' : 'अनुकूल'} चाल = ${boat} ${askUp ? '-' : '+'} ${stream} = ${speed} किमी/घंटा। दूरी = ${speed} × ${hrs} = ${dist} किमी।`,
     });
+  }
+
+  // 17. Simple & Compound Interest, Profit/Loss & Averages Expansion to reach targetCount (400+)
+  let exIdx = 0;
+  while (out.length < targetCount) {
+    const mode = exIdx % 4;
+    if (mode === 0) {
+      // Compound vs Simple Interest 2-year difference = P * (R/100)^2
+      const r = 5 + (exIdx % 4) * 5; // 5%, 10%, 15%, 20%
+      const p = 1000 + exIdx * 400;
+      const diff = (p * r * r) / 10000;
+      const ansStr = Number.isInteger(diff) ? `Rs. ${diff}` : `Rs. ${diff.toFixed(2)}`;
+      const { options_en, options_hi, correctIndex } = buildMcq(
+        seq,
+        ansStr,
+        [`Rs. ${Math.round(diff + 15)}`, `Rs. ${Math.max(5, Math.round(diff - 10))}`, `Rs. ${Math.round(diff * 1.5)}`],
+        UNIT_RS_HI
+      );
+      pushItem({
+        topic: 'compound_interest',
+        difficulty: 'moderate',
+        question_en: `Find the difference between Compound Interest and Simple Interest on Rs. ${p} at ${r}% per annum for 2 years.`,
+        question_hi: `₹${p} पर ${r}% वार्षिक दर से 2 वर्षों के लिए चक्रवृद्धि ब्याज और साधारण ब्याज के बीच अंतर ज्ञात कीजिए।`,
+        options_en,
+        options_hi,
+        correctIndex,
+        explanation_en: `2-year CI - SI difference = P(R/100)^2 = ${p} × (${r}/100)^2 = ${ansStr}.`,
+        explanation_hi: `2 वर्षों में CI - SI अंतर = P(R/100)^2 = ${ansStr.replace('Rs. ', '₹')}।`,
+        formula_en: 'Diff(2 yrs) = P * (R / 100)^2',
+      });
+    } else if (mode === 1) {
+      // Profit & Loss exact SP = CP * (1 + g/100)
+      const cp = 240 + exIdx * 20;
+      const gain = [10, 15, 20, 25][exIdx % 4];
+      const sp = cp * (1 + gain / 100);
+      const ansStr = Number.isInteger(sp) ? `Rs. ${sp}` : `Rs. ${sp.toFixed(2)}`;
+      const { options_en, options_hi, correctIndex } = buildMcq(
+        seq,
+        ansStr,
+        [`Rs. ${Math.round(sp + 24)}`, `Rs. ${Math.round(sp - 18)}`, `Rs. ${Math.round(cp + gain)}`],
+        UNIT_RS_HI
+      );
+      pushItem({
+        topic: 'profit_loss',
+        difficulty: 'easy',
+        question_en: `A shopkeeper buys an article for Rs. ${cp} and sells it at a ${gain}% profit. What is the selling price?`,
+        question_hi: `एक दुकानदार एक वस्तु ₹${cp} में खरीदता है और उसे ${gain}% लाभ पर बेचता है। विक्रय मूल्य क्या है?`,
+        options_en,
+        options_hi,
+        correctIndex,
+        explanation_en: `SP = ${cp} × (1 + ${gain}/100) = ${ansStr}.`,
+        explanation_hi: `विक्रय मूल्य = ${cp} × (1 + ${gain}/100) = ${ansStr.replace('Rs. ', '₹')}।`,
+      });
+    } else if (mode === 2) {
+      // Arithmetic progression sum of N odd/even terms or averages
+      const n = 15 + (exIdx % 25);
+      const a1 = 10 + exIdx * 2;
+      const avg = a1 + (n - 1);
+      const { options_en, options_hi, correctIndex } = buildMcq(seq, String(avg), [String(avg + 2), String(avg - 2), String(avg + 4)]);
+      pushItem({
+        topic: 'averages',
+        difficulty: 'foundation',
+        question_en: `Find the average of ${n} consecutive even numbers starting from ${a1}:`,
+        question_hi: `${a1} से प्रारंभ होने वाली ${n} क्रमागत सम संख्याओं का औसत ज्ञात कीजिए:`,
+        options_en,
+        options_hi,
+        correctIndex,
+        explanation_en: `Average of consecutive even numbers in AP = first + (n - 1) = ${a1} + ${n - 1} = ${avg}.`,
+        explanation_hi: `क्रमागत सम संख्याओं का औसत = पहली संख्या + (n - 1) = ${a1} + ${n - 1} = ${avg}।`,
+      });
+    } else {
+      // Trains crossing stationary pole: Distance = speed (m/s) * time (bijective pair guaranteed!)
+      const trainIdx = Math.floor(exIdx / 4);
+      const spdKmh = 36 + (trainIdx % 11) * 18;
+      const spdMs = (spdKmh * 5) / 18;
+      const sec = 8 + Math.floor(trainIdx / 11) * 3;
+      const len = spdMs * sec;
+      const { options_en, options_hi, correctIndex } = buildMcq(
+        seq,
+        `${len} m`,
+        [`${len + 25} m`, `${Math.max(40, len - 20)} m`, `${len + 40} m`],
+        (s) => s.replace('m', 'मी')
+      );
+      pushItem({
+        topic: 'speed_distance',
+        difficulty: 'easy',
+        question_en: `A train running at ${spdKmh} km/h crosses an electric pole in ${sec} seconds. Find the length of the train.`,
+        question_hi: `${spdKmh} किमी/घंटा की गति से चल रही एक ट्रेन एक बिजली के खंभे को ${sec} सेकंड में पार करती है। ट्रेन की लंबाई ज्ञात कीजिए।`,
+        options_en,
+        options_hi,
+        correctIndex,
+        explanation_en: `Speed = ${spdKmh} × 5/18 = ${spdMs} m/s. Length = ${spdMs} × ${sec} = ${len} m.`,
+        explanation_hi: `चाल = ${spdKmh} × 5/18 = ${spdMs} मी/से। लंबाई = ${spdMs} × ${sec} = ${len} मीटर।`,
+      });
+    }
+    exIdx += 1;
   }
 
   return out;

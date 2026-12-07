@@ -87,3 +87,51 @@ export async function fetchSubjects() {
   if (!client) throw new Error('BACKEND_NOT_CONFIGURED');
   return unwrapResponse(await client.from('subjects').select('*').order('name_en')) || [];
 }
+
+export async function fetchTopicsSafe() {
+  try {
+    const client = getSupabaseClient();
+    if (!client) return [];
+    const { data, error } = await client.from('topics').select('*').eq('is_archived', false).order('name_en');
+    if (error) return [];
+    return data || [];
+  } catch {
+    return [];
+  }
+}
+
+export async function countCustomPracticePool({ pools = [], difficulty = 'all', topic = '', examId = '', sourceFilter = 'all' } = {}) {
+  try {
+    const client = getSupabaseClient();
+    if (!client) return { available_count: 0, unavailable: true };
+    const { data, error } = await client.rpc('count_custom_practice_pool', {
+      p_pools: pools.length ? pools : null,
+      p_difficulty: difficulty,
+      p_topic: topic,
+      p_exam_id: examId,
+      p_source_filter: sourceFilter,
+    });
+    if (error) return { available_count: null, error: error.message };
+    return data || { available_count: 0 };
+  } catch (err) {
+    return { available_count: null, error: err.message };
+  }
+}
+
+export async function fetchStudentExamActivitySafe(userId) {
+  if (!userId) return [];
+  try {
+    const client = getSupabaseClient();
+    if (!client) return [];
+    const { data, error } = await client
+      .from('attempts')
+      .select('id, title_snapshot, mode, status, started_at, submitted_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (error) return [];
+    return data || [];
+  } catch {
+    return [];
+  }
+}

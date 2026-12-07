@@ -332,6 +332,11 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
       assert.equal(tplCsvRes.status, 200);
       const tplCsvText = await tplCsvRes.text();
       assert.ok(tplCsvText.includes('SAMPLE-TPL-0001'));
+
+      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/exams/ssc-cgl` });
+      await waitUntil(cdp, `Boolean(document.querySelector('main h1'))`);
+      const examText = await cdp.evaluate(`document.querySelector('main')?.innerText || ''`);
+      assert.ok(examText.includes('SSC CGL') || examText.includes('Mock Setu'));
     });
 
     await t.test('Responsive matrix (360, 390, 768, 1024, 1440, 1920): zero overflow & interactive mobile drawer + lang switcher', async () => {

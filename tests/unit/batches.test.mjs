@@ -31,3 +31,35 @@ test('All 8 practice test blueprints reference existing starter IDs without dupl
     assert.ok(totalSectionQuotas > 0, `Blueprint ${tst.slug} must have >= 1 mapped question`);
   }
 });
+
+test('Full Mock (100+), Sectional (200+), and Topic (500+) blueprints reference unique validated IDs without self-duplicates', () => {
+  const allValidIds = new Set(JSON.parse(fs.readFileSync(STARTER_PATH, 'utf8')).questions.map((q) => q.id));
+  const bDir = path.join(ROOT, 'content/private-imports/batches');
+  for (const f of fs.readdirSync(bDir).filter((x) => /^batch-\d+\.json$/.test(x))) {
+    const arr = JSON.parse(fs.readFileSync(path.join(bDir, f), 'utf8')).questions || [];
+    arr.forEach((q) => allValidIds.add(q.id));
+  }
+  assert.equal(allValidIds.size, 10165);
+
+  const checks = [
+    ['mock_test_blueprints.json', 100],
+    ['sectional_test_blueprints.json', 200],
+    ['topic_test_blueprints.json', 500],
+  ];
+  for (const [file, minCount] of checks) {
+    const parsed = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/private-imports', file), 'utf8'));
+    assert.ok((parsed.tests || []).length >= minCount, `${file} expected >= ${minCount} drafts`);
+    for (const tst of parsed.tests) {
+      assert.equal(tst.reviewStatus, 'pending_review');
+      const seen = new Set();
+      for (const sec of tst.sections) {
+        assert.equal(sec.questionIds.length, sec.requiredCount);
+        for (const qid of sec.questionIds) {
+          assert.ok(allValidIds.has(qid), `${tst.slug} references missing ${qid}`);
+          assert.equal(seen.has(qid), false, `${tst.slug} repeats ${qid}`);
+          seen.add(qid);
+        }
+      }
+    }
+  }
+});

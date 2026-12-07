@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T14:13:57.412Z",
+  "totalQuestions": 10000,
+  "subjectDistribution": {
+    "quant": 2000,
+    "reasoning": 2000,
+    "ga": 1500,
+    "science": 1000,
+    "english": 1000,
+    "hindi": 750,
+    "computer": 750,
+    "home_science": 500,
+    "teaching": 500
+  },
+  "batches": [
+    {
+      "batchId": "batch-01",
+      "file": "batch-01.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 38,
+        "computer": 37,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 0,
+        "easy": 256,
+        "medium": 215,
+        "moderate": 10,
+        "hard": 19,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-02",
+      "file": "batch-02.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 37,
+        "computer": 38,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 0,
+        "easy": 221,
+        "medium": 189,
+        "moderate": 71,
+        "hard": 19,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-03",
+      "file": "batch-03.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 38,
+        "computer": 37,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 0,
+        "easy": 173,
+        "medium": 210,
+        "moderate": 85,
+        "hard": 32,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-04",
+      "file": "batch-04.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 37,
+        "computer": 38,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 0,
+        "easy": 83,
+        "medium": 234,
+        "moderate": 80,
+        "hard": 103,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-05",
+      "file": "batch-05.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 38,
+        "computer": 37,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 0,
+        "easy": 242,
+        "medium": 109,
+        "moderate": 85,
+        "hard": 64,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-06",
+      "file": "batch-06.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 37,
+        "computer": 38,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 0,
+        "easy": 274,
+        "medium": 140,
+        "moderate": 80,
+        "hard": 6,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-07",
+      "file": "batch-07.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 38,
+        "computer": 37,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 0,
+        "easy": 315,
+        "medium": 132,
+        "moderate": 47,
+        "hard": 6,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-08",
+      "file": "batch-08.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 37,
+        "computer": 38,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 0,
+        "easy": 230,
+        "medium": 186,
+        "moderate": 78,
+        "hard": 6,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-09",
+      "file": "batch-09.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 38,
+        "computer": 37,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 0,
+        "easy": 127,
+        "medium": 206,
+        "moderate": 160,
+        "hard": 7,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-10",
+      "file": "batch-10.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 37,
+        "computer": 38,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 10,
+        "easy": 238,
+        "medium": 81,
+        "moderate": 165,
+        "hard": 6,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-11",
+      "file": "batch-11.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 38,
+        "computer": 37,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 10,
+        "easy": 154,
+        "medium": 187,
+        "moderate": 143,
+        "hard": 6,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-12",
+      "file": "batch-12.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 37,
+        "computer": 38,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 0,
+        "easy": 246,
+        "medium": 114,
+        "moderate": 134,
+        "hard": 6,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-13",
+      "file": "batch-13.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 38,
+        "computer": 37,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 0,
+        "easy": 267,
+        "medium": 87,
+        "moderate": 71,
+        "hard": 75,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-14",
+      "file": "batch-14.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 37,
+        "computer": 38,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 0,
+        "easy": 146,
+        "medium": 59,
+        "moderate": 120,
+        "hard": 175,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-15",
+      "file": "batch-15.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 38,
+        "computer": 37,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 0,
+        "easy": 126,
+        "medium": 200,
+        "moderate": 99,
+        "hard": 75,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-16",
+      "file": "batch-16.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 37,
+        "computer": 38,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 0,
+        "easy": 193,
+        "medium": 100,
+        "moderate": 132,
+        "hard": 75,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-17",
+      "file": "batch-17.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 38,
+        "computer": 37,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 25,
+        "easy": 204,
+        "medium": 0,
+        "moderate": 271,
+        "hard": 0,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-18",
+      "file": "batch-18.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 37,
+        "computer": 38,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 25,
+        "easy": 178,
+        "medium": 0,
+        "moderate": 297,
+        "hard": 0,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-19",
+      "file": "batch-19.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 38,
+        "computer": 37,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 25,
+        "easy": 208,
+        "medium": 0,
+        "moderate": 267,
+        "hard": 0,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    },
+    {
+      "batchId": "batch-20",
+      "file": "batch-20.json",
+      "questionCount": 500,
+      "byPool": {
+        "quant": 100,
+        "reasoning": 100,
+        "ga": 75,
+        "science": 50,
+        "english": 50,
+        "hindi": 37,
+        "computer": 38,
+        "home_science": 25,
+        "teaching": 25
+      },
+      "difficultyMix": {
+        "foundation": 25,
+        "easy": 180,
+        "medium": 0,
+        "moderate": 285,
+        "hard": 10,
+        "advanced": 0
+      },
+      "reviewStatus": "pending_review"
+    }
+  ]
+}

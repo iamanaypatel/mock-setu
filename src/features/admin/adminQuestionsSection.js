@@ -126,6 +126,15 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
       explanation_hi: '',
       reviewStatus: 'pending_review',
       tags: [],
+      examCompatibility: [],
+      pyqExamId: '',
+      pyqYear: '',
+      pyqStage: '',
+      pyqShift: '',
+      estimatedTimeSec: 60,
+      formula_en: '',
+      shortcut_en: '',
+      common_mistakes_en: '',
       reviewEvents: [],
     };
 
@@ -145,6 +154,14 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
     const inSrcUrl = el('input', { value: qData.sourceUrl || '', placeholder: 'https://...' });
     const inMediaUrl = el('input', { value: qData.mediaUrl || '', placeholder: 'https://... image diagram' });
     const inTags = el('input', { value: Array.isArray(qData.tags) ? qData.tags.join(', ') : '', placeholder: 'ssc, tier1, pyq' });
+    const inCompat = el('input', { value: Array.isArray(qData.examCompatibility) ? qData.examCompatibility.join(', ') : '', placeholder: 'ssc_cgl, rrb_ntpc, up_tgt_home_science' });
+    const inPyqExam = el('input', { value: qData.pyqExamId || '', placeholder: 'Optional PYQ exam slug e.g. ssc_cgl' });
+    const inPyqYear = el('input', { type: 'number', value: qData.pyqYear ? String(qData.pyqYear) : '', placeholder: 'e.g. 2024' });
+    const inPyqStage = el('input', { value: qData.pyqStage || '', placeholder: 'e.g. Tier-I / Shift 2' });
+    const inEstSec = el('input', { type: 'number', value: String(qData.estimatedTimeSec || 60), min: '10', max: '600' });
+    const inFormulaEn = el('input', { value: qData.formula_en || '', placeholder: 'Core formula or theorem (optional)' });
+    const inShortcutEn = el('input', { value: qData.shortcut_en || '', placeholder: 'Shortcut / mental trick (optional)' });
+    const inMistakeEn = el('input', { value: qData.common_mistakes_en || '', placeholder: 'Common student pitfall (optional)' });
 
     const inPassEn = el('textarea', { rows: '2', value: qData.passage_en || '', placeholder: 'Optional reading passage (EN)...' });
     const inPassHi = el('textarea', { rows: '2', value: qData.passage_hi || '', placeholder: 'वैकल्पिक गद्यांश (HI)...' });
@@ -184,6 +201,14 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
       explanation_hi: inExpHi.value,
       reviewStatus: canEdit && !canApprove ? 'pending_review' : (qData.reviewStatus || 'pending_review'),
       tags: inTags.value.split(',').map((t) => t.trim()).filter(Boolean),
+      examCompatibility: inCompat.value.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean),
+      pyqExamId: inPyqExam.value.trim() || null,
+      pyqYear: inPyqYear.value ? Number(inPyqYear.value) : null,
+      pyqStage: inPyqStage.value.trim() || null,
+      estimatedTimeSec: Number(inEstSec.value || 60),
+      formula_en: inFormulaEn.value.trim(),
+      shortcut_en: inShortcutEn.value.trim(),
+      common_mistakes_en: inMistakeEn.value.trim(),
     });
 
     const dupMsgBox = el('div', { className: 'small muted' });
@@ -228,6 +253,16 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
         el('div', { className: 'field' }, [el('label', { text: 'Source URL' }), inSrcUrl]),
         el('div', { className: 'field' }, [el('label', { text: 'Diagram / Image URL' }), inMediaUrl]),
         el('div', { className: 'field' }, [el('label', { text: 'Tags (comma-separated)' }), inTags]),
+        el('div', { className: 'field' }, [el('label', { text: 'Exam Compatibility (comma slugs)' }), inCompat]),
+        el('div', { className: 'field' }, [el('label', { text: 'PYQ Exam ID (if verified PYQ)' }), inPyqExam]),
+        el('div', { className: 'field' }, [el('label', { text: 'PYQ Year' }), inPyqYear]),
+        el('div', { className: 'field' }, [el('label', { text: 'PYQ Stage / Shift' }), inPyqStage]),
+        el('div', { className: 'field' }, [el('label', { text: 'Est. Solve Time (sec)' }), inEstSec]),
+      ]),
+      el('div', { className: 'grid-auto' }, [
+        el('div', { className: 'field' }, [el('label', { text: 'Formula (Optional)' }), inFormulaEn]),
+        el('div', { className: 'field' }, [el('label', { text: 'Shortcut Method (Optional)' }), inShortcutEn]),
+        el('div', { className: 'field' }, [el('label', { text: 'Common Mistakes (Optional)' }), inMistakeEn]),
       ]),
       el('div', { className: 'grid-2' }, [
         el('div', { className: 'field' }, [el('label', { text: 'Passage (EN)' }), inPassEn]),

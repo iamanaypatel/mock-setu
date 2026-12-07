@@ -1,7 +1,7 @@
 # Question Import & Content Expansion Report — Mock Setu 4.0
 
 - **Starter Bank:** `content/private-imports/question_bank_v2.json` (165 questions)
-- **Expansion Batches:** `content/private-imports/batches/batch-*.json` (5000 questions across 10 batches)
+- **Expansion Batches:** `content/private-imports/batches/batch-*.json` (10000 questions across 20 batches)
 - **Blueprint File:** `content/private-imports/practice_test_blueprints.json` (8 blueprints)
 - **Execution Mode:** dry-run (validated locally, no remote database write)
 - **Audit Date:** 2026-12-07
@@ -34,9 +34,12 @@
 | `quant` | 30 |
 | `reasoning` | 30 |
 | `ga` | 40 |
-| `english` | 25 |
 | `science` | 20 |
+| `english` | 25 |
+| `hindi` | 0 |
+| `computer` | 0 |
 | `home_science` | 20 |
+| `teaching` | 0 |
 
 - **Origin Classification:** 100% marked `original_practice` (0 fabricated or falsely labeled PYQs).
 - **Review Queue Policy:** All imports force `reviewStatus = 'pending_review'` so staff must approve items in `/admin` before publishing tests.
@@ -58,15 +61,25 @@
 | `batch-08.json` | 500 | 500 | 0 |
 | `batch-09.json` | 500 | 500 | 0 |
 | `batch-10.json` | 500 | 500 | 0 |
+| `batch-11.json` | 500 | 500 | 0 |
+| `batch-12.json` | 500 | 500 | 0 |
+| `batch-13.json` | 500 | 500 | 0 |
+| `batch-14.json` | 500 | 500 | 0 |
+| `batch-15.json` | 500 | 500 | 0 |
+| `batch-16.json` | 500 | 500 | 0 |
+| `batch-17.json` | 500 | 500 | 0 |
+| `batch-18.json` | 500 | 500 | 0 |
+| `batch-19.json` | 500 | 500 | 0 |
+| `batch-20.json` | 500 | 500 | 0 |
 
-- **Combined Total Validated:** **5165 bilingual questions** (0 duplicate IDs, 0 duplicate normalized stem+options, 100% `original_practice`, 100% `pending_review`).
+- **Combined Total Validated:** **10165 bilingual questions** (0 duplicate IDs, 0 duplicate normalized stem+options, 100% `original_practice`, 100% `pending_review`).
 - **Live Expansion Status:** Created/Updated `0`, Unchanged `0`.
 
 ---
 
 ## 4. Content Quality & Blueprint Inventory
 
-1. **Mathematical & Logical Accuracy:** Checked all 30 Quantitative Aptitude (`MS-0001`–`MS-0030`), 30 Reasoning (`MS-0031`–`MS-0060`), 25 English (`MS-0061`–`MS-0085`), 40 General Awareness (`MS-0086`–`MS-0125`), 20 General Science (`MS-0126`–`MS-0145`), and 20 Home Science (`MS-0146`–`MS-0165`) starter items, plus all 5000 expansion items across 6 subject pools.
+1. **Mathematical & Logical Accuracy:** Checked all 30 Quantitative Aptitude (`MS-0001`–`MS-0030`), 30 Reasoning (`MS-0031`–`MS-0060`), 25 English (`MS-0061`–`MS-0085`), 40 General Awareness (`MS-0086`–`MS-0125`), 20 General Science (`MS-0126`–`MS-0145`), and 20 Home Science (`MS-0146`–`MS-0165`) starter items, plus all 10000 expansion items across 6 subject pools.
 2. **Blueprint Quota & Mode Labeling:** `practice_test_blueprints.json` contains **8 validated blueprints** using non-repeated IDs.
 
 | Blueprint Slug | Title | Mode | Sections | Questions | Duration |

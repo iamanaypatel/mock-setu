@@ -58,6 +58,10 @@ export async function renderResourcesCmsView({ client, container, canEdit, canAp
       source_url: existing?.source_url || '',
       fact_checked_at: existing?.fact_checked_at || '',
       expires_at: existing?.expires_at || '',
+      event_date: existing?.event_date || '',
+      publication_date: existing?.publication_date || '',
+      ca_category: existing?.ca_category || '',
+      linked_question_ids: Array.isArray(existing?.linked_question_ids) ? existing.linked_question_ids : [],
       attachment_url: existing?.attachment_url || '',
       attachment_name: existing?.attachment_name || '',
       attachment_mime: existing?.attachment_mime || '',
@@ -137,6 +141,24 @@ export async function renderResourcesCmsView({ client, container, canEdit, canAp
           el('input', { type: 'url', value: form.source_url, placeholder: 'https://official-source.gov.in/...', onInput: (e) => { form.source_url = e.target.value; } }),
           el('input', { type: 'date', value: form.fact_checked_at, title: 'Fact-checked Date', onInput: (e) => { form.fact_checked_at = e.target.value; } }),
           el('input', { type: 'date', value: form.expires_at, title: 'Optional Expiry (Current Affairs)', onInput: (e) => { form.expires_at = e.target.value; } }),
+        ]),
+        el('div', { className: 'form-grid' }, [
+          el('select', { onChange: (e) => { form.ca_category = e.target.value; } }, [
+            el('option', { value: '', text: 'CA Category (General)', selected: !form.ca_category }),
+            ...['national', 'international', 'science_tech', 'economy', 'sports', 'awards_appointments', 'general'].map((c) =>
+              el('option', { value: c, text: `CA: ${c.replace('_', ' ')}`, selected: form.ca_category === c })
+            ),
+          ]),
+          el('input', { type: 'date', value: form.event_date, title: 'Actual Event Date (Current Affairs / Notice)', onInput: (e) => { form.event_date = e.target.value; } }),
+          el('input', { type: 'date', value: form.publication_date, title: 'Mock Setu Publication Date', onInput: (e) => { form.publication_date = e.target.value; } }),
+          el('input', {
+            type: 'text',
+            value: (form.linked_question_ids || []).join(', '),
+            placeholder: 'Linked Q IDs (e.g. Q-101, Q-202)',
+            onInput: (e) => {
+              form.linked_question_ids = e.target.value.split(',').map((s) => s.trim()).filter(Boolean);
+            },
+          }),
         ]),
         el('div', { className: 'card-pale stack-sm' }, [
           el('strong', { className: 'small', text: 'PDF / Diagram Attachment (Supabase Storage Bucket: study-materials)' }),

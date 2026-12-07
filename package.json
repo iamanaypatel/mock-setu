@@ -16,6 +16,8 @@
     "import:private": "node scripts/import-to-supabase.mjs",
     "import:dry-run": "node scripts/import-to-supabase.mjs --dry-run --with-batches --write-report",
     "generate:batches": "node scripts/generate-question-batches.mjs",
+    "generate:blueprints": "node scripts/generate-test-blueprints.mjs",
+    "audit:content": "node scripts/quality-audit.mjs",
     "sitemap:generate": "node scripts/generate-sitemap.mjs"
   },
   "engines": {

@@ -41,7 +41,7 @@ function shiftWord(word, delta) {
     .join('');
 }
 
-export function generateReasoningQuestions(startNum = 1) {
+export function generateReasoningQuestions(startNum = 1, targetCount = 2000) {
   const out = [];
   let seq = startNum;
   const pushItem = (rec) => {
@@ -479,6 +479,49 @@ export function generateReasoningQuestions(startNum = 1) {
       explanation_en: `Vertical mirror time = 11:60 - ${fmt(h, m)} = ${ansStr}.`,
       explanation_hi: `दर्पण प्रतिबिंब समय = 11:60 - ${fmt(h, m)} = ${ansStr}।`,
     });
+  }
+
+  // 14. Number Series & Order Ranking Expansion to targetCount (2000)
+  let rIdx = 0;
+  while (out.length < targetCount) {
+    if (rIdx % 2 === 0) {
+      // Squares + k number series: n^2 + c
+      const base = 3 + (rIdx % 9);
+      const offset = 2 + Math.floor(rIdx / 9);
+      const seqNums = [0, 1, 2, 3, 4].map((k) => (base + k) * (base + k) + offset);
+      const ans = seqNums[4];
+      const { options_en, options_hi, correctIndex } = buildMcq(seq, String(ans), [String(ans + 2), String(ans - 3), String(ans + 6)]);
+      pushItem({
+        topic: 'series',
+        difficulty: 'moderate',
+        question_en: `Find the missing next term in the number series: ${seqNums.slice(0, 4).join(', ')}, ?`,
+        question_hi: `संख्या श्रृंखला में अगला पद ज्ञात कीजिए: ${seqNums.slice(0, 4).join(', ')}, ?`,
+        options_en,
+        options_hi,
+        correctIndex,
+        explanation_en: `Each term equals (n^2 + ${offset}) starting at n=${base}; next term is ${base + 4}^2 + ${offset} = ${ans}.`,
+        explanation_hi: `प्रत्येक पद (n^2 + ${offset}) नियम का पालन करता है; अगला पद ${base + 4}^2 + ${offset} = ${ans} होगा।`,
+      });
+    } else {
+      // Rank from bottom = Total - Top + 1 (bijective (total, fromTop) pairs)
+      const rankIdx = Math.floor(rIdx / 2);
+      const fromTop = 4 + (rankIdx % 25);
+      const total = 35 + Math.floor(rankIdx / 25) * 3;
+      const fromBottom = total - fromTop + 1;
+      const { options_en, options_hi, correctIndex } = buildMcq(seq, String(fromBottom), [String(fromBottom - 1), String(fromBottom + 1), String(fromBottom + 2)]);
+      pushItem({
+        topic: 'ranking',
+        difficulty: 'easy',
+        question_en: `In a class row of ${total} students, Riya ranks ${fromTop}th from the top. What is her rank from the bottom?`,
+        question_hi: `${total} छात्रों की एक पंक्ति में रिया का स्थान ऊपर से ${fromTop}वाँ है। नीचे से उसका स्थान क्या होगा?`,
+        options_en,
+        options_hi,
+        correctIndex,
+        explanation_en: `Rank from bottom = Total - Top rank + 1 = ${total} - ${fromTop} + 1 = ${fromBottom}.`,
+        explanation_hi: `नीचे से स्थान = कुल छात्र - ऊपर से स्थान + 1 = ${total} - ${fromTop} + 1 = ${fromBottom}।`,
+      });
+    }
+    rIdx += 1;
   }
 
   return out;

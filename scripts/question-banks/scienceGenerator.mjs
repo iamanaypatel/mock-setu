@@ -200,7 +200,7 @@ const ADDITIONAL_SCIENCE_FACTS = [
 
 const CURATED_SCIENCE = [...ALL_CONCEPTS, ...ADDITIONAL_SCIENCE_FACTS.map((x) => [...x, `Standard textbook definition: ${x[3]}.`])].slice(0, 180);
 
-export function generateScienceQuestions(startNum = 1) {
+export function generateScienceQuestions(startNum = 1, targetCount = 1000) {
   const out = [];
   let seq = startNum;
   const pushItem = (rec) => {
@@ -488,6 +488,66 @@ export function generateScienceQuestions(startNum = 1) {
       explanation_hi: `सही उत्तर: ${ansHi}। ${exp || ''}`,
     });
   });
+
+  // C. Parametric Ohm's Law, Kinetic Energy & Force Calculations (reaching 1000)
+  let sIdx = 0;
+  while (out.length < targetCount) {
+    if (sIdx % 3 === 0) {
+      const iAmp = 2 + (sIdx % 12);
+      const rOhm = 3 + Math.floor(sIdx / 12);
+      const volt = iAmp * rOhm;
+      const { options_en, options_hi, correctIndex } = buildMcq(seq, `${volt} V`, [`${volt + 4} V`, `${Math.max(1, volt - 3)} V`, `${volt * 2} V`]);
+      pushItem({
+        topic: 'physics',
+        difficulty: 'easy',
+        question_en: `Using Ohm's Law (V = IR), what potential difference is required to drive ${iAmp} A current through a ${rOhm} ohm resistor?`,
+        question_hi: `ओम के नियम (V = IR) के अनुसार, ${rOhm} ओम प्रतिरोधक में ${iAmp} A धारा प्रवाहित करने हेतु कितना विभवांतर आवश्यक होगा?`,
+        options_en,
+        options_hi,
+        correctIndex,
+        explanation_en: `V = I × R = ${iAmp} × ${rOhm} = ${volt} Volts.`,
+        explanation_hi: `V = I × R = ${iAmp} × ${rOhm} = ${volt} वोल्ट।`,
+      });
+    } else if (sIdx % 3 === 1) {
+      const m = 2 + (sIdx % 15);
+      const a = 3 + Math.floor(sIdx / 15);
+      const f = m * a;
+      const { options_en, options_hi, correctIndex } = buildMcq(seq, `${f} N`, [`${f + 5} N`, `${m + a} N`, `${f * 2} N`]);
+      pushItem({
+        topic: 'physics',
+        difficulty: 'easy',
+        question_en: `Calculate the net force required to accelerate a ${m} kg mass at ${a} m/s^2.`,
+        question_hi: `${m} किग्रा द्रव्यमान को ${a} मी/से^2 से त्वरित करने के लिए आवश्यक बल की गणना कीजिए।`,
+        options_en,
+        options_hi,
+        correctIndex,
+        explanation_en: `Newton's 2nd Law: F = m × a = ${m} × ${a} = ${f} N.`,
+        explanation_hi: `न्यूटन का दूसरा नियम: F = m × a = ${m} × ${a} = ${f} न्यूटन।`,
+      });
+    } else {
+      const pWatts = 100 + (sIdx % 15) * 50;
+      const hrs = 2 + Math.floor(sIdx / 15);
+      const kwh = (pWatts * hrs) / 1000;
+      const ansStr = `${Number(kwh.toFixed(2))} kWh`;
+      const { options_en, options_hi, correctIndex } = buildMcq(seq, ansStr, [
+        `${Number((kwh + 0.5).toFixed(2))} kWh`,
+        `${Number(Math.max(0.1, kwh - 0.3).toFixed(2))} kWh`,
+        `${Number((kwh * 2).toFixed(2))} kWh`,
+      ]);
+      pushItem({
+        topic: 'physics',
+        difficulty: 'moderate',
+        question_en: `An electrical appliance rated at ${pWatts} W runs continuously for ${hrs} hours. How many kWh (units) of energy are consumed?`,
+        question_hi: `${pWatts} वाट का एक विद्युत उपकरण ${hrs} घंटे लगातार चलता है। कितनी kWh (यूनिट) ऊर्जा व्यय होगी?`,
+        options_en,
+        options_hi,
+        correctIndex,
+        explanation_en: `Energy (kWh) = (${pWatts} × ${hrs}) / 1000 = ${ansStr}.`,
+        explanation_hi: `ऊर्जा (kWh) = (${pWatts} × ${hrs}) / 1000 = ${ansStr}।`,
+      });
+    }
+    sIdx += 1;
+  }
 
   return out;
 }

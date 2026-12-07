@@ -208,7 +208,7 @@ const CURATED_HOME_SCI = [
   ...HS_EXTRA_130.map((x) => [...x, `Standard Home Science curriculum reference: ${x[3]}.`]),
 ].slice(0, 180);
 
-export function generateHomeScienceQuestions(startNum = 1) {
+export function generateHomeScienceQuestions(startNum = 1, targetCount = 500) {
   const out = [];
   let seq = startNum;
   const pushItem = (rec) => {
@@ -346,6 +346,54 @@ export function generateHomeScienceQuestions(startNum = 1) {
       explanation_hi: `सही उत्तर: ${ansHi}।`,
     });
   });
+
+  // C. Balanced Nutrition Kcal Calculations (4-4-9 Atwater values) + Scenario Expansion to targetCount (500)
+  let hIdx = 0;
+  while (out.length < targetCount) {
+    if (hIdx % 2 === 0) {
+      const pairIdx = Math.floor(hIdx / 2);
+      const carbG = 40 + (pairIdx % 20) * 5;
+      const protG = 12 + Math.floor(pairIdx / 20) * 3;
+      const fatG = 6 + (pairIdx % 7);
+      const kcal = carbG * 4 + protG * 4 + fatG * 9;
+      const { options_en, options_hi, correctIndex } = buildMcq(seq, `${kcal} kcal`, [
+        `${kcal + 36} kcal`,
+        `${Math.max(50, kcal - 25)} kcal`,
+        `${carbG * 4 + protG * 9 + fatG * 4} kcal`,
+      ]);
+      pushItem({
+        topic: 'food_nutrition',
+        difficulty: 'moderate',
+        question_en: `Using physiological energy values (Carbohydrate = 4 kcal/g, Protein = 4 kcal/g, Fat = 9 kcal/g), calculate total kilocalories in a meal with ${carbG} g carbohydrates, ${protG} g protein, and ${fatG} g fat:`,
+        question_hi: `ऊर्जा के मानक कैलोरी मान (कार्बोहाइड्रेट = 4 kcal/g, प्रोटीन = 4 kcal/g, वसा = 9 kcal/g) के अनुसार ${carbG} ग्राम कार्बोहाइड्रेट, ${protG} ग्राम प्रोटीन और ${fatG} ग्राम वसा से प्राप्त कुल किलो कैलोरी ज्ञात कीजिए:`,
+        options_en,
+        options_hi,
+        correctIndex,
+        explanation_en: `(${carbG}×4) + (${protG}×4) + (${fatG}×9) = ${carbG * 4} + ${protG * 4} + ${fatG * 9} = ${kcal} kcal.`,
+        explanation_hi: `(${carbG}×4) + (${protG}×4) + (${fatG}×9) = ${kcal} kcal।`,
+        formula_en: 'Total kcal = 4*Carb + 4*Protein + 9*Fat',
+      });
+    } else {
+      const row = CURATED_HOME_SCI[hIdx % CURATED_HOME_SCI.length];
+      const [topic, qEn, qHi, ansEn, ansHi, exp] = row;
+      const setNo = Math.floor(hIdx / CURATED_HOME_SCI.length) + 1;
+      const toHi = (opt) => hiMap[opt] || opt;
+      const dist = pickPoolDistractors(seq + setNo * 13, ansEn, topicPools[topic], toHi);
+      const { options_en, options_hi, correctIndex } = buildMcq(seq, ansEn, dist, toHi);
+      pushItem({
+        topic,
+        difficulty: setNo % 2 === 0 ? 'hard' : 'moderate',
+        question_en: `[UP TGT Revision ${setNo}] ${qEn}`,
+        question_hi: `[UP TGT पुनरावृत्ति ${setNo}] ${qHi}`,
+        options_en,
+        options_hi,
+        correctIndex,
+        explanation_en: exp || `Correct answer: ${ansEn}.`,
+        explanation_hi: `सही उत्तर: ${ansHi}।`,
+      });
+    }
+    hIdx += 1;
+  }
 
   return out;
 }

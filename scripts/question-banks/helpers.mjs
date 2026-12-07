@@ -111,6 +111,7 @@ export function makeQuestionRecord({
   id,
   subjectPool,
   topic,
+  subtopic = '',
   difficulty,
   question_en,
   question_hi,
@@ -120,11 +121,16 @@ export function makeQuestionRecord({
   explanation_en,
   explanation_hi,
   tags = [],
+  examCompatibility = [],
+  estimatedTimeSec = 60,
+  formula_en = '',
+  shortcut_en = '',
 }) {
   return {
     id,
     subjectPool,
     topic,
+    subtopic,
     difficulty,
     question_en,
     question_hi,
@@ -138,5 +144,9 @@ export function makeQuestionRecord({
     sourceUrl: null,
     reviewStatus: 'pending_review',
     tags: Array.isArray(tags) && tags.length ? tags : [topic],
+    examCompatibility,
+    estimatedTimeSec,
+    ...(formula_en ? { formula_en } : {}),
+    ...(shortcut_en ? { shortcut_en } : {}),
   };
 }
