@@ -95,3 +95,22 @@ test('Admin console stays lazy-loaded out of initial main bundle and migration 0
   assert.ok(allInOne.includes('get_admin_dashboard_analytics_cms'));
   assert.ok(allInOne.includes('set_user_account_status_cms'));
 });
+
+test('Milestone 2A RPC hygiene & deterministic math validator regression checks', async () => {
+  const qSrc = fs.readFileSync(path.join(ROOT, 'src/features/admin/adminQuestionsSection.js'), 'utf8');
+  assert.equal(qSrc.includes('bulk_transition_question_status_cms'), false, 'Must use bulk_transition_questions_cms matching SQL');
+  assert.ok(qSrc.includes('bulk_transition_questions_cms'));
+
+  const dashSrc = fs.readFileSync(path.join(ROOT, 'src/features/admin/adminDashboardSection.js'), 'utf8');
+  assert.ok(dashSrc.includes('p_start_date'));
+  assert.ok(dashSrc.includes('p_end_date'));
+
+  const viewSrc = fs.readFileSync(path.join(ROOT, 'src/features/admin/adminView.js'), 'utf8');
+  assert.ok(viewSrc.includes('p_start_date: null'));
+
+  const { verifyDeterministicMath } = await import('../../src/lib/qualityAudit.js');
+  assert.equal(verifyDeterministicMath({ question_en: 'Find 15% of 240.', options_en: ['31', '46', '41', '36'], correctIndex: 3 }).ok, true);
+  assert.equal(verifyDeterministicMath({ question_en: 'Find 15% of 240.', options_en: ['31', '46', '41', '36'], correctIndex: 0 }).ok, false);
+  assert.equal(verifyDeterministicMath({ question_en: 'An item costs ₹200. Find the selling price at 10% profit.', options_en: ['220', '200', '230', '210'], correctIndex: 0 }).ok, true);
+  assert.equal(verifyDeterministicMath({ question_en: 'If each letter is replaced by the next alphabet letter (Z→A), how is TRAIN coded?', options_en: ['SQZHM', 'VTCKP', 'USBJO', 'TRAIN'], correctIndex: 0 }).ok, false);
+});

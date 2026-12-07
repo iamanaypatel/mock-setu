@@ -23,14 +23,20 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
       client.from('subtopics').select('*').order('name_en'),
     ]);
 
-    if (catRes.error || exRes.error) {
-      host.replaceChildren(el('div', { className: 'notice-banner danger', text: catRes.error?.message || exRes.error?.message || 'Unable to load taxonomy tables.' }));
+    const firstErr = catRes.error || exRes.error || verRes.error || subRes.error || topRes.error || subtopRes.error;
+    if (firstErr) {
+      host.replaceChildren(el('div', { className: 'notice-banner danger', text: firstErr.message || 'Unable to load taxonomy tables.' }));
       return;
     }
 
     const categories = catRes.data || [];
     const exams = exRes.data || [];
-    const examVersions = new Map((verRes.data || []).map((v) => [`${v.exam_id}:${v.version}`, v]));
+    const examVersions = new Map();
+    (verRes.data || []).forEach((v) => {
+      if (v.is_active || !examVersions.has(v.exam_id)) {
+        examVersions.set(v.exam_id, v);
+      }
+    });
     const subjects = subRes.data || [];
     const topics = topRes.data || [];
     const subtopics = subtopRes.data || [];
@@ -177,7 +183,7 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
         el('table', { className: 'admin-table' }, [
           el('thead', {}, el('tr', {}, [el('th', { text: 'Exam' }), el('th', { text: 'Category' }), el('th', { text: 'Pattern' }), el('th', { text: 'Visibility & Flags' }), el('th', { text: 'Actions' })])),
           el('tbody', {}, exams.map((e) => {
-            const ev = examVersions.get(`${e.id}:1`) || {};
+            const ev = examVersions.get(e.id) || {};
             return el('tr', {}, [
               el('td', {}, [el('strong', { text: e.title_en }), el('div', { className: 'small muted', text: e.id })]),
               el('td', { className: 'small', text: e.category_id }),
@@ -212,15 +218,30 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
                   type: 'button', className: 'btn btn-sm', disabled: !canEdit,
                   text: e.is_archived ? 'Restore' : 'Archive',
                   onClick: async () => {
+                    if (ev.verification_status === 'verified' && !canApprove) {
+                      return showToast('Only Reviewers, Admins, or Owners can archive/restore a verified exam pattern.', 'warning');
+                    }
                     const { error } = await client.rpc('upsert_exam_full_cms', {
                       p_payload: {
                         id: e.id,
                         category_id: e.category_id,
                         title_en: e.title_en,
                         title_hi: e.title_hi,
+                        description_en: e.description_en || '',
+                        description_hi: e.description_hi || '',
                         is_public: !e.is_archived ? false : e.is_public,
                         is_featured: e.is_featured,
                         is_archived: !e.is_archived,
+                        version: ev.version || 1,
+                        verification_status: ev.verification_status || 'practice_draft',
+                        source_title: ev.source_title || '',
+                        source_url: ev.source_url || '',
+                        total_questions: ev.total_questions || 100,
+                        total_marks: ev.total_marks || 200,
+                        duration_min: ev.duration_min || 60,
+                        sectional_timing: Boolean(ev.sectional_timing),
+                        sectional_lock: Boolean(ev.sectional_lock),
+                        instructions_en: ev.instructions_en || '',
                       },
                     });
                     if (error) return showToast(error.message, 'danger');

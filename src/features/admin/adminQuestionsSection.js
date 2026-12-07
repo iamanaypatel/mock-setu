@@ -523,8 +523,9 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
               ? el('button', {
                   type: 'button', className: 'btn btn-sm', text: 'Submit for Review',
                   onClick: async () => {
-                    const { data, error } = await client.rpc('bulk_transition_question_status_cms', { p_question_ids: [...selectedIds], p_to_status: 'pending_review' });
+                    const { data, error } = await client.rpc('bulk_transition_questions_cms', { p_question_ids: [...selectedIds], p_to_status: 'pending_review', p_notes: null });
                     if (error) return showToast(error.message, 'danger');
+                    selectedIds.clear();
                     showToast(`Submitted ${data?.updated || 0} item(s).`);
                     await loadPage(false);
                   },
@@ -534,8 +535,9 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
               ? el('button', {
                   type: 'button', className: 'btn btn-sm', text: 'Bulk Approve',
                   onClick: async () => {
-                    const { data, error } = await client.rpc('bulk_transition_question_status_cms', { p_question_ids: [...selectedIds], p_to_status: 'approved' });
+                    const { data, error } = await client.rpc('bulk_transition_questions_cms', { p_question_ids: [...selectedIds], p_to_status: 'approved', p_notes: null });
                     if (error) return showToast(error.message, 'danger');
+                    selectedIds.clear();
                     showToast(`Approved ${data?.updated || 0} item(s).`);
                     await loadPage(false);
                   },
@@ -545,8 +547,9 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
               ? el('button', {
                   type: 'button', className: 'btn btn-primary btn-sm', text: 'Bulk Publish',
                   onClick: async () => {
-                    const { data, error } = await client.rpc('bulk_transition_question_status_cms', { p_question_ids: [...selectedIds], p_to_status: 'published' });
+                    const { data, error } = await client.rpc('bulk_transition_questions_cms', { p_question_ids: [...selectedIds], p_to_status: 'published', p_notes: null });
                     if (error) return showToast(error.message, 'danger');
+                    selectedIds.clear();
                     showToast(`Published ${data?.updated || 0} item(s).`);
                     await loadPage(false);
                   },
@@ -556,8 +559,9 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
               ? el('button', {
                   type: 'button', className: 'btn btn-sm', text: 'Bulk Archive',
                   onClick: async () => {
-                    const { data, error } = await client.rpc('bulk_transition_question_status_cms', { p_question_ids: [...selectedIds], p_to_status: 'archived' });
+                    const { data, error } = await client.rpc('bulk_transition_questions_cms', { p_question_ids: [...selectedIds], p_to_status: 'archived', p_notes: null });
                     if (error) return showToast(error.message, 'danger');
+                    selectedIds.clear();
                     showToast(`Archived ${data?.updated || 0} item(s).`);
                     await loadPage(false);
                   },

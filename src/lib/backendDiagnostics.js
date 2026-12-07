@@ -61,7 +61,7 @@ export function classifyBackendError(err, cfg = {}) {
       badge: 'Missing Migration',
       title: 'Supabase Database Schema Not Initialized',
       summary: 'Supabase credentials are valid, but required tables, views, or RPC functions have not been created yet.',
-      remediation: 'Run PRODUCTION_FIX.sql (or supabase/migrations/001..005 in order) in Supabase Dashboard -> SQL Editor, then refresh.',
+      remediation: 'Run supabase/PENDING_MIGRATIONS.sql (or supabase/migrations/001..010 in order + NOTIFY pgrst, \'reload schema\') in Supabase Dashboard -> SQL Editor, then refresh.',
       code: code || 'SCHEMA_MISSING',
       detail: message || 'Required database relation or RPC not found.',
     };
@@ -77,7 +77,7 @@ export function classifyBackendError(err, cfg = {}) {
       badge: 'Permission / RLS Error',
       title: 'Database Role or RLS Permission Denied (403)',
       summary: 'A required public catalog view, table, or RLS helper function lacks execute/select permission for anon or authenticated roles.',
-      remediation: 'Apply PRODUCTION_FIX.sql in Supabase SQL Editor to restore SELECT on public_published_tests_summary and anon RLS helper grants without loosening security.',
+      remediation: 'Apply supabase/PENDING_MIGRATIONS.sql in Supabase SQL Editor to restore least-privilege SELECT/EXECUTE grants and schema cache without loosening RLS security.',
       code: code || '42501',
       detail: message || 'Insufficient PostgreSQL privileges.',
     };

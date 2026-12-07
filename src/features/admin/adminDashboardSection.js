@@ -24,15 +24,22 @@ export async function renderAdminDashboardSection(host, adminCtx) {
     destroyCharts();
     host.replaceChildren(el('div', { className: 'card muted', text: 'Loading live analytics from database...' }));
 
-    const params = { p_days: rangePreset };
-    if (customStart && customEnd) {
-      params.p_start_date = customStart;
-      params.p_end_date = customEnd;
-    }
+    const params = {
+      p_days: rangePreset,
+      p_start_date: customStart && customEnd ? customStart : null,
+      p_end_date: customStart && customEnd ? customEnd : null,
+    };
 
     const { data, error } = await client.rpc('get_admin_dashboard_analytics_cms', params);
     if (error || !data) {
-      host.replaceChildren(el('div', { className: 'notice-banner danger', text: error?.message || 'Unable to fetch dashboard analytics (ensure Migration 009 is applied).' }));
+      const msg = String(error?.message || '');
+      const isSchemaCache = error?.code === 'PGRST202' || /schema cache|could not find the function/i.test(msg);
+      host.replaceChildren(el('div', {
+        className: 'notice-banner danger',
+        text: isSchemaCache
+          ? `${msg} — Run supabase/PENDING_MIGRATIONS.sql (or 009_enterprise_admin_panel.sql + NOTIFY pgrst, 'reload schema';) in Supabase SQL Editor and refresh.`
+          : (msg || 'Unable to fetch dashboard analytics (ensure Migration 009 is applied).'),
+      }));
       return;
     }
 

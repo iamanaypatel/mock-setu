@@ -21,15 +21,77 @@ const MONOLINGUAL_POOLS = new Set(['english', 'hindi']);
  */
 export function verifyDeterministicMath(q) {
   const stem = String(q.question_en || '').trim();
-  const pctMatch = stem.match(/^What is (\d+(?:\.\d+)?)% of (\d+(?:\.\d+)?)\??$/i);
+  const ansText = String((q.options_en || [])[q.correctIndex] ?? '').trim();
+  const ansNum = Number(ansText.replace(/[^0-9.-]/g, ''));
+
+  const pctMatch =
+    stem.match(/^What is (\d+(?:\.\d+)?)% of (\d+(?:\.\d+)?)\??$/i) ||
+    stem.match(/^Find (\d+(?:\.\d+)?)% of (\d+(?:\.\d+)?)\.?$/i);
   if (pctMatch) {
     const expected = Math.round(((Number(pctMatch[1]) / 100) * Number(pctMatch[2])) * 10000) / 10000;
-    const ansText = String((q.options_en || [])[q.correctIndex] ?? '').replace(/[^0-9.-]/g, '');
-    const actual = Number(ansText);
-    if (!Number.isFinite(actual) || Math.abs(actual - expected) > 0.015) {
-      return { ok: false, expected, actual };
-    }
+    if (!Number.isFinite(ansNum) || Math.abs(ansNum - expected) > 0.015) return { ok: false, expected, actual: ansNum };
   }
+
+  const spMatch = stem.match(/^An item costs ₹(\d+)\. Find the selling price at (\d+)% profit\.?$/i);
+  if (spMatch) {
+    const expected = (Number(spMatch[1]) * (100 + Number(spMatch[2]))) / 100;
+    if (!Number.isFinite(ansNum) || Math.abs(ansNum - expected) > 0.015) return { ok: false, expected, actual: ansNum };
+  }
+
+  const siMatch = stem.match(/^Find simple interest on ₹(\d+) at (\d+)% per year for (\d+) years\.?$/i);
+  if (siMatch) {
+    const expected = (Number(siMatch[1]) * Number(siMatch[2]) * Number(siMatch[3])) / 100;
+    if (!Number.isFinite(ansNum) || Math.abs(ansNum - expected) > 0.015) return { ok: false, expected, actual: ansNum };
+  }
+
+  const distMatch = stem.match(/^A vehicle travels at (\d+) km\/h for (\d+) hours\./i);
+  if (distMatch) {
+    const expected = Number(distMatch[1]) * Number(distMatch[2]);
+    if (!Number.isFinite(ansNum) || Math.abs(ansNum - expected) > 0.015) return { ok: false, expected, actual: ansNum };
+  }
+
+  const ratioMatch = stem.match(/^₹(\d+) is divided in the ratio (\d+):(\d+)\. Find the first share\.?$/i);
+  if (ratioMatch) {
+    const expected = (Number(ratioMatch[1]) * Number(ratioMatch[2])) / (Number(ratioMatch[2]) + Number(ratioMatch[3]));
+    if (!Number.isFinite(ansNum) || Math.abs(ansNum - expected) > 0.015) return { ok: false, expected, actual: ansNum };
+  }
+
+  const avgMatch = stem.match(/^Find the mean of (\d+), (\d+), (\d+), (\d+)\.?$/i);
+  if (avgMatch) {
+    const expected = (Number(avgMatch[1]) + Number(avgMatch[2]) + Number(avgMatch[3]) + Number(avgMatch[4])) / 4;
+    if (!Number.isFinite(ansNum) || Math.abs(ansNum - expected) > 0.015) return { ok: false, expected, actual: ansNum };
+  }
+
+  const apMatch = stem.match(/^Complete the series: (\d+), (\d+), (\d+), (\d+), (\d+), \?$/i);
+  if (apMatch) {
+    const expected = Number(apMatch[5]) + (Number(apMatch[2]) - Number(apMatch[1]));
+    if (ansNum !== expected) return { ok: false, expected, actual: ansNum };
+  }
+
+  const gpMatch = stem.match(/^Find the next term: (\d+), (\d+), (\d+), (\d+), \?$/i);
+  if (gpMatch) {
+    const expected = Number(gpMatch[4]) * (Number(gpMatch[2]) / Number(gpMatch[1]));
+    if (ansNum !== expected) return { ok: false, expected, actual: ansNum };
+  }
+
+  const rankMatch = stem.match(/^In a row of (\d+) people, A is (\d+)(?:st|nd|rd|th) from the left\./i);
+  if (rankMatch) {
+    const expected = Number(rankMatch[1]) - Number(rankMatch[2]) + 1;
+    if (ansNum !== expected) return { ok: false, expected, actual: ansNum };
+  }
+
+  const sqMatch = stem.match(/^(\d+) : (\d+) :: (\d+) : \?$/i);
+  if (sqMatch) {
+    const expected = Number(sqMatch[3]) * Number(sqMatch[3]);
+    if (ansNum !== expected) return { ok: false, expected, actual: ansNum };
+  }
+
+  const codeMatch = stem.match(/how is ([A-Z]+) coded\?$/);
+  if (codeMatch) {
+    const expected = [...codeMatch[1]].map((ch) => (ch === 'Z' ? 'A' : String.fromCharCode(ch.charCodeAt(0) + 1))).join('');
+    if (ansText !== expected) return { ok: false, expected, actual: ansText };
+  }
+
   return { ok: true };
 }
 

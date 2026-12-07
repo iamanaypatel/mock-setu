@@ -74,7 +74,7 @@ export async function renderAdminGovernanceSection(host, adminCtx) {
       ]),
     ]);
 
-    const actIn = el('input', { value: actionFilter, placeholder: 'Action filter e.g. upsert_question_cms' });
+    const actIn = el('input', { value: actionFilter, placeholder: 'Action filter e.g. upsert_question' });
     const entSel = el('select', {}, [
       el('option', { value: '', text: 'All Entity Types', selected: entityFilter === '' }),
       ...['question', 'test', 'exam', 'category', 'subtopic', 'resource', 'issue_report', 'user_role', 'user_account', 'announcement', 'site_settings', 'export'].map((t) =>

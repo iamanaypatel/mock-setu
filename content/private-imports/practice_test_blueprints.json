@@ -16,6 +16,8 @@
       "sections": [
         {
           "subjectPool": "reasoning",
+          "title_en": "General Intelligence & Reasoning",
+          "title_hi": "सामान्य बुद्धिमत्ता एवं तर्कशक्ति",
           "questionIds": [
             "MS-0031",
             "MS-0032",
@@ -47,6 +49,8 @@
         },
         {
           "subjectPool": "ga",
+          "title_en": "General Awareness",
+          "title_hi": "सामान्य जागरूकता",
           "questionIds": [
             "MS-0086",
             "MS-0087",
@@ -78,6 +82,8 @@
         },
         {
           "subjectPool": "quant",
+          "title_en": "Quantitative Aptitude",
+          "title_hi": "मात्रात्मक अभिरुचि (गणित)",
           "questionIds": [
             "MS-0001",
             "MS-0002",
@@ -109,6 +115,8 @@
         },
         {
           "subjectPool": "english",
+          "title_en": "English Comprehension",
+          "title_hi": "अंग्रेज़ी भाषा",
           "questionIds": [
             "MS-0061",
             "MS-0062",
@@ -158,6 +166,8 @@
       "sections": [
         {
           "subjectPool": "quant",
+          "title_en": "Quantitative Aptitude",
+          "title_hi": "मात्रात्मक अभिरुचि (गणित)",
           "questionIds": [
             "MS-0001",
             "MS-0002",
@@ -194,6 +204,8 @@
         },
         {
           "subjectPool": "reasoning",
+          "title_en": "General Intelligence & Reasoning",
+          "title_hi": "सामान्य बुद्धिमत्ता एवं तर्कशक्ति",
           "questionIds": [
             "MS-0031",
             "MS-0032",
@@ -230,6 +242,8 @@
         },
         {
           "subjectPool": "ga",
+          "title_en": "General Awareness",
+          "title_hi": "सामान्य जागरूकता",
           "questionIds": [
             "MS-0086",
             "MS-0087",
@@ -294,6 +308,8 @@
       "sections": [
         {
           "subjectPool": "home_science",
+          "title_en": "Home Science",
+          "title_hi": "गृह विज्ञान",
           "questionIds": [
             "MS-0146",
             "MS-0147",
@@ -338,6 +354,8 @@
       "sections": [
         {
           "subjectPool": "science",
+          "title_en": "General Science",
+          "title_hi": "सामान्य विज्ञान",
           "questionIds": [
             "MS-0126",
             "MS-0127",
@@ -385,6 +403,8 @@
       "sections": [
         {
           "subjectPool": "quant",
+          "title_en": "Quantitative Aptitude",
+          "title_hi": "मात्रात्मक अभिरुचि (गणित)",
           "title_en": "Quantitative Aptitude",
           "title_hi": "मात्रात्मक अभिरुचि",
           "questionIds": [
@@ -442,6 +462,8 @@
           "subjectPool": "reasoning",
           "title_en": "General Intelligence & Reasoning",
           "title_hi": "सामान्य बुद्धिमत्ता एवं तर्कशक्ति",
+          "title_en": "General Intelligence & Reasoning",
+          "title_hi": "सामान्य बुद्धिमत्ता एवं तर्कशक्ति",
           "questionIds": [
             "MS-0031",
             "MS-0032",
@@ -495,6 +517,8 @@
       "sections": [
         {
           "subjectPool": "ga",
+          "title_en": "General Awareness",
+          "title_hi": "सामान्य जागरूकता",
           "title_en": "General Awareness",
           "title_hi": "सामान्य जागरूकता",
           "questionIds": [
@@ -560,6 +584,8 @@
       "sections": [
         {
           "subjectPool": "english",
+          "title_en": "English Comprehension",
+          "title_hi": "अंग्रेज़ी भाषा",
           "title_en": "English Language",
           "title_hi": "अंग्रेज़ी भाषा",
           "questionIds": [

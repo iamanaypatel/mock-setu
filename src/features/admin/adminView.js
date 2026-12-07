@@ -270,7 +270,12 @@ export async function renderAdminView(ctx) {
   }, [icon('bell', 18)]);
   notifWrap.append(notifBtn, notifPopover);
 
-  void client.rpc('get_admin_dashboard_analytics_cms', { p_days: 7 }).then(({ data }) => {
+  void client.rpc('get_admin_dashboard_analytics_cms', {
+    p_days: 7,
+    p_start_date: null,
+    p_end_date: null,
+  }).then(({ data, error }) => {
+    if (error) return;
     const k = data?.kpis;
     if (!k) return;
     const totalAlerts = Number(k.pending_questions || 0) + Number(k.open_issues || 0) + Number(k.draft_resources || 0);

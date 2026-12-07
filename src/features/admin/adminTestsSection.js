@@ -18,6 +18,7 @@ export async function renderAdminTestsSection(host, adminCtx) {
   let tests = [];
   let examVersions = [];
   let subjects = [];
+  let directoryError = '';
   let wizardOpen = Boolean(prefill?.openNewTest);
   let step = 1;
   let draft = null;
@@ -58,11 +59,16 @@ export async function renderAdminTestsSection(host, adminCtx) {
   }
 
   async function loadDirectory() {
+    directoryError = '';
     const [tRes, evRes, sRes] = await Promise.all([
       client.from('tests').select('id, slug, title_en, title_hi, description_en, mode, status, current_version, is_public, is_featured, updated_at').order('updated_at', { ascending: false }).limit(80),
       client.from('exam_versions').select('id, exam_id, version').order('exam_id'),
       client.from('subjects').select('id, name_en, name_hi').order('name_en'),
     ]);
+    const err = tRes.error || evRes.error || sRes.error;
+    if (err) {
+      directoryError = err.message || 'Unable to load mock test directory.';
+    }
     tests = tRes.data || [];
     examVersions = evRes.data || [];
     subjects = sRes.data || [];
@@ -574,7 +580,9 @@ export async function renderAdminTestsSection(host, adminCtx) {
         : null,
     ]);
 
-    const table = tests.length
+    const table = directoryError
+      ? el('div', { className: 'notice-banner danger', text: directoryError })
+      : tests.length
       ? el('div', { className: 'admin-table-wrap' }, [
           el('table', { className: 'admin-table' }, [
             el('thead', {}, el('tr', {}, [
