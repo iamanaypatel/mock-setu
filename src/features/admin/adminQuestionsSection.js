@@ -15,7 +15,9 @@ import {
 } from '../../lib/validation.js';
 import { closeModal, openModal, showToast } from '../../components/shell.js';
 import { iconBtnLabel } from './adminIcons.js';
-import { arrayToCsv, downloadTextFile, emptyStateCard, statusBadge } from './adminUtils.js';
+import { arrayToCsv, downloadTextFile, emptyStateCard, openConfirmDialog, statusBadge } from './adminUtils.js';
+
+const MAX_BULK_SELECT = 2500;
 
 export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank' } = {}) {
   const { client, canEdit, canApprove, canManageRoles, prefill } = adminCtx;
@@ -28,9 +30,12 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
   let statusFilter = isReviewMode ? 'pending_review' : '';
   let topicFilter = '';
   let subtopicFilter = '';
+  let pageLimit = 25;
   let cursorStack = [null];
   let currentRows = [];
+  let lastPage = null;
   let selectedIds = new Set();
+  let isBulkBusy = false;
 
   if (prefill?.search) {
     adminCtx.prefill = null;
@@ -390,15 +395,20 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
           text: 'Apply Metadata',
           onClick: async () => {
             const tags = tagsIn.value.split(',').map((x) => x.trim()).filter(Boolean);
-            const { data, error } = await client.rpc('bulk_assign_question_metadata_cms', {
-              p_question_ids: [...selectedIds],
-              p_topic: topicIn.value.trim() || null,
-              p_subtopic: subtopicIn.value.trim() || null,
-              p_tags: tags.length ? tags : null,
-              p_replace_tags: replaceChk.checked,
-            });
-            if (error) return showToast(error.message, 'danger');
-            showToast(`Updated ${data?.updated || 0} question(s).`);
+            const allIds = [...selectedIds];
+            let updatedTotal = 0;
+            for (let i = 0; i < allIds.length; i += 100) {
+              const { data, error } = await client.rpc('bulk_assign_question_metadata_cms', {
+                p_question_ids: allIds.slice(i, i + 100),
+                p_topic: topicIn.value.trim() || null,
+                p_subtopic: subtopicIn.value.trim() || null,
+                p_tags: tags.length ? tags : null,
+                p_replace_tags: replaceChk.checked,
+              });
+              if (error) return showToast(error.message, 'danger');
+              updatedTotal += Number(data?.updated || 0);
+            }
+            showToast(`Updated ${updatedTotal} question(s).`);
             closeModal();
             await loadPage(false);
           },
@@ -409,6 +419,133 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
       title: 'Bulk Assign Topic / Subtopic / Tags',
       bodyNodes: [body],
     });
+  }
+
+  async function runChunkedTransition(ids, toStatus, notes = null) {
+    let updated = 0;
+    let skipped = 0;
+    for (let i = 0; i < ids.length; i += 100) {
+      const chunk = ids.slice(i, i + 100);
+      const { data, error } = await client.rpc('bulk_transition_questions_cms', {
+        p_question_ids: chunk,
+        p_to_status: toStatus,
+        p_notes: notes,
+      });
+      if (error) return { ok: false, error, updated, skipped };
+      updated += Number(data?.updated || 0);
+      skipped += Number(data?.skipped || 0);
+    }
+    return { ok: true, updated, skipped };
+  }
+
+  async function selectAllMatchingQuestions() {
+    if (isBulkBusy) return;
+    isBulkBusy = true;
+    renderPage();
+    try {
+      let cTs = null;
+      let cId = null;
+      let more = true;
+      let pagesFetched = 0;
+      const collected = new Set();
+
+      while (more && pagesFetched < 25 && collected.size < MAX_BULK_SELECT) {
+        const { data: pg, error } = await client.rpc('list_questions_paginated_cms', {
+          p_search: search,
+          p_pool: poolFilter,
+          p_status: statusFilter,
+          p_difficulty: diffFilter,
+          p_topic: topicFilter,
+          p_approved_only: false,
+          p_cursor_updated_at: cTs,
+          p_cursor_id: cId,
+          p_limit: 100,
+          p_origin: originFilter,
+          p_subtopic: subtopicFilter,
+        });
+        if (error) {
+          showToast(error.message, 'danger');
+          return;
+        }
+        const items = pg?.items || [];
+        for (const it of items) {
+          if (collected.size < MAX_BULK_SELECT) collected.add(it.id);
+        }
+        more = Boolean(pg?.has_more && pg?.next_cursor_updated_at && pg?.next_cursor_id && items.length > 0);
+        cTs = pg?.next_cursor_updated_at || null;
+        cId = pg?.next_cursor_id || null;
+        pagesFetched += 1;
+      }
+
+      selectedIds = collected;
+      const total = Number(lastPage?.total_matching ?? collected.size);
+      if (total > collected.size) {
+        showToast(`Selected ${collected.size} of ${total} matching questions (max ${MAX_BULK_SELECT} per batch). Narrow filters to select specific subsets.`, 'warning');
+      } else {
+        showToast(`Selected all ${collected.size} matching question(s) across all pages.`);
+      }
+    } finally {
+      isBulkBusy = false;
+      renderPage();
+    }
+  }
+
+  async function executeBulkStatusAction(toStatus, label, { approveFirst = false, confirmTitle = '', confirmMsg = '' } = {}) {
+    const ids = [...selectedIds];
+    if (!ids.length || isBulkBusy) return;
+
+    const runAction = async () => {
+      isBulkBusy = true;
+      renderPage();
+      try {
+        if (approveFirst) {
+          const appRes = await runChunkedTransition(ids, 'approved', 'Bulk approved before publishing');
+          if (!appRes.ok) {
+            showToast(appRes.error.message, 'danger');
+            return;
+          }
+          const pubRes = await runChunkedTransition(ids, 'published', 'Bulk published after approval');
+          if (!pubRes.ok) {
+            showToast(pubRes.error.message, 'danger');
+            return;
+          }
+          selectedIds.clear();
+          const skipNote = pubRes.skipped > 0 ? ` (${pubRes.skipped} skipped — drafts/archived need submission first)` : '';
+          showToast(`Approved & published ${pubRes.updated} question(s)${skipNote}.`);
+          await loadPage(false);
+          return;
+        }
+
+        const res = await runChunkedTransition(ids, toStatus, null);
+        if (!res.ok) {
+          showToast(res.error.message, 'danger');
+          return;
+        }
+        selectedIds.clear();
+        if (toStatus === 'published' && res.updated === 0 && res.skipped > 0) {
+          showToast(`0 published (${res.skipped} skipped — Pending Review items must be approved first, or click "Approve & Publish All").`, 'warning');
+        } else {
+          const skipNote = res.skipped > 0 ? ` (${res.skipped} skipped)` : '';
+          showToast(`${label} ${res.updated} question(s)${skipNote}.`);
+        }
+        await loadPage(false);
+      } finally {
+        isBulkBusy = false;
+        renderPage();
+      }
+    };
+
+    if (confirmTitle && ids.length > 0) {
+      openConfirmDialog({
+        title: confirmTitle,
+        message: confirmMsg,
+        confirmLabel: label,
+        danger: toStatus === 'archived',
+        onConfirm: runAction,
+      });
+      return;
+    }
+    await runAction();
   }
 
   async function loadPage(reset = false) {
@@ -428,7 +565,7 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
       p_approved_only: false,
       p_cursor_updated_at: cursor?.updated_at || null,
       p_cursor_id: cursor?.id || null,
-      p_limit: 25,
+      p_limit: pageLimit,
       p_origin: originFilter,
       p_subtopic: subtopicFilter,
     });
@@ -438,7 +575,14 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
       return;
     }
 
+    lastPage = page || {};
     currentRows = page?.items || [];
+    renderPage();
+  }
+
+  function renderPage() {
+    const page = lastPage || {};
+    const totalMatching = Number(page?.total_matching ?? currentRows.length);
 
     const sIn = el('input', { value: search, placeholder: 'Search ID, keyword (EN/HI), or topic...' });
     const pSel = el('select', {}, [el('option', { value: '', text: 'All Subjects' }), ...ALLOWED_POOLS.map((p) => el('option', { value: p, text: p, selected: p === poolFilter }))]);
@@ -450,6 +594,13 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
     const oSel = el('select', {}, [el('option', { value: '', text: 'All Origins' }), ...ALLOWED_ORIGINS.map((o) => el('option', { value: o, text: o, selected: o === originFilter }))]);
     const tIn = el('input', { value: topicFilter, placeholder: 'Topic filter' });
     const subIn = el('input', { value: subtopicFilter, placeholder: 'Subtopic filter' });
+    const limSel = el('select', { 'aria-label': 'Questions per page' }, [25, 50, 100].map((n) =>
+      el('option', { value: String(n), text: `${n} / page`, selected: pageLimit === n })
+    ));
+    limSel.addEventListener('change', () => {
+      pageLimit = Number(limSel.value || 25);
+      void loadPage(true);
+    });
 
     const headerCard = el('div', { className: 'card stack-md' }, [
       el('div', { className: 'row-between' }, [
@@ -458,8 +609,8 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
           el('p', {
             className: 'small muted',
             text: isReviewMode
-              ? 'Inspect bilingual clarity, verify sources & protected answer keys, request revisions, or approve for live publishing.'
-              : `Indexed server-side keyset pagination · ${page?.total_matching ?? currentRows.length} matching item(s)`,
+              ? `Inspect bilingual clarity, approve or publish · ${totalMatching} matching item(s)`
+              : `Indexed server-side keyset pagination · ${totalMatching} matching item(s)`,
             style: { margin: '2px 0 0' },
           }),
         ]),
@@ -485,7 +636,7 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
           }, [iconBtnLabel('download', canManageRoles ? 'Export CSV (With Keys)' : 'Export Safe CSV')]),
         ]),
       ]),
-      el('div', { className: 'grid-auto' }, [sIn, pSel, stSel, dSel, oSel, tIn, subIn]),
+      el('div', { className: 'grid-auto' }, [sIn, pSel, stSel, dSel, oSel, tIn, subIn, limSel]),
       el('div', { className: 'row' }, [
         el('button', {
           type: 'button',
@@ -511,60 +662,105 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
             void loadPage(true);
           },
         }),
+        totalMatching > 0
+          ? el('button', {
+              type: 'button',
+              className: 'btn btn-sm',
+              disabled: isBulkBusy,
+              text: isBulkBusy ? 'Selecting...' : `Select All Matching (${totalMatching})`,
+              onClick: () => void selectAllMatchingQuestions(),
+            })
+          : null,
+        statusFilter !== 'pending_review'
+          ? el('button', {
+              type: 'button',
+              className: 'btn btn-sm',
+              disabled: isBulkBusy,
+              text: 'Select All Pending Review',
+              onClick: async () => {
+                statusFilter = 'pending_review';
+                await loadPage(true);
+                if (Number(lastPage?.total_matching || 0) > 0) {
+                  await selectAllMatchingQuestions();
+                } else {
+                  showToast('No pending_review questions match current filters.');
+                }
+              },
+            })
+          : null,
       ]),
     ]);
 
+    const allVisibleSelected = currentRows.length > 0 && currentRows.every((r) => selectedIds.has(r.id));
     const bulkBar = selectedIds.size
       ? el('div', { className: 'admin-bulk-bar' }, [
-          el('strong', { className: 'small', text: `${selectedIds.size} selected` }),
           el('div', { className: 'row' }, [
-            canEdit ? el('button', { type: 'button', className: 'btn btn-sm', text: 'Assign Topic / Tags', onClick: openBulkMetadataModal }) : null,
+            el('strong', {
+              className: 'small',
+              text: selectedIds.size > currentRows.length
+                ? `${selectedIds.size} selected across all matching pages`
+                : `${selectedIds.size} selected (page)`,
+            }),
+            totalMatching > selectedIds.size && allVisibleSelected
+              ? el('button', {
+                  type: 'button',
+                  className: 'btn btn-sm',
+                  disabled: isBulkBusy,
+                  text: `Select All ${totalMatching} Matching`,
+                  onClick: () => void selectAllMatchingQuestions(),
+                })
+              : null,
+            el('button', {
+              type: 'button',
+              className: 'btn btn-sm',
+              disabled: isBulkBusy,
+              text: 'Clear',
+              onClick: () => {
+                selectedIds.clear();
+                renderPage();
+              },
+            }),
+          ]),
+          el('div', { className: 'row' }, [
+            canEdit ? el('button', { type: 'button', className: 'btn btn-sm', disabled: isBulkBusy, text: 'Assign Topic / Tags', onClick: openBulkMetadataModal }) : null,
             canEdit
               ? el('button', {
-                  type: 'button', className: 'btn btn-sm', text: 'Submit for Review',
-                  onClick: async () => {
-                    const { data, error } = await client.rpc('bulk_transition_questions_cms', { p_question_ids: [...selectedIds], p_to_status: 'pending_review', p_notes: null });
-                    if (error) return showToast(error.message, 'danger');
-                    selectedIds.clear();
-                    showToast(`Submitted ${data?.updated || 0} item(s).`);
-                    await loadPage(false);
-                  },
+                  type: 'button', className: 'btn btn-sm', disabled: isBulkBusy, text: 'Submit for Review',
+                  onClick: () => void executeBulkStatusAction('pending_review', 'Submitted'),
                 })
               : null,
             canApprove
               ? el('button', {
-                  type: 'button', className: 'btn btn-sm', text: 'Bulk Approve',
-                  onClick: async () => {
-                    const { data, error } = await client.rpc('bulk_transition_questions_cms', { p_question_ids: [...selectedIds], p_to_status: 'approved', p_notes: null });
-                    if (error) return showToast(error.message, 'danger');
-                    selectedIds.clear();
-                    showToast(`Approved ${data?.updated || 0} item(s).`);
-                    await loadPage(false);
-                  },
+                  type: 'button', className: 'btn btn-sm', disabled: isBulkBusy, text: 'Bulk Approve',
+                  onClick: () => void executeBulkStatusAction('approved', 'Approved'),
                 })
               : null,
             canApprove
               ? el('button', {
-                  type: 'button', className: 'btn btn-primary btn-sm', text: 'Bulk Publish',
-                  onClick: async () => {
-                    const { data, error } = await client.rpc('bulk_transition_questions_cms', { p_question_ids: [...selectedIds], p_to_status: 'published', p_notes: null });
-                    if (error) return showToast(error.message, 'danger');
-                    selectedIds.clear();
-                    showToast(`Published ${data?.updated || 0} item(s).`);
-                    await loadPage(false);
-                  },
+                  type: 'button', className: 'btn btn-sm', disabled: isBulkBusy, text: 'Bulk Publish',
+                  onClick: () => void executeBulkStatusAction('published', 'Published'),
                 })
               : null,
             canApprove
               ? el('button', {
-                  type: 'button', className: 'btn btn-sm', text: 'Bulk Archive',
-                  onClick: async () => {
-                    const { data, error } = await client.rpc('bulk_transition_questions_cms', { p_question_ids: [...selectedIds], p_to_status: 'archived', p_notes: null });
-                    if (error) return showToast(error.message, 'danger');
-                    selectedIds.clear();
-                    showToast(`Archived ${data?.updated || 0} item(s).`);
-                    await loadPage(false);
-                  },
+                  type: 'button',
+                  className: 'btn btn-primary btn-sm',
+                  disabled: isBulkBusy,
+                  text: isBulkBusy ? 'Processing...' : 'Approve & Publish All',
+                  onClick: () => void executeBulkStatusAction('published', 'Approve & Publish All', {
+                    approveFirst: true,
+                    confirmTitle: 'Approve & Publish Selected Questions',
+                    confirmMsg: `Approve and publish ${selectedIds.size} selected question(s)? Pending review / in-review items will be marked approved (logged in audit trail) and published live immediately.`,
+                  }),
+                })
+              : null,
+            canApprove
+              ? el('button', {
+                  type: 'button', className: 'btn btn-sm', disabled: isBulkBusy, text: 'Bulk Archive',
+                  onClick: () => void executeBulkStatusAction('archived', 'Archived', {
+                    confirmTitle: 'Archive Selected Questions',
+                    confirmMsg: `Archive ${selectedIds.size} selected question(s)?`,
+                  }),
                 })
               : null,
           ]),
@@ -573,12 +769,12 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
 
     const masterCheck = el('input', {
       type: 'checkbox',
-      checked: currentRows.length > 0 && currentRows.every((r) => selectedIds.has(r.id)),
-      'aria-label': 'Select all visible questions',
+      checked: allVisibleSelected,
+      'aria-label': 'Select all visible questions on page',
       onChange: (ev) => {
         if (ev.target.checked) currentRows.forEach((r) => selectedIds.add(r.id));
-        else selectedIds.clear();
-        void loadPage(false);
+        else currentRows.forEach((r) => selectedIds.delete(r.id));
+        renderPage();
       },
     });
 
@@ -599,7 +795,7 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
                 onChange: (ev) => {
                   if (ev.target.checked) selectedIds.add(q.id);
                   else selectedIds.delete(q.id);
-                  void loadPage(false);
+                  renderPage();
                 },
               });
               return el('tr', {}, [

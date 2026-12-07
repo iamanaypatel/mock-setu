@@ -118,4 +118,10 @@ test('Milestone 2A RPC hygiene & deterministic math validator regression checks'
   assert.ok(taxSrc.includes('openCategoryEditModal'));
   assert.ok(taxSrc.includes('openExamEditModal'));
   assert.equal(/el\('td',\s*\{\s*className:\s*'row'/.test(taxSrc), false, 'td elements must never use flex .row directly');
+
+  const qBankSrc = fs.readFileSync(path.join(ROOT, 'src/features/admin/adminQuestionsSection.js'), 'utf8');
+  assert.ok(qBankSrc.includes('selectAllMatchingQuestions'));
+  assert.ok(qBankSrc.includes('Select All Pending Review'));
+  assert.ok(qBankSrc.includes('Approve & Publish All'));
+  assert.ok(qBankSrc.includes('runChunkedTransition'));
 });
