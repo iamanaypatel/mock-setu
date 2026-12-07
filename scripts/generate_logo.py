@@ -120,8 +120,8 @@ mark_128 = draw_mark_image(128)
 favicon_64 = draw_mark_image(64)
 logo_520 = draw_full_logo()
 
-mark_png = ASSETS / "_tmp_mark.png"
-logo_png = ASSETS / "_tmp_logo.png"
+mark_png = ASSETS / "logo-mark.png"
+logo_png = ASSETS / "logo.png"
 favicon_png = ASSETS / "favicon.png"
 
 mark_128.save(mark_png, "PNG")
@@ -131,6 +131,4 @@ favicon_64.save(favicon_png, "PNG")
 subprocess.run(["cwebp", "-lossless", "-q", "95", str(mark_png), "-o", str(ASSETS / "logo-mark.webp")], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 subprocess.run(["cwebp", "-lossless", "-q", "95", str(logo_png), "-o", str(ASSETS / "logo.webp")], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-mark_png.unlink(missing_ok=True)
-logo_png.unlink(missing_ok=True)
 print("Generated:", sorted(p.name for p in ASSETS.iterdir()))

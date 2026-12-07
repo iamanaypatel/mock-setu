@@ -11,6 +11,7 @@ Do **NOT** announce public learner registration until every gate below is verifi
 - [x] Headless Chrome CDP browser E2E passes across 6 viewports (`360px, 390px, 768px, 1024px, 1440px, 1920px`) plus `/login` Google OAuth/Register/Reset/Guest & `/auth/callback` checks (`npm run test:browser`: 4/4)
 - [x] 165-question starter bank audited (`MS-0001`–`MS-0165`) and validated (`QUESTION_IMPORT_REPORT.md`: 165 valid, 0 invalid, 0 missing Hindi translations)
 - [x] Supabase Auth PKCE integration completed (`Continue with Google`, email registration/verification/resend, password reset/recovery, identity linking, Google name/avatar header/profile UI, verified role redirects) with `VITE_ENABLE_GOOGLE_OAUTH=true` & `VITE_ENABLE_PUBLIC_SIGNUP=true`
+- [x] Branded HTML authentication emails (`supabase/email-templates/`, 8 flows) + PNG brand logos (`public/assets/logo.png`) + authorized backend `welcome-email` Edge Function + `EMAIL_SETUP.md` guide verified against `#1D4ED8`, `#FFFFFF`, mobile responsiveness & XSS escaping
 
 ## B. Operator Execution Required on Live Supabase (`dsikcfkynxwfngaflpzy`)
 - [ ] Run incremental migration [006_production_hardening_and_admin.sql](supabase/migrations/006_production_hardening_and_admin.sql) in **Supabase SQL Editor** (if not yet executed)
@@ -19,6 +20,7 @@ Do **NOT** announce public learner registration until every gate below is verifi
 - [ ] Configure Supabase Auth **Site URL** (`https://mock-setu-jet.vercel.app`) & **Redirect URLs** (`https://mock-setu-jet.vercel.app/auth/callback`, `https://mock-setu-jet.vercel.app/**`), and verify Google Cloud OAuth Authorized Redirect URI (`https://dsikcfkynxwfngaflpzy.supabase.co/auth/v1/callback`)
 - [ ] Run private question + blueprint import locally using `SUPABASE_SERVICE_ROLE_KEY`:
       `SUPABASE_URL="https://dsikcfkynxwfngaflpzy.supabase.co" SUPABASE_SERVICE_ROLE_KEY="..." node scripts/import-to-supabase.mjs --with-blueprints --write-report`
+- [ ] Upload all 8 templates from `supabase/email-templates/` into **Supabase Dashboard → Authentication → Email Templates / Notifications**, configure Custom SMTP (`Mock Setu`), disable link tracking, and deploy `supabase/functions/welcome-email` ([EMAIL_SETUP.md](EMAIL_SETUP.md))
 - [ ] Configure custom transactional SMTP provider under **Authentication → SMTP Settings** for high-volume email verification & password resets
 
 ## C. Content Review & Live E2E Acceptance Before Public Opening

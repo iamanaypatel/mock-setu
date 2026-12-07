@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.0.6] - 2026-12-07
+### Branded Authentication Emails, PNG Logo Export & Authorized Welcome Workflow
+- **Email-Safe Brand PNG Logos (`scripts/generate_logo.py`, `public/assets/logo.png`, `public/assets/logo-mark.png`, `scripts/verify-dist.mjs`):**
+  - Exported high-DPI Mock Setu horizontal PNG (`logo.png`) and icon PNG (`logo-mark.png`) alongside `.webp`/`.svg` so emails render cleanly across Gmail, Apple Mail, and Outlook Desktop, and added `dist/assets/logo.png` verification.
+- **8 Responsive Branded HTML Email Templates (`supabase/email-templates/`):**
+  - Created inline-CSS responsive HTML templates using Mock Setu logo (`{{ .SiteURL }}/assets/logo.png`), royal blue `#1D4ED8` accent, `#FFFFFF` card layout, MSO roundrect buttons, security notices, and footer links for all flows: `confirm_signup.html`, `reset_password.html`, `magic_link.html`, `invite_user.html`, `change_email.html`, `reauthentication.html`, `password_changed.html`, and `welcome_email.html`.
+- **Separately Authorized Welcome Email Workflow (`supabase/functions/welcome-email/index.ts`, `scripts/send-welcome-email.mjs`, `EMAIL_SETUP.md`):**
+  - Built protected `welcome-email` Edge Function (requires constant-time server webhook secret `WELCOME_WEBHOOK_SECRET` or verified `owner`/`admin` JWT; deduplicates via `public.audit_logs`) and zero-secret server CLI/template verifier (`scripts/send-welcome-email.mjs`), plus comprehensive `EMAIL_SETUP.md` covering Custom SMTP (`Mock Setu`), Gmail App Password low-volume testing, Brevo/Resend DNS + click-tracking removal for PKCE links, and delivery checklist.
+
 ## [3.0.5] - 2026-12-07
 ### Permanent PKCE Verifier & Single-Strategy Automatic Callback Fix
 - **Single Shared Client & Consistent Persistent Storage (`src/lib/supabase.js`):**

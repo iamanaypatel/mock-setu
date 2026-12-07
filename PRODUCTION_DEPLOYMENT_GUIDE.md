@@ -80,7 +80,7 @@ node scripts/import-to-supabase.mjs --with-blueprints --write-report
    - New Email & Google signups automatically create `public.profiles` and assign `'learner'` via Migration `007`.
    - Students can link Google to an existing email account from `/dashboard` (`Link Google Account`) cleanly without duplicate accounts.
    - Always sign in via canonical `https://mock-setu-jet.vercel.app` (or `http://localhost:5173` locally) because browser `localStorage` isolates PKCE verifiers strictly by origin; avoid starting OAuth on temporary `*.vercel.app` preview subdomains unless that preview origin is also added to Supabase Redirect URLs.
-   - Configure a custom transactional SMTP provider under **Authentication → SMTP Settings** (Resend, AWS SES, Postmark, etc.) before large-scale public traffic so verification and password-reset emails do not hit Supabase's default hourly rate cap.
+   - Configure a custom transactional SMTP provider under **Authentication → SMTP Settings** (Resend, AWS SES, Postmark, Brevo, etc.) and upload all 8 branded templates from `supabase/email-templates/` using [`EMAIL_SETUP.md`](EMAIL_SETUP.md) before large-scale public traffic so verification and password-reset emails do not hit Supabase's default hourly rate cap.
 
 ---
 

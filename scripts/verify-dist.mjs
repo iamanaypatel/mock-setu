@@ -12,6 +12,8 @@ const DIST = path.join(ROOT, 'dist');
 
 assert.ok(fs.existsSync(path.join(DIST, 'index.html')), 'dist/index.html missing');
 assert.ok(fs.existsSync(path.join(DIST, 'assets/logo.webp')), 'dist/assets/logo.webp missing');
+assert.ok(fs.existsSync(path.join(DIST, 'assets/logo.png')), 'dist/assets/logo.png missing');
+assert.ok(fs.existsSync(path.join(DIST, 'assets/logo-mark.png')), 'dist/assets/logo-mark.png missing');
 assert.ok(fs.existsSync(path.join(DIST, 'assets/favicon.png')), 'dist/assets/favicon.png missing');
 assert.ok(fs.existsSync(path.join(DIST, 'robots.txt')), 'dist/robots.txt missing');
 assert.ok(fs.existsSync(path.join(DIST, 'sitemap.xml')), 'dist/sitemap.xml missing');
@@ -48,6 +50,8 @@ for (const file of files) {
   if (/\.(js|html|css|json)$/.test(rel)) {
     const content = fs.readFileSync(file, 'utf8');
     assert.equal(content.includes('SUPABASE_SERVICE_ROLE_KEY'), false, `Service role key env name leaked in ${rel}`);
+    assert.equal(content.includes('WELCOME_WEBHOOK_SECRET'), false, `Welcome webhook secret leaked in ${rel}`);
+    assert.equal(content.includes('RESEND_API_KEY'), false, `Resend API key name leaked in ${rel}`);
     assert.equal(content.includes('MS-0001'), false, `Starter question stem/ID leaked into client bundle ${rel}`);
     assert.equal(content.includes('mock_setu_question_bank_v1_seed'), false, `Legacy seed leaked in ${rel}`);
   }

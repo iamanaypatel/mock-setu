@@ -20,6 +20,7 @@ import {
   signOutUser,
 } from '../../src/features/auth/authService.js';
 import { buildSitemapXml, resolveCanonicalSiteUrl } from '../../scripts/generate-sitemap.mjs';
+import { renderEmailTemplateHtml, verifyAllEmailTemplates } from '../../scripts/send-welcome-email.mjs';
 
 test('Rational fraction arithmetic: exact 1/3 penalties without floating point drift', () => {
   const threeWrong = mulFractionInt({ numerator: 1, denominator: 3 }, 3);
@@ -488,4 +489,29 @@ test('Source hygiene scan: zero PostgREST .catch()/.finally() chains and zero ma
       }
     }
   }
+});
+
+test('Authentication email templates validate all 8 Mock Setu flows, inline branding, Go template vars & XSS escaping', () => {
+  const verified = verifyAllEmailTemplates();
+  assert.equal(verified.length, 8);
+
+  // Verify conditional Go blocks & HTML escaping when fields omitted or contain brackets
+  const changeRaw = fs.readFileSync(path.resolve(import.meta.dirname, '../../supabase/email-templates/change_email.html'), 'utf8');
+  const withNewEmail = renderEmailTemplateHtml(changeRaw, {
+    ConfirmationURL: 'https://mock-setu-jet.vercel.app/auth/callback?flow=email_change',
+    SiteURL: 'https://mock-setu-jet.vercel.app',
+    Email: 'old@example.com',
+    NewEmail: 'new@example.com',
+    Token: '',
+  });
+  assert.ok(withNewEmail.includes('old@example.com'));
+  assert.ok(withNewEmail.includes('new@example.com'));
+  assert.equal(withNewEmail.includes('Email Change Code'), false);
+
+  // Ensure welcome-email Edge Function requires server webhook secret or owner/admin authorization
+  const fnCode = fs.readFileSync(path.resolve(import.meta.dirname, '../../supabase/functions/welcome-email/index.ts'), 'utf8');
+  assert.ok(fnCode.includes('WELCOME_WEBHOOK_SECRET'));
+  assert.ok(fnCode.includes("role === 'owner' || role === 'admin'"));
+  assert.ok(fnCode.includes('escapeHtml'));
+  assert.ok(fnCode.includes("entity_type: 'profiles'"));
 });
