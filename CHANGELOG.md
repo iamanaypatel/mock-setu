@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.0.7] - 2026-12-07
+### Email OTP Password Recovery & Anti-Prefetch Recovery Email Template
+- **OTP-Based Password Recovery Workflow (`src/features/auth/authService.js`, `src/features/auth/authView.js`, `src/lib/config.js`, `src/i18n/strings.js`, `src/styles/main.css`):**
+  - Replaced prefetch-vulnerable clickable recovery links with Supabase Email OTP verification (`resetPasswordForEmail()` → `verifyOtp({ email, token, type: 'recovery' })` → verified recovery session check → `updateUser({ password })` → automatic post-recovery `signOut()` + redirect to `/login?reset=success`).
+  - Added configurable OTP digit length (`VITE_SUPABASE_OTP_LENGTH`, `6`–`8`, default `6`), multi-digit accessible OTP grid with full clipboard paste + keyboard navigation, 60s resend countdown, Show/Hide password toggles, live 4-level password strength indicator, match hint, loading indicators, and complete English + Hindi UI/errors.
+  - Hardened security against account enumeration (`user_not_found` masked), duplicate sends/verifications (`otpSendInFlight`, `otpVerifyInFlight`), invalid/expired OTPs, and rate limits (`429`), with zero sensitive password/OTP/token logging.
+- **Recovery Session Isolation (`src/main.js`, `src/components/shell.js`, `src/features/practice/dashboardView.js`, `src/features/admin/adminView.js`):**
+  - Isolated `ctx.state.passwordRecovery === true` sessions from regular portal navigation, header badges, `/dashboard`, and `/admin` until password update and re-login complete.
+- **Anti-Prefetch Recovery Email Template (`supabase/email-templates/reset_password.html`, `scripts/send-welcome-email.mjs`, `EMAIL_SETUP.md`):**
+  - Removed clickable `{{ .ConfirmationURL }}` from `reset_password.html` (preventing Gmail/antivirus HTTP prefetchers from burning the single-use recovery OTP) and featured `{{ .Token }}` OTP verification prominently with Mock Setu branding.
+
 ## [3.0.6] - 2026-12-07
 ### Branded Authentication Emails, PNG Logo Export & Authorized Welcome Workflow
 - **Email-Safe Brand PNG Logos (`scripts/generate_logo.py`, `public/assets/logo.png`, `public/assets/logo-mark.png`, `scripts/verify-dist.mjs`):**

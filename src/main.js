@@ -109,6 +109,7 @@ async function bootstrap() {
                 const nextSession = event === 'SIGNED_OUT' ? null : (session ?? undefined);
                 await ctx.refreshAuth(nextSession);
                 if (event === 'PASSWORD_RECOVERY') {
+                  if (current.route === 'login') return;
                   window.history.replaceState({}, '', '/login?recovery=1');
                 }
                 if (!activeController) {

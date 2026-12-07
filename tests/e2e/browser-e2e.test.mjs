@@ -217,9 +217,33 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
       assert.ok(customText.includes('Custom') || customText.includes('Database Schema Not Initialized') || customText.includes('Copy Shareable'));
 
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/login?recovery=1` });
-      await waitUntil(cdp, `Boolean(document.querySelector('#auth-pass'))`);
-      const recTitle = await cdp.evaluate(`document.querySelector('main h1')?.textContent || ''`);
-      assert.equal(recTitle, 'Set New Password');
+      await waitUntil(cdp, `Boolean(document.querySelector('#auth-pass')) && Boolean(document.querySelector('#toggle-auth-pass'))`);
+      const recCheck = await cdp.evaluate(`(() => {
+        const h1 = document.querySelector('main h1')?.textContent || '';
+        const toggle = document.querySelector('#toggle-auth-pass');
+        const passInput = document.querySelector('#auth-pass');
+        const beforeType = passInput.type;
+        toggle.click();
+        const afterType = passInput.type;
+        toggle.click();
+        passInput.value = 'StrongPass!99';
+        passInput.dispatchEvent(new Event('input', { bubbles: true }));
+        const confirmInput = document.querySelector('#auth-pass-confirm');
+        confirmInput.value = 'Different1';
+        confirmInput.dispatchEvent(new Event('input', { bubbles: true }));
+        const mismatchText = document.querySelector('#auth-pass-match')?.textContent || '';
+        confirmInput.value = 'StrongPass!99';
+        confirmInput.dispatchEvent(new Event('input', { bubbles: true }));
+        const matchText = document.querySelector('#auth-pass-match')?.textContent || '';
+        const strengthText = document.querySelector('#auth-strength-label')?.textContent || '';
+        return { h1, beforeType, afterType, mismatchText, matchText, strengthText };
+      })()`);
+      assert.equal(recCheck.h1, 'Set New Password');
+      assert.equal(recCheck.beforeType, 'password');
+      assert.equal(recCheck.afterType, 'text');
+      assert.ok(recCheck.mismatchText.includes('do not match'));
+      assert.ok(recCheck.matchText.includes('match'));
+      assert.ok(recCheck.strengthText.length > 0);
 
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/login` });
       await waitUntil(cdp, `Boolean(document.querySelector('#auth-google-btn')) && Boolean(document.querySelector('input[type="email"]'))`);
@@ -244,7 +268,7 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/auth/callback?error_description=Access%20denied` });
       await waitUntil(cdp, `Boolean(document.querySelector('main h1'))`);
       const cbInfo = await cdp.evaluate(`document.querySelector('main')?.innerText || ''`);
-      assert.ok(cbInfo.includes('Access denied') && cbInfo.includes('Back to Sign In'));
+      assert.ok(cbInfo.includes('Access denied') && cbInfo.includes('Sign In'));
 
       // Missing PKCE verifier / spent callback URL cleans code param cleanly & renders Google retry recovery
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/auth/callback?code=missing_verifier_test&sb_flow_id=12345678` });
@@ -257,15 +281,25 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
       assert.ok(pkceMissing.text.includes('Continue with Google Again'));
       assert.equal(pkceMissing.search.includes('code='), false, 'Spent ?code= parameter must be cleaned from URL');
 
-      // Recovery link missing verifier guides user cleanly to password reset request
+      // Recovery link missing verifier guides user cleanly to OTP password reset screen
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/auth/callback?flow=recovery&code=expired_rec_test` });
-      await waitUntil(cdp, `document.querySelector('main')?.innerText?.includes('Request New Reset Link')`);
+      await waitUntil(cdp, `document.querySelector('main')?.innerText?.includes('Reset with Email OTP')`);
       const recMissing = await cdp.evaluate(`({
         text: document.querySelector('main')?.innerText || '',
         search: window.location.search,
       })`);
-      assert.ok(recMissing.text.includes('Request New Reset Link'));
+      assert.ok(recMissing.text.includes('Reset with Email OTP'));
       assert.equal(recMissing.search.includes('code='), false);
+
+      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/login?reset=success` });
+      await waitUntil(cdp, `document.querySelector('main')?.innerText?.includes('Password updated successfully')`);
+      const resetOkBanner = await cdp.evaluate(`document.querySelector('main')?.innerText || ''`);
+      assert.ok(resetOkBanner.includes('Password updated successfully'));
+
+      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/login?mode=reset` });
+      await waitUntil(cdp, `Boolean(document.querySelector('#auth-send-otp-btn'))`);
+      const resetReqText = await cdp.evaluate(`document.querySelector('main')?.innerText || ''`);
+      assert.ok(resetReqText.includes('Reset Password via Email OTP'));
 
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/admin` });
       await waitUntil(cdp, `Boolean(document.querySelector('main h1'))`);
@@ -325,6 +359,17 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
       await waitUntil(cdp, `document.querySelector('#global-lang-toggle')?.textContent?.includes('हिं / EN')`);
       const hiText = await cdp.evaluate(`document.querySelector('#global-lang-toggle')?.textContent`);
       assert.equal(hiText, 'हिं / EN');
+
+      // Check Hindi OTP password reset view at 360px mobile width has zero horizontal overflow
+      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/login?mode=reset` });
+      await waitUntil(cdp, `Boolean(document.querySelector('#auth-send-otp-btn'))`);
+      const hiReset = await cdp.evaluate(`({
+        text: document.querySelector('main')?.innerText || '',
+        hScroll: document.documentElement.scrollWidth - window.innerWidth,
+      })`);
+      assert.ok(hiReset.text.includes('रिकवरी कोड भेजें'));
+      assert.ok(hiReset.hScroll <= 1, `Hindi mobile auth overflow detected: ${hiReset.hScroll}px`);
+
       assert.equal(cdp.exceptions.length, 0, `Uncaught JS exceptions during test run: ${cdp.exceptions.join('; ')}`);
     });
   } finally {

@@ -14,6 +14,24 @@ const callbackFlights = new Map();
 const completedCallbacks = new Map();
 let oauthRedirectInFlight = false;
 let oauthLockTimer = null;
+let otpSendInFlight = false;
+let otpVerifyInFlight = false;
+
+export function normalizeOtpToken(raw, expectedLength = 6) {
+  return String(raw || '').replace(/\D/g, '').slice(0, Math.min(8, Math.max(6, Number(expectedLength) || 6)));
+}
+
+export function evaluatePasswordStrength(password) {
+  const pwd = String(password || '');
+  const meetsMinimum = pwd.length >= 8;
+  let score = 0;
+  if (pwd.length >= 8) score += 1;
+  if (pwd.length >= 12) score += 1;
+  if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score += 1;
+  if (/\d/.test(pwd) && /[^A-Za-z0-9]/.test(pwd)) score += 1;
+  const level = score <= 1 ? 'weak' : score === 2 ? 'fair' : score === 3 ? 'good' : 'strong';
+  return { score, level, meetsMinimum };
+}
 
 export function resolveAppOrigin(loc = globalThis.location) {
   const cfg = getPublicConfig();
@@ -46,6 +64,8 @@ export function resetAuthServiceLocksForTests() {
   completedCallbacks.clear();
   callbackFlights.clear();
   releaseOAuthLock();
+  otpSendInFlight = false;
+  otpVerifyInFlight = false;
 }
 
 export function getStoredGuestToken() {
@@ -280,21 +300,118 @@ export async function resendVerificationEmail(email) {
   if (error) throw error;
 }
 
-export async function sendPasswordReset(email) {
-  const client = getSupabaseClient();
+export async function sendPasswordReset(email, clientOverride = null) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw createTypedAuthError('INVALID_EMAIL', 'Enter a valid registered email address.');
+  }
+  const client = clientOverride || getSupabaseClient();
   if (!client) throw new Error('Backend unavailable');
-  const origin = resolveAppOrigin();
-  const { error } = await client.auth.resetPasswordForEmail(email, {
-    redirectTo: `${origin}/auth/callback?flow=recovery`,
-  });
-  if (error) throw error;
+  if (otpSendInFlight) {
+    throw createTypedAuthError('OTP_SEND_IN_PROGRESS', 'Sending recovery code. Please wait...');
+  }
+
+  otpSendInFlight = true;
+  try {
+    const { error } = await client.auth.resetPasswordForEmail(cleanEmail);
+    if (error) {
+      const msg = String(error.message || '');
+      const status = Number(error.status || 0);
+      if (status === 429 || /rate limit|too many|over_email_send_rate_limit|for security purposes/i.test(msg)) {
+        throw createTypedAuthError('RATE_LIMITED', msg, 'recovery');
+      }
+      // Never reveal whether an account exists for the requested email
+      if (/user.*not.*found|no user/i.test(msg)) {
+        return { requested: true };
+      }
+      throw error;
+    }
+    return { requested: true };
+  } finally {
+    otpSendInFlight = false;
+  }
 }
 
-export async function updateUserPassword(newPassword) {
-  const client = getSupabaseClient();
+export async function verifyPasswordRecoveryOtp({ email, token, expectedLength } = {}, clientOverride = null) {
+  const cfg = getPublicConfig();
+  const targetLen = expectedLength || cfg.otpLength || 6;
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanOtp = normalizeOtpToken(token, targetLen);
+
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw createTypedAuthError('INVALID_EMAIL', 'Enter your registered email address.');
+  }
+  if (cleanOtp.length < targetLen) {
+    throw createTypedAuthError('OTP_FORMAT_INVALID', `Enter the full ${targetLen}-digit verification code sent to your email.`);
+  }
+
+  const client = clientOverride || getSupabaseClient();
   if (!client) throw new Error('Backend unavailable');
+  if (otpVerifyInFlight) {
+    throw createTypedAuthError('OTP_VERIFY_IN_PROGRESS', 'Verifying code. Please wait...');
+  }
+
+  otpVerifyInFlight = true;
+  try {
+    const { data, error } = await client.auth.verifyOtp({
+      email: cleanEmail,
+      token: cleanOtp,
+      type: 'recovery',
+    });
+
+    if (error) {
+      const msg = String(error.message || '');
+      const code = String(error.code || '').toLowerCase();
+      const status = Number(error.status || 0);
+      if (status === 429 || /rate limit|too many/i.test(msg)) {
+        throw createTypedAuthError('RATE_LIMITED', msg, 'recovery');
+      }
+      if (code === 'otp_expired' || /expired/i.test(msg)) {
+        throw createTypedAuthError('OTP_EXPIRED', msg, 'recovery');
+      }
+      if (
+        code === 'otp_disabled' ||
+        /invalid|token.*not.*found|unable to verify/i.test(msg) ||
+        [400, 401, 403, 422].includes(status)
+      ) {
+        throw createTypedAuthError('OTP_INVALID', msg, 'recovery');
+      }
+      throw error;
+    }
+
+    if (!data?.session?.access_token || !data?.user) {
+      throw createTypedAuthError(
+        'RECOVERY_SESSION_MISSING',
+        'Recovery verification did not establish a valid recovery session. Please request a fresh code.'
+      );
+    }
+
+    return { user: data.user, session: data.session };
+  } finally {
+    otpVerifyInFlight = false;
+  }
+}
+
+export async function updateUserPassword(newPassword, clientOverride = null) {
+  const client = clientOverride || getSupabaseClient();
+  if (!client) throw new Error('Backend unavailable');
+
+  const { data: sessData, error: sessErr } = await client.auth.getSession();
+  if (sessErr || !sessData?.session?.user) {
+    throw createTypedAuthError(
+      'RECOVERY_SESSION_MISSING',
+      'Your recovery session is missing or expired. Verify a fresh recovery code before setting a new password.'
+    );
+  }
+
   const { data, error } = await client.auth.updateUser({ password: newPassword });
-  if (error) throw error;
+  if (error) {
+    const msg = String(error.message || '');
+    if (/different from the old password|same.*password/i.test(msg)) {
+      throw createTypedAuthError('SAME_PASSWORD', msg);
+    }
+    throw error;
+  }
   return data;
 }
 
@@ -516,6 +633,8 @@ export async function signOutUser(clientOverride = null) {
   completedCallbacks.clear();
   callbackFlights.clear();
   releaseOAuthLock();
+  otpSendInFlight = false;
+  otpVerifyInFlight = false;
   const client = clientOverride || getSupabaseClient();
   if (!client) return;
   const { error } = await client.auth.signOut();

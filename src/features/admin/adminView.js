@@ -25,11 +25,21 @@ export async function renderAdminView(ctx) {
   const { user } = ctx.state;
   const client = getSupabaseClient();
 
-  if (!user) {
+  if (!user || ctx.state.passwordRecovery) {
     return el('div', { className: 'card stack-md' }, [
       el('h1', { text: 'Authentication Required' }),
-      el('p', { className: 'muted', text: 'Sign in with an authorized staff account to access the CMS.' }),
-      el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Sign In', onClick: () => navigate('/login') }),
+      el('p', {
+        className: 'muted',
+        text: ctx.state.passwordRecovery
+          ? 'Complete password reset first and sign in normally to access CMS administration.'
+          : 'Sign in with an authorized staff account to access the CMS.',
+      }),
+      el('button', {
+        type: 'button',
+        className: 'btn btn-primary btn-sm',
+        text: ctx.state.passwordRecovery ? 'Continue Password Reset' : 'Sign In',
+        onClick: () => navigate(ctx.state.passwordRecovery ? '/login?recovery=1' : '/login'),
+      }),
     ]);
   }
 

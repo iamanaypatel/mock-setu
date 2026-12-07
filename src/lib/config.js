@@ -10,6 +10,8 @@ export function getPublicConfig() {
   const enablePublicSignup = String(env.VITE_ENABLE_PUBLIC_SIGNUP || 'false').toLowerCase() === 'true';
   const enableGoogleOAuth = String(env.VITE_ENABLE_GOOGLE_OAUTH || 'false').toLowerCase() === 'true';
   const supportContact = String(env.VITE_SUPPORT_CONTACT || '').trim();
+  const parsedOtpLen = Number.parseInt(String(env.VITE_SUPABASE_OTP_LENGTH || '6'), 10);
+  const otpLength = Number.isFinite(parsedOtpLen) ? Math.min(8, Math.max(6, parsedOtpLen)) : 6;
 
   return Object.freeze({
     appVersion: '3.0.0',
@@ -18,6 +20,7 @@ export function getPublicConfig() {
     siteUrl,
     enablePublicSignup,
     enableGoogleOAuth,
+    otpLength,
     supportContact,
     isConfigured: Boolean(supabaseUrl && supabaseKey),
   });

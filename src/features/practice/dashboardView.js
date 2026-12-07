@@ -16,12 +16,22 @@ export async function renderDashboardView(ctx, tab = 'dashboard') {
   const { lang, user, profile } = ctx.state;
   const client = getSupabaseClient();
 
-  if (!user) {
+  if (!user || ctx.state.passwordRecovery) {
     return el('div', { className: 'card stack-md' }, [
-      el('h1', { text: 'Sign In Required for Personal Dashboard' }),
-      el('p', { className: 'muted', text: 'Your attempt history, bookmarks, weekly goals, and mistake notebook sync across devices when signed in.' }),
+      el('h1', { text: ctx.state.passwordRecovery ? 'Complete Password Reset First' : 'Sign In Required for Personal Dashboard' }),
+      el('p', {
+        className: 'muted',
+        text: ctx.state.passwordRecovery
+          ? 'Finish setting your new password and sign in again to access your dashboard.'
+          : 'Your attempt history, bookmarks, weekly goals, and mistake notebook sync across devices when signed in.',
+      }),
       el('div', { className: 'flex-row' }, [
-        el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Sign In', onClick: () => navigate('/login') }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-primary btn-sm',
+          text: ctx.state.passwordRecovery ? 'Continue Password Reset' : 'Sign In',
+          onClick: () => navigate(ctx.state.passwordRecovery ? '/login?recovery=1' : '/login'),
+        }),
         el('button', { type: 'button', className: 'btn btn-sm', text: 'Browse Public Tests', onClick: () => navigate('/test-series') }),
       ]),
     ]);

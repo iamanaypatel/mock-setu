@@ -19,7 +19,7 @@ const TEMPLATES_DIR = path.join(ROOT, 'supabase/email-templates');
 
 export const EMAIL_TEMPLATE_SPECS = Object.freeze([
   { file: 'confirm_signup.html', flow: 'Email Verification', requiresConfirmationUrl: true, requiresToken: false },
-  { file: 'reset_password.html', flow: 'Password Reset', requiresConfirmationUrl: true, requiresToken: false },
+  { file: 'reset_password.html', flow: 'Password Reset OTP', requiresConfirmationUrl: false, requiresToken: true, forbidConfirmationUrl: true },
   { file: 'magic_link.html', flow: 'Magic Link Login', requiresConfirmationUrl: true, requiresToken: false },
   { file: 'invite_user.html', flow: 'Account Invitation', requiresConfirmationUrl: true, requiresToken: false },
   { file: 'change_email.html', flow: 'Email Address Change', requiresConfirmationUrl: true, requiresToken: false, requiresNewEmail: true },
@@ -76,6 +76,9 @@ export function verifyEmailTemplateFile(spec) {
 
   if (spec.requiresConfirmationUrl) {
     assert.match(raw, /\{\{\s*\.ConfirmationURL\s*\}\}/, `${spec.file} must use Supabase {{ .ConfirmationURL }}`);
+  }
+  if (spec.forbidConfirmationUrl) {
+    assert.equal(/ConfirmationURL/.test(raw), false, `${spec.file} must omit {{ .ConfirmationURL }} so link scanners cannot pre-consume the recovery OTP`);
   }
   if (spec.requiresToken) {
     assert.match(raw, /\{\{\s*\.Token\s*\}\}/, `${spec.file} must use Supabase {{ .Token }}`);

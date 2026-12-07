@@ -118,7 +118,8 @@ export function renderShell(root, ctx, activeRoute, contentNode, { cbtFocusMode 
   ];
 
   let mobileNav = null;
-  const isStaff = ['owner', 'admin', 'editor', 'reviewer'].includes(staffRole);
+  const activeUser = ctx.state.passwordRecovery ? null : user;
+  const isStaff = Boolean(activeUser && ['owner', 'admin', 'editor', 'reviewer'].includes(staffRole));
 
   const header = el('header', { className: 'site-header no-print' }, [
     el('div', { className: 'container header-inner' }, [
@@ -137,7 +138,7 @@ export function renderShell(root, ctx, activeRoute, contentNode, { cbtFocusMode 
       ]),
       el('nav', { className: 'main-nav', 'aria-label': 'Primary navigation' }, [
         ...navItems.map((i) => navAnchor(i.href, i.label, activeRoute === i.id)),
-        user ? navAnchor('/dashboard', t('navDashboard', lang), activeRoute === 'dashboard') : null,
+        activeUser ? navAnchor('/dashboard', t('navDashboard', lang), activeRoute === 'dashboard') : null,
         isStaff ? navAnchor('/admin', 'CMS Admin', activeRoute === 'admin') : null,
       ]),
       el('div', { className: 'header-actions' }, [
@@ -149,10 +150,10 @@ export function renderShell(root, ctx, activeRoute, contentNode, { cbtFocusMode 
           'aria-label': 'Switch language between English and Hindi',
           onClick: () => ctx.toggleLang(),
         }),
-        user
+        activeUser
           ? (() => {
-              const dispName = ctx.state.profile?.display_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Account';
-              const safeAvatar = sanitizeHttpUrl(ctx.state.profile?.avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture || '');
+              const dispName = ctx.state.profile?.display_name || activeUser.user_metadata?.full_name || activeUser.email?.split('@')[0] || 'Account';
+              const safeAvatar = sanitizeHttpUrl(ctx.state.profile?.avatar_url || activeUser.user_metadata?.avatar_url || activeUser.user_metadata?.picture || '');
               return el('a', {
                 className: 'btn btn-primary btn-sm',
                 style: { display: 'inline-flex', alignItems: 'center', gap: '6px' },

@@ -13,7 +13,7 @@ Paste each template HTML verbatim into **Supabase Dashboard (`dsikcfkynxwfngaflp
 | Auth Flow | Template File | Supabase Dashboard Slot | Recommended Subject | Key Variables Used |
 | --- | --- | --- | --- | --- |
 | 1. Email Verification | [`confirm_signup.html`](supabase/email-templates/confirm_signup.html) | **Email Templates → Confirm signup** | `Verify your Mock Setu email` | `{{ .ConfirmationURL }}`, `{{ .Token }}`, `{{ .Email }}`, `{{ .SiteURL }}` |
-| 2. Password Reset | [`reset_password.html`](supabase/email-templates/reset_password.html) | **Email Templates → Reset password** | `Reset your Mock Setu password` | `{{ .ConfirmationURL }}`, `{{ .Token }}`, `{{ .Email }}`, `{{ .SiteURL }}` |
+| 2. Password Reset OTP | [`reset_password.html`](supabase/email-templates/reset_password.html) | **Email Templates → Reset password** | `Your Mock Setu password recovery code` | `{{ .Token }}`, `{{ .Email }}`, `{{ .SiteURL }}` *(omit `ConfirmationURL` to prevent link-prefetch expiry)* |
 | 3. Magic Link Login | [`magic_link.html`](supabase/email-templates/magic_link.html) | **Email Templates → Magic link** | `Your Mock Setu sign-in link` | `{{ .ConfirmationURL }}`, `{{ .Token }}`, `{{ .Email }}`, `{{ .SiteURL }}` |
 | 4. Account Invitation | [`invite_user.html`](supabase/email-templates/invite_user.html) | **Email Templates → Invite user** | `You are invited to Mock Setu` | `{{ .ConfirmationURL }}`, `{{ .Email }}`, `{{ .SiteURL }}` |
 | 5. Email Address Change | [`change_email.html`](supabase/email-templates/change_email.html) | **Email Templates → Change email address** | `Confirm your new Mock Setu email address` | `{{ .ConfirmationURL }}`, `{{ .Email }}`, `{{ .NewEmail }}`, `{{ .Token }}`, `{{ .SiteURL }}` |
@@ -21,8 +21,9 @@ Paste each template HTML verbatim into **Supabase Dashboard (`dsikcfkynxwfngaflp
 | 7. Password Changed Alert | [`password_changed.html`](supabase/email-templates/password_changed.html) | **Notifications → Password changed** | `Security alert: Your Mock Setu password was changed` | `{{ .Email }}`, `{{ .SiteURL }}` |
 | 8. Welcome Email | [`welcome_email.html`](supabase/email-templates/welcome_email.html) | **Authorized Backend Workflow** (`welcome-email` Edge Function) | `Welcome to Mock Setu — Start Your Practice` | `{{ .DisplayName }}`, `{{ .Email }}`, `{{ .SiteURL }}` |
 
-> **Critical PKCE Preservation Rule:**  
-> Never modify or append tracking query strings onto `{{ .ConfirmationURL }}`. Keep **Site URL** set to `https://mock-setu-jet.vercel.app` and keep `https://mock-setu-jet.vercel.app/auth/callback` in **Authentication → URL Configuration → Redirect URLs**.
+> **Critical PKCE & Anti-Prefetch Rules:**  
+> 1. Never modify or append tracking query strings onto `{{ .ConfirmationURL }}` in Signup/Magic-Link/Invite/Email-Change templates. Keep **Site URL** set to `https://mock-setu-jet.vercel.app` and `https://mock-setu-jet.vercel.app/auth/callback` in **Authentication → URL Configuration → Redirect URLs**.  
+> 2. **Password Reset OTP Immunity:** [`reset_password.html`](supabase/email-templates/reset_password.html) intentionally renders **`{{ .Token }}`** only (NO clickable `ConfirmationURL`). Gmail App / Chrome / antivirus HTTP scanners pre-fetch clickable `ConfirmationURL` links and burn single-use tokens before you click them; verifying the 6-digit OTP via `supabase.auth.verifyOtp({ email, token, type: 'recovery' })` prevents link prefetching and cross-browser PKCE failures completely. Confirm OTP length (`6` digits default; if customized `6`–`8`, set `VITE_SUPABASE_OTP_LENGTH` to match) under **Authentication → Providers → Email**.
 
 ---
 
@@ -113,7 +114,7 @@ npm run build
 
 After saving the 8 templates and your Custom SMTP credentials in **Supabase Dashboard**, verify each flow live against a real inbox:
 - [ ] **Signup Verification:** Register a test student email at `https://mock-setu-jet.vercel.app/login` → confirm branded `Mock Setu` email arrives with intact `https://mock-setu-jet.vercel.app/auth/callback?...` button → click in same browser → redirects cleanly to `/dashboard`.
-- [ ] **Password Reset:** Click **Forgot Password** → confirm branded reset email arrives → click button in same browser → `/login?recovery=1` opens `Set New Password`.
+- [ ] **Password Reset (Email OTP):** Open **Forgot Password** at `https://mock-setu-jet.vercel.app/login` → request code → confirm branded Gmail/SMTP email renders 6-digit `{{ .Token }}` OTP → enter/paste OTP in recovery screen → confirm OTP verification opens `Set New Password` with strength meter + show/hide toggles → save new password → verify automatic recovery sign-out redirects to `/login?reset=success` → sign in with the new password!
 - [ ] **Magic Link:** Trigger Admin Dashboard / API magic link → confirm branded OTP + button email signs in cleanly.
 - [ ] **Account Invitation:** Use Supabase Dashboard → **Authentication → Users → Invite user** → confirm branded invitation arrives.
 - [ ] **Email Address Change:** Update user email cleanly → confirm transition email arrives showing old and new email addresses.

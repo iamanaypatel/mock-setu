@@ -12,12 +12,17 @@ import { BACKEND_ERROR_KINDS, classifyBackendError } from '../../src/lib/backend
 import { getPersistentBrowserStorage, resolveAuthStorageKey } from '../../src/lib/supabase.js';
 import {
   completeAuthCallback,
+  evaluatePasswordStrength,
   extractUserProfileMeta,
   loadAuthSession,
+  normalizeOtpToken,
   resetAuthServiceLocksForTests,
   resolveAppOrigin,
   resolvePostAuthRoute,
+  sendPasswordReset,
   signOutUser,
+  updateUserPassword,
+  verifyPasswordRecoveryOtp,
 } from '../../src/features/auth/authService.js';
 import { buildSitemapXml, resolveCanonicalSiteUrl } from '../../scripts/generate-sitemap.mjs';
 import { renderEmailTemplateHtml, verifyAllEmailTemplates } from '../../scripts/send-welcome-email.mjs';
@@ -477,6 +482,13 @@ test('Source hygiene scan: zero PostgREST .catch()/.finally() chains and zero ma
       false,
       `Manual exchangeCodeForSession found in ${path.relative(srcRoot, file)} (conflicts with detectSessionInUrl: true)`
     );
+    if (file.includes(`${path.sep}features${path.sep}auth${path.sep}`)) {
+      assert.equal(
+        /console\.(log|info|debug)\(/.test(code),
+        false,
+        `Sensitive debug logging disallowed in auth module ${path.relative(srcRoot, file)}`
+      );
+    }
     const lines = code.split('\n');
     for (let i = 0; i < lines.length; i += 1) {
       if (/\.(rpc|from)\(/.test(lines[i])) {
@@ -514,4 +526,105 @@ test('Authentication email templates validate all 8 Mock Setu flows, inline bran
   assert.ok(fnCode.includes("role === 'owner' || role === 'admin'"));
   assert.ok(fnCode.includes('escapeHtml'));
   assert.ok(fnCode.includes("entity_type: 'profiles'"));
+});
+
+test('OTP password recovery lifecycle enforces Supabase-only verification, invalid/expired/rate errors, & recovery session checks', async () => {
+  resetAuthServiceLocksForTests();
+
+  assert.equal(normalizeOtpToken(' 482-910 \n'), '482910');
+  assert.equal(evaluatePasswordStrength('abc').meetsMinimum, false);
+  assert.equal(evaluatePasswordStrength('MockSetu@2026!').level, 'strong');
+
+  let activeSession = null;
+  let verifyMode = 'ok';
+  let resetMode = 'ok';
+  let updateMode = 'ok';
+
+  const mockRecoveryClient = {
+    auth: {
+      async resetPasswordForEmail(email) {
+        assert.equal(email, 'student@example.com');
+        if (resetMode === 'rate') return { data: null, error: { message: 'over_email_send_rate_limit', status: 429 } };
+        if (resetMode === 'missing') return { data: null, error: { message: 'User not found' } };
+        return { data: {}, error: null };
+      },
+      async verifyOtp({ email, token, type }) {
+        assert.equal(email, 'student@example.com');
+        assert.equal(type, 'recovery');
+        assert.equal(token, '482910');
+        if (verifyMode === 'invalid') return { data: { user: null, session: null }, error: { message: 'Token has expired or is invalid', status: 403 } };
+        if (verifyMode === 'expired') return { data: { user: null, session: null }, error: { message: 'OTP expired', code: 'otp_expired' } };
+        if (verifyMode === 'rate') return { data: { user: null, session: null }, error: { message: 'Too many requests', status: 429 } };
+        if (verifyMode === 'nosession') return { data: { user: { id: 'u1' }, session: null }, error: null };
+        activeSession = { access_token: 'rec-jwt-123', user: { id: 'u1', email: 'student@example.com' } };
+        return { data: { user: activeSession.user, session: activeSession }, error: null };
+      },
+      async getSession() {
+        return { data: { session: activeSession }, error: null };
+      },
+      async updateUser({ password }) {
+        assert.equal(password, 'NewStrongPass!99');
+        if (updateMode === 'same') return { data: null, error: { message: 'New password should be different from the old password.' } };
+        return { data: { user: activeSession.user }, error: null };
+      },
+      async signOut() {
+        activeSession = null;
+        return { error: null };
+      },
+    },
+  };
+
+  // 1. Account enumeration prevented (user_not_found treated cleanly as requested: true)
+  resetMode = 'missing';
+  const enumSafe = await sendPasswordReset('student@example.com', mockRecoveryClient);
+  assert.equal(enumSafe.requested, true);
+
+  // 2. Rate limit surfaced cleanly
+  resetMode = 'rate';
+  await assert.rejects(() => sendPasswordReset('student@example.com', mockRecoveryClient), (e) => e?.code === 'RATE_LIMITED');
+
+  // 3. Invalid email & malformed OTP rejected locally cleanly
+  await assert.rejects(() => sendPasswordReset('bad-email', mockRecoveryClient), (e) => e?.code === 'INVALID_EMAIL');
+  await assert.rejects(
+    () => verifyPasswordRecoveryOtp({ email: 'student@example.com', token: '123', expectedLength: 6 }, mockRecoveryClient),
+    (e) => e?.code === 'OTP_FORMAT_INVALID'
+  );
+
+  // 4. Unauthorized updateUserPassword rejected before session exists
+  await assert.rejects(() => updateUserPassword('NewStrongPass!99', mockRecoveryClient), (e) => e?.code === 'RECOVERY_SESSION_MISSING');
+
+  // 5. Invalid, expired, rate-limited & session-less OTP errors mapped cleanly
+  verifyMode = 'invalid';
+  await assert.rejects(
+    () => verifyPasswordRecoveryOtp({ email: 'student@example.com', token: '482910' }, mockRecoveryClient),
+    (e) => e?.code === 'OTP_INVALID' || e?.code === 'OTP_EXPIRED'
+  );
+  verifyMode = 'expired';
+  await assert.rejects(
+    () => verifyPasswordRecoveryOtp({ email: 'student@example.com', token: '482910' }, mockRecoveryClient),
+    (e) => e?.code === 'OTP_EXPIRED'
+  );
+  verifyMode = 'rate';
+  await assert.rejects(
+    () => verifyPasswordRecoveryOtp({ email: 'student@example.com', token: '482910' }, mockRecoveryClient),
+    (e) => e?.code === 'RATE_LIMITED'
+  );
+  verifyMode = 'nosession';
+  await assert.rejects(
+    () => verifyPasswordRecoveryOtp({ email: 'student@example.com', token: '482910' }, mockRecoveryClient),
+    (e) => e?.code === 'RECOVERY_SESSION_MISSING'
+  );
+
+  // 6. Successful OTP verification establishes recovery session -> password updated -> clean sign-out
+  verifyMode = 'ok';
+  const rec = await verifyPasswordRecoveryOtp({ email: 'student@example.com', token: '482-910' }, mockRecoveryClient);
+  assert.equal(rec.session.user.id, 'u1');
+
+  updateMode = 'same';
+  await assert.rejects(() => updateUserPassword('NewStrongPass!99', mockRecoveryClient), (e) => e?.code === 'SAME_PASSWORD');
+
+  updateMode = 'ok';
+  await updateUserPassword('NewStrongPass!99', mockRecoveryClient);
+  await signOutUser(mockRecoveryClient);
+  assert.equal(activeSession, null);
 });
