@@ -5,6 +5,7 @@
 import { clear, el } from '../lib/dom.js';
 import { getPublicConfig } from '../lib/config.js';
 import { navigate } from '../lib/router.js';
+import { sanitizeHttpUrl } from '../lib/validation.js';
 import { t } from '../i18n/strings.js';
 
 export function announce(text) {
@@ -149,15 +150,31 @@ export function renderShell(root, ctx, activeRoute, contentNode, { cbtFocusMode 
           onClick: () => ctx.toggleLang(),
         }),
         user
-          ? el('a', {
-              className: 'btn btn-primary btn-sm',
-              href: '/profile',
-              text: t('navProfile', lang),
-              onClick: (ev) => {
-                ev.preventDefault();
-                navigate('/profile');
-              },
-            })
+          ? (() => {
+              const dispName = ctx.state.profile?.display_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Account';
+              const safeAvatar = sanitizeHttpUrl(ctx.state.profile?.avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture || '');
+              return el('a', {
+                className: 'btn btn-primary btn-sm',
+                style: { display: 'inline-flex', alignItems: 'center', gap: '6px' },
+                href: '/profile',
+                onClick: (ev) => {
+                  ev.preventDefault();
+                  navigate('/profile');
+                },
+              }, [
+                safeAvatar
+                  ? el('img', {
+                      src: safeAvatar,
+                      alt: dispName,
+                      width: 20,
+                      height: 20,
+                      referrerPolicy: 'no-referrer',
+                      style: { borderRadius: '50%', objectFit: 'cover', width: '20px', height: '20px' },
+                    })
+                  : null,
+                el('span', { text: dispName.slice(0, 18) }),
+              ]);
+            })()
           : el('a', {
               className: 'btn btn-primary btn-sm',
               href: '/login',

@@ -9,7 +9,7 @@ import { parseLocation, updateRouteSeo } from './lib/router.js';
 import { getSupabaseClient } from './lib/supabase.js';
 import { closeModal, renderShell } from './components/shell.js';
 import { loadAuthSession } from './features/auth/authService.js';
-import { renderAuthView } from './features/auth/authView.js';
+import { renderAuthCallbackView, renderAuthView } from './features/auth/authView.js';
 import { renderHomeView } from './features/catalog/homeView.js';
 import {
   renderCustomPracticeView,
@@ -188,7 +188,11 @@ async function bootstrap() {
             contentNode = await renderDashboardView(ctx, info.route);
             break;
           case 'login':
-            contentNode = renderAuthView(ctx);
+            contentNode = renderAuthView(ctx, info);
+            break;
+          case 'auth':
+            if (info.param === 'callback') contentNode = await renderAuthCallbackView(ctx);
+            else contentNode = renderStaticPageView(ctx, '404');
             break;
           case 'admin':
             contentNode = await renderAdminView(ctx);

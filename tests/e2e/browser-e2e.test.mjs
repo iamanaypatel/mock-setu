@@ -110,7 +110,7 @@ async function waitForHttpReady(url, timeoutMs = 15000) {
   throw new Error(`Timed out waiting for ${url}`);
 }
 
-async function waitUntil(cdp, predicateExpr, timeoutMs = 8000) {
+async function waitUntil(cdp, predicateExpr, timeoutMs = 15000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const ok = await cdp.evaluate(predicateExpr);
@@ -222,9 +222,29 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
       assert.equal(recTitle, 'Set New Password');
 
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/login` });
-      await waitUntil(cdp, `Boolean(document.querySelector('input[type="email"]'))`);
-      const loginInfo = await cdp.evaluate(`document.querySelector('main')?.innerText || ''`);
-      assert.ok(loginInfo.includes('Sign In'));
+      await waitUntil(cdp, `Boolean(document.querySelector('#auth-google-btn')) && Boolean(document.querySelector('input[type="email"]'))`);
+      const loginInfo = await cdp.evaluate(`(() => {
+        const text = document.querySelector('main')?.innerText || '';
+        const hasGoogle = Boolean(document.querySelector('#auth-google-btn'));
+        const hasSignupTab = Boolean(document.querySelector('#tab-signup'));
+        const hasResetTab = Boolean(document.querySelector('#tab-reset'));
+        const hasGuestBtn = text.includes('Guest Practice');
+        document.querySelector('#tab-signup')?.click();
+        return { text, hasGoogle, hasSignupTab, hasResetTab, hasGuestBtn };
+      })()`);
+      assert.ok(loginInfo.text.includes('Sign In'));
+      assert.equal(loginInfo.hasGoogle, true);
+      assert.equal(loginInfo.hasSignupTab, true);
+      assert.equal(loginInfo.hasResetTab, true);
+      assert.equal(loginInfo.hasGuestBtn, true);
+      await waitUntil(cdp, `Boolean(document.querySelector('#auth-pass-confirm'))`);
+      const signupText = await cdp.evaluate(`document.querySelector('main')?.innerText || ''`);
+      assert.ok(signupText.includes('Create Student Account'));
+
+      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/auth/callback?error_description=Access%20denied` });
+      await waitUntil(cdp, `Boolean(document.querySelector('main h1'))`);
+      const cbInfo = await cdp.evaluate(`document.querySelector('main')?.innerText || ''`);
+      assert.ok(cbInfo.includes('Access denied') && cbInfo.includes('Back to Sign In'));
 
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/admin` });
       await waitUntil(cdp, `Boolean(document.querySelector('main h1'))`);

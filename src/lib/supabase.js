@@ -1,5 +1,6 @@
 /**
- * Singleton Supabase client wrapper. Never falls back to fake local scoring or mock data.
+ * Singleton Supabase client wrapper with PKCE OAuth + persistent sessions.
+ * Never falls back to fake local scoring or mock data.
  */
 import { createClient } from '@supabase/supabase-js';
 import { getPublicConfig } from './config.js';
@@ -12,6 +13,7 @@ export function getSupabaseClient() {
   if (!cachedClient) {
     cachedClient = createClient(cfg.supabaseUrl, cfg.supabaseKey, {
       auth: {
+        flowType: 'pkce',
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,

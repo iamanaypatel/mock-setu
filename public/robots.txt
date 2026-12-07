@@ -12,6 +12,7 @@ Allow: /privacy
 Allow: /terms
 Disallow: /admin
 Disallow: /attempt
+Disallow: /auth
 Disallow: /results
 Disallow: /dashboard
 Disallow: /my-tests

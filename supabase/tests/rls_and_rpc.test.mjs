@@ -655,6 +655,72 @@ test('PostgreSQL RLS & RPC Security Suite', async (t) => {
       const mB = await withRole('authenticated', learnerB, (c) => c.query(`SELECT public.get_my_mistakes(null, 50) AS out`));
       assert.equal(mB.rows[0].out.length, 0);
     });
+
+    // Migration 007: Automatic Student Profile + Default Learner Role Trigger, Google Avatar Sanitization, & Owner Preservation
+    await t.test('Migration 007: automatic student profile/avatar trigger, learner-only default role, & owner role preservation', async () => {
+      const mig007 = fs.readFileSync(path.join(MIGRATIONS_DIR, '007_auth_profiles_and_avatars.sql'), 'utf8');
+      await pool.query(mig007);
+      await pool.query(mig007); // Idempotent re-apply
+
+      // 1. Insert new Google-like user forging owner metadata -> trigger must force 'learner'
+      const googleStudentId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1';
+      await pool.query(
+        `INSERT INTO auth.users(id, email, raw_user_meta_data) VALUES ($1, $2, $3::jsonb)`,
+        [
+          googleStudentId,
+          'google.student@example.com',
+          JSON.stringify({
+            full_name: 'Google Student',
+            avatar_url: 'https://lh3.googleusercontent.com/a/test-avatar',
+            role: 'owner',
+            is_admin: true,
+          }),
+        ]
+      );
+
+      const gProfile = await pool.query(`SELECT display_name, avatar_url FROM public.profiles WHERE id = $1`, [googleStudentId]);
+      assert.equal(gProfile.rows.length, 1);
+      assert.equal(gProfile.rows[0].display_name, 'Google Student');
+      assert.equal(gProfile.rows[0].avatar_url, 'https://lh3.googleusercontent.com/a/test-avatar');
+
+      const gRole = await pool.query(`SELECT role FROM public.user_roles WHERE user_id = $1`, [googleStudentId]);
+      assert.equal(gRole.rows.length, 1);
+      assert.equal(gRole.rows[0].role, 'learner');
+
+      // 2. Unsafe javascript: avatar_url in OAuth metadata must be stripped cleanly to NULL without blocking signup
+      const unsafeAvatarId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2';
+      await pool.query(
+        `INSERT INTO auth.users(id, email, raw_user_meta_data) VALUES ($1, $2, $3::jsonb)`,
+        [
+          unsafeAvatarId,
+          'unsafe.avatar@example.com',
+          JSON.stringify({
+            name: 'Safe Fallback Name',
+            picture: 'javascript:alert(1)',
+          }),
+        ]
+      );
+      const uProfile = await pool.query(`SELECT display_name, avatar_url FROM public.profiles WHERE id = $1`, [unsafeAvatarId]);
+      assert.equal(uProfile.rows[0].display_name, 'Safe Fallback Name');
+      assert.equal(uProfile.rows[0].avatar_url, null);
+
+      // 3. Updating metadata on an existing owner NEVER downgrades their 'owner' role
+      await pool.query(
+        `UPDATE auth.users SET raw_user_meta_data = $2::jsonb WHERE id = $1`,
+        [
+          ownerId,
+          JSON.stringify({
+            full_name: 'Platform Owner',
+            avatar_url: 'https://lh3.googleusercontent.com/a/owner-avatar',
+            role: 'learner',
+          }),
+        ]
+      );
+      const ownerRoleAfter = await pool.query(`SELECT role FROM public.user_roles WHERE user_id = $1`, [ownerId]);
+      assert.equal(ownerRoleAfter.rows[0].role, 'owner');
+      const ownerProfAfter = await pool.query(`SELECT avatar_url FROM public.profiles WHERE id = $1`, [ownerId]);
+      assert.equal(ownerProfAfter.rows[0].avatar_url, 'https://lh3.googleusercontent.com/a/owner-avatar');
+    });
   } finally {
     await pool.end().catch(() => {});
     try {

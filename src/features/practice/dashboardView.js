@@ -2,12 +2,14 @@
  * Student Dashboard, My Tests, Bookmarks, Mistake Notebook & Profile
  * (Preferred Exam Selection, Language, Password Change, Data Export & Deletion).
  */
+import { getPublicConfig } from '../../lib/config.js';
 import { el, formatDateTime, renderMathSafeText } from '../../lib/dom.js';
 import { formatRationalDisplay } from '../../lib/fraction.js';
 import { navigate } from '../../lib/router.js';
 import { getSupabaseClient } from '../../lib/supabase.js';
+import { sanitizeHttpUrl } from '../../lib/validation.js';
 import { pickOptions, pickText, t } from '../../i18n/strings.js';
-import { signOutUser, updateUserPassword } from '../auth/authService.js';
+import { linkGoogleIdentity, signOutUser, updateUserPassword } from '../auth/authService.js';
 import { openModal, showToast } from '../../components/shell.js';
 
 export async function renderDashboardView(ctx, tab = 'dashboard') {
@@ -197,7 +199,22 @@ export async function renderDashboardView(ctx, tab = 'dashboard') {
             },
           }),
         ]),
-        el('p', { className: 'small muted', text: `Signed in as ${user.email || user.id} (Role: ${ctx.state.staffRole})` }),
+        el('div', { className: 'flex-row' }, [
+          (() => {
+            const safeAv = sanitizeHttpUrl(profile?.avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture || '');
+            return safeAv
+              ? el('img', {
+                  src: safeAv,
+                  alt: dispName,
+                  width: 48,
+                  height: 48,
+                  referrerPolicy: 'no-referrer',
+                  style: { borderRadius: '50%', objectFit: 'cover', width: '48px', height: '48px', border: '1px solid var(--border)' },
+                })
+              : null;
+          })(),
+          el('p', { className: 'small muted', text: `Signed in as ${user.email || user.id} (Role: ${ctx.state.staffRole})` }),
+        ]),
         el('div', { className: 'form-grid' }, [
           el('div', {}, [
             el('label', { className: 'field-label', text: 'Display Name' }),
@@ -261,7 +278,34 @@ export async function renderDashboardView(ctx, tab = 'dashboard') {
       ]),
 
       el('section', { className: 'card stack-sm' }, [
-        el('h2', { text: 'Security: Change Account Password' }),
+        el('h2', { text: 'Security: Linked Accounts & Password' }),
+        (() => {
+          const cfg = getPublicConfig();
+          const providers = (user.identities || []).map((idn) => idn.provider);
+          const hasGoogle = providers.includes('google');
+          return el('div', { className: 'space-between card-pale' }, [
+            el('div', { className: 'flex-row' }, [
+              el('span', { className: 'small muted', text: 'Sign-in Methods:' }),
+              ...(providers.length ? providers : ['email']).map((p) => el('span', { className: 'badge badge-blue', text: p })),
+            ]),
+            cfg.enableGoogleOAuth && !hasGoogle
+              ? el('button', {
+                  type: 'button',
+                  className: 'btn btn-sm',
+                  text: 'Link Google Account',
+                  onClick: async () => {
+                    try {
+                      await linkGoogleIdentity();
+                    } catch (err) {
+                      showToast(err.message);
+                    }
+                  },
+                })
+              : hasGoogle
+                ? el('span', { className: 'badge badge-green', text: 'Google Linked ✓' })
+                : null,
+          ]);
+        })(),
         el('div', { className: 'form-grid' }, [
           el('input', { type: 'password', minLength: 8, placeholder: 'New password (min 8 chars)', onInput: (e) => { newPassword = e.target.value; } }),
           el('input', { type: 'password', minLength: 8, placeholder: 'Confirm new password', onInput: (e) => { confirmPwd = e.target.value; } }),
@@ -379,9 +423,24 @@ export async function renderDashboardView(ctx, tab = 'dashboard') {
   return el('div', { className: 'stack-lg' }, [
     el('section', { className: 'card stack-md' }, [
       el('div', { className: 'space-between' }, [
-        el('div', {}, [
-          el('h1', { text: tab === 'my-tests' ? 'My Tests' : 'Student Dashboard' }),
-          el('p', { className: 'small muted', text: `Welcome, ${profile?.display_name || user.email}.` }),
+        el('div', { className: 'flex-row' }, [
+          (() => {
+            const safeAv = sanitizeHttpUrl(profile?.avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture || '');
+            return safeAv
+              ? el('img', {
+                  src: safeAv,
+                  alt: profile?.display_name || 'Learner',
+                  width: 44,
+                  height: 44,
+                  referrerPolicy: 'no-referrer',
+                  style: { borderRadius: '50%', objectFit: 'cover', width: '44px', height: '44px', border: '1px solid var(--border)' },
+                })
+              : null;
+          })(),
+          el('div', {}, [
+            el('h1', { text: tab === 'my-tests' ? 'My Tests' : 'Student Dashboard' }),
+            el('p', { className: 'small muted', text: `Welcome, ${profile?.display_name || user.email}.` }),
+          ]),
         ]),
         el('div', { className: 'flex-row' }, [
           el('button', { type: 'button', className: 'btn btn-sm', text: 'Mistake Notebook', onClick: () => navigate('/mistakes') }),

@@ -24,7 +24,7 @@
       ]
     },
     {
-      "source": "/(admin|attempt|results|dashboard|profile|my-tests)(/.*)?",
+      "source": "/(admin|attempt|auth|results|dashboard|profile|my-tests)(/.*)?",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
       ]

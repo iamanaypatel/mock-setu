@@ -7,6 +7,7 @@ import { dryRunImport, hasExecutableMarkup, validateQuestionInput } from '../../
 import { pickOptions, pickText, resolveSectionLang } from '../../src/i18n/strings.js';
 import { computePaletteState, ServerCbtEngine, summarizePalette } from '../../src/features/cbt/cbtEngine.js';
 import { BACKEND_ERROR_KINDS, classifyBackendError } from '../../src/lib/backendDiagnostics.js';
+import { extractUserProfileMeta, resolvePostAuthRoute } from '../../src/features/auth/authService.js';
 import { buildSitemapXml, resolveCanonicalSiteUrl } from '../../scripts/generate-sitemap.mjs';
 
 test('Rational fraction arithmetic: exact 1/3 penalties without floating point drift', () => {
@@ -190,4 +191,57 @@ test('Question validator accepts safe http/https mediaUrl & passages while block
     correctIndex: 0,
   });
   assert.equal(badMedia.ok, false);
+});
+
+test('Auth profile metadata extractor sanitizes Google avatars & derives display names safely', () => {
+  const googleMeta = extractUserProfileMeta({
+    email: 'riya.sharma@gmail.com',
+    user_metadata: {
+      full_name: 'Riya Sharma',
+      avatar_url: 'https://lh3.googleusercontent.com/a/avatar123',
+      role: 'owner',
+    },
+  });
+  assert.deepEqual(googleMeta, {
+    displayName: 'Riya Sharma',
+    avatarUrl: 'https://lh3.googleusercontent.com/a/avatar123',
+  });
+
+  const unsafeMeta = extractUserProfileMeta({
+    email: 'student01@example.com',
+    user_metadata: {
+      avatar_url: 'javascript:alert(1)',
+    },
+  });
+  assert.deepEqual(unsafeMeta, {
+    displayName: 'student01',
+    avatarUrl: null,
+  });
+
+  const fallbackMeta = extractUserProfileMeta({
+    email: 'karan@example.com',
+    user_metadata: {
+      name: 'Karan Verma',
+      picture: 'https://lh3.googleusercontent.com/a/pic',
+    },
+  });
+  assert.deepEqual(fallbackMeta, {
+    displayName: 'Karan Verma',
+    avatarUrl: 'https://lh3.googleusercontent.com/a/pic',
+  });
+});
+
+test('Post-auth route resolver enforces verified DB roles & blocks open redirects', () => {
+  assert.equal(resolvePostAuthRoute('owner'), '/admin');
+  assert.equal(resolvePostAuthRoute('admin'), '/admin');
+  assert.equal(resolvePostAuthRoute('editor'), '/admin');
+  assert.equal(resolvePostAuthRoute('reviewer'), '/admin');
+  assert.equal(resolvePostAuthRoute('learner'), '/dashboard');
+  assert.equal(resolvePostAuthRoute('learner', '/admin'), '/dashboard');
+  assert.equal(resolvePostAuthRoute('learner', '/admin/questions'), '/dashboard');
+  assert.equal(resolvePostAuthRoute('learner', '/custom-test'), '/custom-test');
+  assert.equal(resolvePostAuthRoute('owner', '//evil.example.com'), '/admin');
+  assert.equal(resolvePostAuthRoute('learner', 'https://evil.example.com'), '/dashboard');
+  assert.equal(resolvePostAuthRoute('learner', '/login'), '/dashboard');
+  assert.equal(resolvePostAuthRoute('learner', '/auth/callback'), '/dashboard');
 });

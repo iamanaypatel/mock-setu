@@ -3,7 +3,7 @@
  */
 import { getPublicConfig } from './config.js';
 
-const PRIVATE_ROUTE_PREFIXES = new Set(['admin', 'attempt', 'results', 'dashboard', 'my-tests', 'bookmarks', 'mistakes', 'profile']);
+const PRIVATE_ROUTE_PREFIXES = new Set(['admin', 'attempt', 'auth', 'results', 'dashboard', 'my-tests', 'bookmarks', 'mistakes', 'profile']);
 
 export function parseLocation(loc = globalThis.location) {
   const pathname = String(loc?.pathname || '/').replace(/\/+$/, '') || '/';

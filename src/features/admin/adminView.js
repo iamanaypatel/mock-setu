@@ -16,6 +16,7 @@ import {
 } from '../../lib/validation.js';
 import { navigate } from '../../lib/router.js';
 import { openModal, showToast } from '../../components/shell.js';
+import { signOutUser } from '../auth/authService.js';
 
 const TEST_MODES = ['full_mock', 'sectional', 'topic', 'speed_mini', 'daily_practice', 'untimed_learning', 'pyq'];
 const LANGUAGE_POLICIES = ['bilingual', 'english_only', 'hindi_only'];
@@ -1254,7 +1255,23 @@ export async function renderAdminView(ctx) {
     el('div', { className: 'space-between' }, [
       el('div', {}, [
         el('h1', { text: 'Mock Setu CMS Administration' }),
-        el('span', { className: 'badge badge-blue', text: `Authenticated Role: ${verifiedRole}` }),
+        el('div', { className: 'flex-row' }, [
+          el('span', { className: 'badge badge-blue', text: `Authenticated Role: ${verifiedRole}` }),
+          el('span', { className: 'small muted', text: ctx.state.profile?.display_name || user.email }),
+        ]),
+      ]),
+      el('div', { className: 'flex-row' }, [
+        el('button', { type: 'button', className: 'btn btn-sm', text: 'Student View', onClick: () => navigate('/dashboard') }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-sm',
+          text: 'Sign Out',
+          onClick: async () => {
+            await signOutUser();
+            await ctx.refreshAuth();
+            navigate('/');
+          },
+        }),
       ]),
     ])
   );

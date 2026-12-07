@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.0.3] - 2026-12-07
+### Production Google OAuth, Student Signup, PKCE Callback & Role Routing
+- **Incremental Migration `007_auth_profiles_and_avatars.sql`:**
+  - Added sanitized `avatar_url` column (`http`/`https` check) to `public.profiles`.
+  - Installed `private_assessment.handle_new_auth_user()` trigger on `auth.users` (`AFTER INSERT OR UPDATE OF raw_user_meta_data`) to automatically create/sync student profile names and Google avatars and strictly assign default `'learner'` role (`ON CONFLICT DO NOTHING` — existing `owner`/`admin`/`editor`/`reviewer` roles are never overwritten and client/OAuth role metadata is ignored), plus non-destructive backfill.
+- **Supabase PKCE Auth Client & OAuth Callback (`src/lib/supabase.js`, `src/lib/router.js`, `src/main.js`, `vercel.json`, `public/robots.txt`):**
+  - Enabled `flowType: 'pkce'`, `persistSession: true`, `autoRefreshToken: true`, and `detectSessionInUrl: true`.
+  - Added `/auth/callback` route handling (`renderAuthCallbackView`) with `noindex, nofollow` headers and crawler disallow rules.
+- **Auth Workflows, Identity Linking & Role Redirects (`src/features/auth/authService.js`, `src/features/auth/authView.js`):**
+  - Enabled `VITE_ENABLE_GOOGLE_OAUTH=true` and `VITE_ENABLE_PUBLIC_SIGNUP=true` in `.env.local` and Vercel `Production`/`Preview`.
+  - Implemented `Continue with Google` (`signInWithGoogle`), Email + Password sign in, new Student Registration with confirm password + email verification + resend verification button, Duplicate Account warning, Forgot Password + `/auth/callback?flow=recovery` password reset, Guest Practice entry, and `resolvePostAuthRoute` (`owner`/`admin`/`editor`/`reviewer` -> `/admin`, `learner` -> `/dashboard` with open-redirect blocking).
+  - Added `linkGoogleIdentity()` and linked provider display inside `dashboardView.js`, sanitized Google avatar + name badge in `shell.js` header and dashboard, and `Student View` + `Sign Out` controls in `adminView.js`.
+- **Verification:** Expanded `tests/unit/core.test.mjs` (`9/9`), `supabase/tests/rls_and_rpc.test.mjs` (`11/11` including Migration `007`), and `tests/e2e/browser-e2e.test.mjs` (`4/4`).
+
 ## [3.0.2] - 2026-12-07
 ### Launch Audit, Owner Protection, Full Admin CMS & Quality Assurance Deliverables
 - **Incremental Migration `006_production_hardening_and_admin.sql` & `OWNER_SETUP.sql`:**
