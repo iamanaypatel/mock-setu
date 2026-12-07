@@ -721,6 +721,158 @@ test('PostgreSQL RLS & RPC Security Suite', async (t) => {
       const ownerProfAfter = await pool.query(`SELECT avatar_url FROM public.profiles WHERE id = $1`, [ownerId]);
       assert.equal(ownerProfAfter.rows[0].avatar_url, 'https://lh3.googleusercontent.com/a/owner-avatar');
     });
+
+    // Migration 008: 100k+ Indexes, Keyset Pagination, Resource CMS, Student Analytics & Targeted Mistake Reattempt
+    await t.test('Migration 008: keyset pagination, FTS search, resources workflow, streaks/analytics & targeted mistake revision', async () => {
+      const mig008 = fs.readFileSync(path.join(MIGRATIONS_DIR, '008_mock_setu_4_scale_and_analytics.sql'), 'utf8');
+      await pool.query(mig008);
+      await pool.query(mig008); // Idempotent re-apply
+
+      // 1. Verify scale indexes created
+      const idxRes = await pool.query(`
+        SELECT indexname FROM pg_indexes
+        WHERE schemaname = 'public'
+          AND indexname IN ('idx_questions_cms_keyset', 'idx_question_versions_fts', 'idx_questions_status_pool_diff_updated')
+      `);
+      assert.equal(idxRes.rows.length, 3);
+
+      // 2. Keyset pagination & FTS search authorization + isolation
+      await assert.rejects(
+        () => withRole('anon', null, (c) => c.query(`SELECT public.list_questions_paginated_cms('', null, null, null, null, false, null, null, 10)`)),
+        /permission denied/
+      );
+      await assert.rejects(
+        () => withRole('authenticated', learnerA, (c) => c.query(`SELECT public.list_questions_paginated_cms('', null, null, null, null, false, null, null, 10)`)),
+        /FORBIDDEN/
+      );
+
+      const page1 = await withRole('authenticated', ownerId, (c) =>
+        c.query(`SELECT public.list_questions_paginated_cms('', 'quant', 'published', null, null, true, null, null, 2) AS out`)
+      );
+      const p1 = page1.rows[0].out;
+      assert.equal(p1.items.length, 2);
+      assert.equal(p1.has_more, true);
+      assert.equal('correct_index' in p1.items[0], false);
+
+      const page2 = await withRole('authenticated', ownerId, (c) =>
+        c.query(`SELECT public.list_questions_paginated_cms('', 'quant', 'published', null, null, true, $1, $2, 2) AS out`, [
+          p1.next_cursor_updated_at,
+          p1.next_cursor_id,
+        ])
+      );
+      const p2 = page2.rows[0].out;
+      assert.ok(p2.items.length >= 1);
+      const page1Ids = new Set(p1.items.map((x) => x.id));
+      assert.ok(p2.items.every((x) => !page1Ids.has(x.id)), 'Keyset pages must not overlap');
+
+      const ftsRes = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.list_questions_paginated_cms('Workflow', null, null, null, null, false, null, null, 10) AS out`)
+      );
+      assert.ok(ftsRes.rows[0].out.items.some((x) => x.id === 'WF-Q1'));
+
+      // 3. Resources CMS workflow (editor cannot self-publish; javascript: URL rejected; reviewer publishes cleanly)
+      await assert.rejects(
+        () => withRole('authenticated', editorId, (c) =>
+          c.query(`SELECT public.upsert_resource_cms($1::jsonb)`, [
+            JSON.stringify({ kind: 'formula', title_en: 'Bad Link', source_url: 'javascript:alert(1)' }),
+          ])
+        ),
+        /INVALID_SOURCE_URL/
+      );
+
+      const edRes = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.upsert_resource_cms($1::jsonb) AS out`, [
+          JSON.stringify({
+            kind: 'formula',
+            subject_id: 'quant',
+            title_en: 'Percentage & Ratio Formulas',
+            title_hi: 'प्रतिशत और अनुपात सूत्र',
+            summary_en: 'Core arithmetic conversions',
+            body_en: 'x% = x/100',
+            source_title: 'Mock Setu Original Compendium',
+            review_status: 'published',
+          }),
+        ])
+      );
+      assert.equal(edRes.rows[0].out.review_status, 'pending_review');
+      const resId = edRes.rows[0].out.id;
+
+      // Anon cannot read pending_review resource
+      const anonPending = await withRole('anon', null, (c) => c.query(`SELECT id FROM public.resources WHERE id = $1`, [resId]));
+      assert.equal(anonPending.rows.length, 0);
+
+      // Reviewer publishes cleanly; anon can now read it
+      const revRes = await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.upsert_resource_cms($1::jsonb) AS out`, [
+          JSON.stringify({
+            id: resId,
+            kind: 'formula',
+            subject_id: 'quant',
+            title_en: 'Percentage & Ratio Formulas',
+            title_hi: 'प्रतिशत और अनुपात सूत्र',
+            summary_en: 'Core arithmetic conversions',
+            body_en: 'x% = x/100',
+            review_status: 'published',
+          }),
+        ])
+      );
+      assert.equal(revRes.rows[0].out.review_status, 'published');
+      const anonPub = await withRole('anon', null, (c) => c.query(`SELECT id, kind FROM public.resources WHERE id = $1`, [resId]));
+      assert.equal(anonPub.rows.length, 1);
+
+      // 4. Enriched User Directory includes attempt metrics
+      const dirRes = await withRole('authenticated', ownerId, (c) => c.query(`SELECT public.list_user_directory_cms('learner', 50) AS out`));
+      const rowA = dirRes.rows[0].out.find((u) => u.user_id === learnerA);
+      assert.ok(rowA && rowA.submitted_attempts >= 1);
+
+      // 5. Student Analytics, Streaks & Bookmark isolation (NO answer keys!)
+      await withRole('authenticated', learnerA, (c) =>
+        c.query(`INSERT INTO public.bookmarks(user_id, question_id) VALUES ($1, 'SEC-Q1') ON CONFLICT DO NOTHING`, [learnerA])
+      );
+      const analyticsA = await withRole('authenticated', learnerA, (c) =>
+        c.query(`SELECT public.get_student_dashboard_analytics() AS out`)
+      );
+      const aOut = analyticsA.rows[0].out;
+      assert.ok(aOut.streak.current_streak_days >= 1);
+      assert.ok(aOut.overall.submitted_attempts >= 1);
+      assert.ok(aOut.subject_stats.length >= 1);
+      assert.ok(aOut.weak_topics.length >= 1);
+      assert.equal(aOut.bookmarks.length, 1);
+      assert.equal(aOut.bookmarks[0].question_id, 'SEC-Q1');
+      assert.equal('correct_index' in aOut.bookmarks[0], false);
+
+      const analyticsB = await withRole('authenticated', learnerB, (c) =>
+        c.query(`SELECT public.get_student_dashboard_analytics() AS out`)
+      );
+      assert.equal(analyticsB.rows[0].out.bookmarks.length, 0);
+
+      // 6. Targeted Mistake Reattempt strictly filters to published questions & scores cleanly
+      await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.upsert_question_cms($1::jsonb)`, [
+          JSON.stringify({
+            id: 'UNPUB-M8-1',
+            subjectPool: 'quant',
+            question_en: 'Unpublished Draft Q',
+            options_en: ['A', 'B', 'C', 'D'],
+            correctIndex: 0,
+            reviewStatus: 'pending_review',
+          }),
+        ])
+      );
+      const revStart = await withRole('authenticated', learnerA, (c) =>
+        c.query(`SELECT public.start_attempt(null, 'mistake_revision', $1::jsonb, null) AS out`, [
+          JSON.stringify({
+            title: 'Targeted Mistake Practice',
+            durationMin: 0,
+            questionIds: ['SEC-Q1', 'SEC-Q2', 'UNPUB-M8-1'],
+          }),
+        ])
+      );
+      const revAttempt = revStart.rows[0].out;
+      assert.equal(revAttempt.items.length, 2, 'Unpublished UNPUB-M8-1 must be excluded from targeted revision');
+      assert.equal(revAttempt.attempt.is_ranked_eligible, false);
+      assert.equal('correct_index' in revAttempt.items[0], false);
+    });
   } finally {
     await pool.end().catch(() => {});
     try {

@@ -3,11 +3,12 @@
  * Custom Test Builder, Daily Practice, PYQ Library, Study Material, and Current Affairs.
  */
 import QRCode from 'qrcode';
-import { el } from '../../lib/dom.js';
+import { el, renderMathSafeText } from '../../lib/dom.js';
 import { formatMarkingScheme } from '../../lib/fraction.js';
 import { navigate, updateRouteSeo } from '../../lib/router.js';
 import { getSupabaseClient } from '../../lib/supabase.js';
 import { getPublicConfig } from '../../lib/config.js';
+import { sanitizeHttpUrl } from '../../lib/validation.js';
 import { t } from '../../i18n/strings.js';
 import { ensureGuestToken } from '../auth/authService.js';
 import { showToast } from '../../components/shell.js';
@@ -139,12 +140,97 @@ export async function renderExamsLandingView(ctx, routeInfo) {
 export async function renderTestSeriesView(ctx) {
   const { lang } = ctx.state;
   const { publishedTests, testSeries } = await fetchPublicDiscovery();
+  let modeFilter = 'all';
+  let searchTerm = '';
+  const listWrap = el('div', { className: 'stack-md' });
+  const tabsWrap = el('div', { className: 'tabs-bar' });
+
+  const modeTabs = [
+    { id: 'all', label: 'All Published' },
+    { id: 'full_mock', label: 'Full-Length Mocks' },
+    { id: 'sectional', label: 'Sectional' },
+    { id: 'topic', label: 'Topic-Wise' },
+    { id: 'speed_mini', label: 'Mini / Speed' },
+    { id: 'pyq', label: 'Verified PYQs' },
+  ];
+
+  function renderTests() {
+    tabsWrap.replaceChildren(
+      ...modeTabs.map((m) =>
+        el('button', {
+          type: 'button',
+          className: `btn btn-sm ${modeFilter === m.id ? 'btn-primary' : ''}`,
+          text: m.label,
+          onClick: () => {
+            modeFilter = m.id;
+            renderTests();
+          },
+        })
+      )
+    );
+
+    const q = searchTerm.trim().toLowerCase();
+    const filtered = publishedTests.filter((tst) => {
+      if (modeFilter !== 'all' && tst.mode !== modeFilter) return false;
+      if (q && !`${tst.title_en} ${tst.title_hi} ${tst.slug} ${tst.mode}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    if (publishedTests.length === 0) {
+      listWrap.replaceChildren(
+        el('div', { className: 'card stack-md' }, [
+          el('p', { className: 'muted', text: t('emptyTests', lang) }),
+          el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Open Custom Timed Practice', onClick: () => navigate('/custom-test') }),
+        ])
+      );
+      return;
+    }
+
+    if (filtered.length === 0) {
+      listWrap.replaceChildren(el('p', { className: 'card-pale muted', text: 'No published tests match the selected mode or search filter.' }));
+      return;
+    }
+
+    listWrap.replaceChildren(
+      el('div', { className: 'grid-2' }, filtered.map((tst) =>
+        el('article', { className: 'card stack-sm' }, [
+          el('div', { className: 'space-between' }, [
+            el('span', { className: 'badge badge-blue', text: tst.mode.replace('_', ' ') }),
+            el('span', { className: 'small muted', text: `${tst.duration_min} min` }),
+          ]),
+          el('h3', { text: lang === 'hi' ? tst.title_hi : tst.title_en }),
+          el('p', { className: 'small muted', text: `${tst.total_questions} Questions • ${formatMarkingScheme(tst.positive_num, tst.positive_den, tst.negative_num, tst.negative_den)}` }),
+          el('div', { className: 'flex-row' }, [
+            el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Instructions & Start', onClick: () => navigate(`/test/${tst.slug}`) }),
+            tst.is_ranked_eligible
+              ? el('button', { type: 'button', className: 'btn btn-sm', text: 'Rankings', onClick: () => navigate(`/leaderboard/${tst.test_version_id}`) })
+              : null,
+          ]),
+        ])
+      ))
+    );
+  }
+
+  renderTests();
 
   return el('div', { className: 'stack-lg' }, [
-    el('section', { className: 'stack-sm' }, [
-      el('h1', { text: t('navSeries', lang) }),
-      el('p', { className: 'muted', text: 'Published, human-reviewed practice papers with server-validated timers and scoring.' }),
+    el('section', { className: 'space-between' }, [
+      el('div', { className: 'stack-sm' }, [
+        el('h1', { text: t('navSeries', lang) }),
+        el('p', { className: 'muted', text: 'Published, human-reviewed practice papers with server-validated timers and rational scoring.' }),
+      ]),
+      el('input', {
+        type: 'search',
+        style: { maxWidth: '280px' },
+        placeholder: 'Search mock tests...',
+        'aria-label': 'Search mock tests',
+        onInput: (e) => {
+          searchTerm = e.target.value;
+          renderTests();
+        },
+      }),
     ]),
+    tabsWrap,
     testSeries.length > 0
       ? el('div', { className: 'grid-2' }, testSeries.map((s) =>
           el('article', { className: 'card-pale stack-sm' }, [
@@ -153,22 +239,7 @@ export async function renderTestSeriesView(ctx) {
           ])
         ))
       : null,
-    publishedTests.length === 0
-      ? el('div', { className: 'card stack-md' }, [
-          el('p', { className: 'muted', text: t('emptyTests', lang) }),
-          el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Open Custom Timed Practice', onClick: () => navigate('/custom-test') }),
-        ])
-      : el('div', { className: 'grid-2' }, publishedTests.map((tst) =>
-          el('article', { className: 'card stack-sm' }, [
-            el('div', { className: 'space-between' }, [
-              el('span', { className: 'badge badge-blue', text: tst.mode.replace('_', ' ') }),
-              el('span', { className: 'small muted', text: `${tst.duration_min} min` }),
-            ]),
-            el('h3', { text: lang === 'hi' ? tst.title_hi : tst.title_en }),
-            el('p', { className: 'small muted', text: `${tst.total_questions} Questions • ${formatMarkingScheme(tst.positive_num, tst.positive_den, tst.negative_num, tst.negative_den)}` }),
-            el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Instructions & Start', onClick: () => navigate(`/test/${tst.slug}`) }),
-          ])
-        )),
+    listWrap,
   ]);
 }
 
@@ -321,6 +392,7 @@ export async function renderCustomPracticeView(ctx, routeInfo = { query: {} }) {
   let count = Math.min(100, Math.max(1, Number(q.count) || 15));
   let durationMin = q.dur !== undefined ? Math.max(0, Number(q.dur) || 0) : 15;
   let difficulty = ['all', 'easy', 'medium', 'hard'].includes(q.diff) ? q.diff : 'all';
+  let topicFilter = q.topic ? String(q.topic).trim().toLowerCase() : '';
   let negOption = ['1/3', '1/4', '1/2', '0'].includes(q.neg) ? q.neg : '1/3';
   const cfg = getPublicConfig();
   const errBox = el('div', { className: 'notice-banner danger', style: { display: 'none' } });
@@ -333,6 +405,7 @@ export async function renderCustomPracticeView(ctx, routeInfo = { query: {} }) {
       dur: String(durationMin),
       diff: difficulty,
       neg: negOption,
+      ...(topicFilter ? { topic: topicFilter } : {}),
     });
     return `${base}?${params.toString()}`;
   }
@@ -384,6 +457,10 @@ export async function renderCustomPracticeView(ctx, routeInfo = { query: {} }) {
         ]),
       ]),
       el('div', {}, [
+        el('label', { className: 'field-label', text: 'Topic Focus (Optional)' }),
+        el('input', { type: 'text', value: topicFilter, placeholder: 'e.g. percentage, number_series', onInput: (e) => { topicFilter = e.target.value.trim().toLowerCase(); } }),
+      ]),
+      el('div', {}, [
         el('label', { className: 'field-label', text: 'Marking' }),
         el('select', { onChange: (e) => { negOption = e.target.value; } }, [
           el('option', { value: '1/3', text: '+1 / -1/3', selected: negOption === '1/3' }),
@@ -419,11 +496,12 @@ export async function renderCustomPracticeView(ctx, routeInfo = { query: {} }) {
             p_test_slug: null,
             p_mode: durationMin === 0 ? 'untimed_learning' : 'custom_shared',
             p_custom_config: {
-              title: `Custom Practice (${count} Qs)`,
+              title: topicFilter ? `Topic Practice: ${topicFilter} (${count} Qs)` : `Custom Practice (${count} Qs)`,
               subjectPools: Array.from(chosenPools),
               count,
               durationMin,
               difficulty,
+              topic: topicFilter || null,
               positiveNum: sc.pos,
               negativeNum: sc.negNum,
               negativeDen: sc.negDen,
@@ -443,36 +521,133 @@ export async function renderCustomPracticeView(ctx, routeInfo = { query: {} }) {
 
 export async function renderResourceLibraryView(ctx, kind) {
   const { lang } = ctx.state;
-  const items = await fetchPublishedResources(kind);
+  const isStudyHub = ['notes', 'formula', 'syllabus'].includes(kind);
+  let activeKind = kind;
+  let search = '';
+  let subjectFilter = '';
+
+  const [items, subjects] = await Promise.all([
+    isStudyHub
+      ? Promise.all([
+          fetchPublishedResources('notes'),
+          fetchPublishedResources('formula'),
+          fetchPublishedResources('syllabus'),
+        ]).then((groups) => groups.flat())
+      : fetchPublishedResources(kind),
+    fetchSubjects(),
+  ]);
+
   const titles = {
     pyq: 'Verified Previous-Year Papers (PYQ Library)',
-    notes: 'Study Material & Revision Notes',
+    notes: 'Study Material, Formulas & Exam Syllabus',
+    formula: 'Formulas & Quick Revision Sheets',
+    syllabus: 'Exam Syllabus & Subject Blueprints',
     current_affairs: 'Current Affairs (Verified Sources)',
   };
 
   const emptyMsgs = {
     pyq: t('emptyPyqs', lang),
     notes: t('emptyStudy', lang),
+    formula: t('emptyStudy', lang),
+    syllabus: t('emptyStudy', lang),
     current_affairs: t('emptyCa', lang),
   };
 
-  return el('div', { className: 'card stack-md' }, [
-    el('h1', { text: titles[kind] || 'Resources' }),
-    items.length === 0
-      ? el('p', { className: 'notice-banner', text: emptyMsgs[kind] || t('emptyStudy', lang) })
-      : el('div', { className: 'grid-2' }, items.map((r) =>
-          el('article', { className: 'card-pale stack-sm' }, [
-            el('div', { className: 'space-between' }, [
-              el('span', { className: 'badge badge-blue', text: r.kind }),
-              r.fact_checked_at ? el('span', { className: 'small muted', text: `Fact-checked: ${r.fact_checked_at}` }) : null,
+  const listWrap = el('div', { className: 'stack-md' });
+  const tabsWrap = el('div', { className: 'tabs-bar' });
+
+  function renderResources() {
+    if (isStudyHub) {
+      tabsWrap.replaceChildren(
+        ...[
+          { id: 'notes', label: 'Study Notes' },
+          { id: 'formula', label: 'Formula Sheets' },
+          { id: 'syllabus', label: 'Exam Syllabus' },
+        ].map((tb) =>
+          el('button', {
+            type: 'button',
+            className: `btn btn-sm ${activeKind === tb.id ? 'btn-primary' : ''}`,
+            text: tb.label,
+            onClick: () => {
+              activeKind = tb.id;
+              renderResources();
+            },
+          })
+        )
+      );
+    }
+
+    const q = search.trim().toLowerCase();
+    const filtered = items.filter((r) => {
+      if (isStudyHub && r.kind !== activeKind) return false;
+      if (subjectFilter && r.subject_id !== subjectFilter) return false;
+      if (q && !`${r.title_en} ${r.title_hi} ${r.summary_en} ${r.topic_slug || ''}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      listWrap.replaceChildren(el('p', { className: 'notice-banner', text: emptyMsgs[activeKind] || t('emptyStudy', lang) }));
+      return;
+    }
+
+    listWrap.replaceChildren(
+      el('div', { className: 'grid-2' }, filtered.map((r) => {
+        const title = lang === 'hi' && r.title_hi ? r.title_hi : r.title_en;
+        const summary = lang === 'hi' && r.summary_hi ? r.summary_hi : r.summary_en;
+        const body = lang === 'hi' && r.body_hi ? r.body_hi : r.body_en;
+        const cleanUrl = sanitizeHttpUrl(r.source_url);
+        return el('article', { className: 'card-pale stack-sm' }, [
+          el('div', { className: 'space-between' }, [
+            el('div', { className: 'flex-row' }, [
+              el('span', { className: 'badge badge-blue', text: r.kind.replace('_', ' ') }),
+              r.subject_id ? el('span', { className: 'badge', text: r.subject_id }) : null,
             ]),
-            el('h3', { text: lang === 'hi' && r.title_hi ? r.title_hi : r.title_en }),
-            el('p', { className: 'small muted', text: lang === 'hi' && r.summary_hi ? r.summary_hi : r.summary_en }),
-            r.source_url
-              ? el('a', { href: r.source_url, target: '_blank', rel: 'noopener noreferrer', text: `${r.source_title || 'Official Reference'} ↗` })
-              : null,
-          ])
-        )),
+            r.fact_checked_at ? el('span', { className: 'small muted', text: `Fact-checked: ${r.fact_checked_at}` }) : null,
+          ]),
+          el('h3', { text: title }),
+          summary ? el('p', { className: 'small muted', text: summary }) : null,
+          body
+            ? el('details', {}, [
+                el('summary', { className: 'small', style: { cursor: 'pointer', fontWeight: 600 }, text: 'Read full notes' }),
+                el('div', { className: 'small', style: { marginTop: '8px', whiteSpace: 'pre-wrap' } }, renderMathSafeText(body)),
+              ])
+            : null,
+          cleanUrl
+            ? el('a', { href: cleanUrl, target: '_blank', rel: 'noopener noreferrer', text: `${r.source_title || 'Official Reference'} ↗` })
+            : null,
+        ]);
+      }))
+    );
+  }
+
+  renderResources();
+
+  return el('div', { className: 'card stack-md' }, [
+    el('div', { className: 'space-between' }, [
+      el('h1', { text: titles[kind] || 'Resources' }),
+      el('div', { className: 'flex-row' }, [
+        el('input', {
+          type: 'search',
+          style: { maxWidth: '220px' },
+          placeholder: 'Search library...',
+          onInput: (e) => {
+            search = e.target.value;
+            renderResources();
+          },
+        }),
+        el('select', {
+          onChange: (e) => {
+            subjectFilter = e.target.value;
+            renderResources();
+          },
+        }, [
+          el('option', { value: '', text: 'All Subjects' }),
+          ...subjects.map((s) => el('option', { value: s.id, text: lang === 'hi' ? s.name_hi : s.name_en })),
+        ]),
+      ]),
+    ]),
+    isStudyHub ? tabsWrap : null,
+    listWrap,
   ]);
 }
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.0.0] - 2026-12-07
+### Mock Setu 4.0 — 100k+ Scale Architecture, 5,000-Question Bilingual Expansion, Complete CMS, Analytics Dashboard & Safe Installable PWA
+- **Database Scale, Keyset Search & Analytics (`supabase/migrations/008_mock_setu_4_scale_and_analytics.sql`, `supabase/ALL_IN_ONE_SETUP.sql`):**
+  - Added composite B-tree and GIN full-text indexes (`idx_questions_cms_keyset`, `idx_questions_status_pool_diff_updated`, `idx_question_versions_fts`, `idx_attempts_user_status_submitted`, `idx_resources_kind_status_updated`) for 100,000+ question performance.
+  - Added keyset-paginated `list_questions_paginated_cms` (zero `OFFSET` scans), full bilingual resource workflow RPCs (`upsert_resource_cms`, `list_resources_cms`), learner activity metrics inside `list_user_directory_cms`, and `get_student_dashboard_analytics()` (consecutive IST study streaks, daily/weekly goals, Chart.js subject mastery stats, weak-topic accuracy rankings, and answer-key-free bookmark previews).
+  - Upgraded `start_attempt()` to support targeted published-only `questionIds` (`mistake_revision` / bookmark practice) and optional `topic` filters while preserving fixed-test rankings and rational scoring.
+- **5,000-Question Bilingual Content Expansion Pipeline (`scripts/generate-question-batches.mjs`, `scripts/question-banks/`, `scripts/import-to-supabase.mjs`):**
+  - Built deterministic domain generators yielding 5,000 validated bilingual (`EN` + `HI`) `original_practice` questions (10 × 500-item `pending_review` batches across Quant 1,600, Reasoning 1,600, Science 700, English 500, GA 300, and Home Science 300) with zero duplicates across all 5,165 total starter + expansion questions.
+  - Upgraded `import-to-supabase.mjs` with `--with-batches`, `--batch`, concurrent RPC worker pooling, and updated `QUESTION_IMPORT_REPORT.md` generation.
+- **Complete Admin CMS, Student Dashboard & Discovery Hubs (`src/features/admin/`, `src/features/practice/`, `src/features/catalog/`):**
+  - Added dedicated Tab `5. Resources & PYQs` (`adminResourcesSection.js`), upgraded Tab `1. Questions` & Test Builder Question Picker to keyset + FTS search, removed 100k full-table scan in Bulk Import, and surfaced learner attempt stats in Users & Roles.
+  - Upgraded `dashboardView.js` + `dashboardAnalyticsSection.js` with Study Streaks, Daily/Weekly target bars, Subject-wise Chart.js performance chart, Weak-Topic Revision recommendations, Bookmark question stems + practice, and exact Mistake Notebook reattempt (`start_attempt` with missed `questionIds`).
+  - Added mode filter tabs & search on `/test-series` and unified Study Material tabs (`Notes`, `Formulas & Shortcuts`, `Exam Syllabus`) + search/subject filters on `/study`, `/pyqs`, and `/current-affairs`.
+- **Safe Installable PWA, Open Graph & SEO (`public/manifest.webmanifest`, `public/sw.js`, `public/assets/icon-192.png`, `public/assets/icon-512.png`, `index.html`, `src/lib/router.js`, `vercel.json`):**
+  - Generated 192px & 512px PNG PWA icons, added manifest/Open Graph metadata, updated dynamic OG meta sync, excluded PWA files from Vercel SPA fallback rewrites, and enforced strict Service Worker exclusions bypassing auth, REST APIs, and private/interactive pages.
+
 ## [3.0.7] - 2026-12-07
 ### Email OTP Password Recovery & Anti-Prefetch Recovery Email Template
 - **OTP-Based Password Recovery Workflow (`src/features/auth/authService.js`, `src/features/auth/authView.js`, `src/lib/config.js`, `src/i18n/strings.js`, `src/styles/main.css`):**

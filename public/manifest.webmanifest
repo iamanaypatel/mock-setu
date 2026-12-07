@@ -1,0 +1,25 @@
+{
+  "name": "Mock Setu — Competitive Exam CBT Practice",
+  "short_name": "Mock Setu",
+  "description": "Independent bilingual (English & Hindi) competitive-exam mock test, analytics, mistake notebook, and study preparation platform.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#1D4ED8",
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

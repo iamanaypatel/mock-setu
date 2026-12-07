@@ -168,7 +168,7 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
         mobile: false,
       });
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/` });
-      await waitUntil(cdp, `Boolean(document.querySelector('main h1'))`);
+      await waitUntil(cdp, `Boolean(document.querySelector('main h1')) && Boolean(document.querySelector('header img[src*="logo.webp"]')?.complete) && Boolean(document.querySelector('footer img[src*="logo.webp"]')?.complete)`);
 
       const snap = await cdp.evaluate(`(() => {
         const logo = document.querySelector('header img[src*="logo.webp"]');
@@ -211,10 +211,26 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
       })`);
       assert.ok(contactInfo.text.includes('Primary Support Channel'));
 
-      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/custom-test?pools=quant,reasoning&count=20&dur=20&diff=medium&neg=1/4` });
+      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/custom-test?pools=quant,reasoning&count=20&dur=20&diff=medium&neg=1/4&topic=percentage` });
       await waitUntil(cdp, `Boolean(document.querySelector('main h1'))`);
       const customText = await cdp.evaluate(`document.querySelector('main')?.innerText || ''`);
       assert.ok(customText.includes('Custom') || customText.includes('Database Schema Not Initialized') || customText.includes('Copy Shareable'));
+
+      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/study` });
+      await waitUntil(cdp, `Boolean(document.querySelector('main h1'))`);
+      const studyMeta = await cdp.evaluate(`({
+        mainText: document.querySelector('main')?.innerText || '',
+        hasManifest: Boolean(document.querySelector('link[rel="manifest"]')),
+        ogTitle: document.querySelector('meta[property="og:title"]')?.getAttribute('content') || '',
+      })`);
+      assert.equal(studyMeta.hasManifest, true);
+      assert.ok(studyMeta.ogTitle.includes('Mock Setu'));
+      assert.ok(studyMeta.mainText.includes('Formula Sheets') && studyMeta.mainText.includes('Exam Syllabus'));
+
+      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/test-series` });
+      await waitUntil(cdp, `Boolean(document.querySelector('main h1'))`);
+      const seriesText = await cdp.evaluate(`document.querySelector('main')?.innerText || ''`);
+      assert.ok(seriesText.includes('Full-Length Mocks') && seriesText.includes('Sectional'));
 
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/login?recovery=1` });
       await waitUntil(cdp, `Boolean(document.querySelector('#auth-pass')) && Boolean(document.querySelector('#toggle-auth-pass'))`);

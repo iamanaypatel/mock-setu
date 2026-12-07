@@ -17,6 +17,7 @@ import {
 import { navigate } from '../../lib/router.js';
 import { openModal, showToast } from '../../components/shell.js';
 import { signOutUser } from '../auth/authService.js';
+import { renderResourcesCmsView } from './adminResourcesSection.js';
 
 const TEST_MODES = ['full_mock', 'sectional', 'topic', 'speed_mini', 'daily_practice', 'untimed_learning', 'pyq'];
 const LANGUAGE_POLICIES = ['bilingual', 'english_only', 'hindi_only'];
@@ -69,8 +70,9 @@ export async function renderAdminView(ctx) {
       { id: 'import', label: '2. Bulk Import' },
       { id: 'tests', label: '3. Test Builder & Publish' },
       { id: 'exams', label: '4. Exams & Taxonomy' },
-      ...(canManageRoles ? [{ id: 'users', label: '5. Users & Roles' }] : []),
-      { id: 'audit', label: `${canManageRoles ? '6' : '5'}. Issues & Audit Log` },
+      { id: 'resources', label: '5. Resources & PYQs' },
+      ...(canManageRoles ? [{ id: 'users', label: '6. Users & Roles' }] : []),
+      { id: 'audit', label: `${canManageRoles ? '7' : '6'}. Issues & Audit Log` },
     ];
     tabsBar.replaceChildren(
       ...tabs.map((tb) =>
@@ -218,6 +220,9 @@ export async function renderAdminView(ctx) {
       });
     }
 
+    let diffFilter = '';
+    const cursorStack = [null];
+
     async function runBulkTransition(targetStatus) {
       if (selectedIds.size === 0) return;
       const { data, error } = await client.rpc('bulk_transition_questions_cms', {
@@ -234,32 +239,43 @@ export async function renderAdminView(ctx) {
     }
 
     async function fetchPage() {
-      let query = client
-        .from('questions')
-        .select('*, question_versions(*)', { count: 'exact' })
-        .is('deleted_at', null)
-        .order('updated_at', { ascending: false })
-        .range(page * pageSize, page * pageSize + pageSize - 1);
-
-      if (poolFilter) query = query.eq('subject_pool', poolFilter);
-      if (statusFilter) query = query.eq('review_status', statusFilter);
-      if (search.trim()) query = query.ilike('id', `%${search.trim()}%`);
-
-      const { data: rows, count, error } = await query;
+      if (page === 0) cursorStack.length = 1;
+      const cur = cursorStack[page] || null;
+      const { data: resData, error } = await client.rpc('list_questions_paginated_cms', {
+        p_search: search,
+        p_pool: poolFilter || null,
+        p_status: statusFilter || null,
+        p_difficulty: diffFilter || null,
+        p_topic: null,
+        p_approved_only: false,
+        p_cursor_updated_at: cur?.updated_at || null,
+        p_cursor_id: cur?.id || null,
+        p_limit: pageSize,
+      });
       if (error) {
         tableWrap.replaceChildren(el('div', { className: 'notice-banner danger', text: error.message }));
         return;
       }
 
-      const fps = new Set((rows || []).map((q) => {
-        const ver = (q.question_versions || []).find((v) => v.version === q.current_version) || q.question_versions?.[0];
-        return computeQuestionFingerprint({ subjectPool: q.subject_pool, question_en: ver?.question_en, options_en: ver?.options_en });
-      }));
+      const rows = resData?.items || [];
+      const count = resData?.total_matching ?? rows.length;
+      const hasMore = Boolean(resData?.has_more);
+      if (hasMore && resData?.next_cursor_id) {
+        cursorStack[page + 1] = {
+          updated_at: resData.next_cursor_updated_at,
+          id: resData.next_cursor_id,
+        };
+      }
+
+      const fps = new Set(rows.map((q) => computeQuestionFingerprint({
+        subjectPool: q.subject_pool,
+        question_en: q.question_en,
+      })));
 
       tableWrap.replaceChildren(
         el('div', { className: 'space-between' }, [
           el('div', { className: 'flex-row' }, [
-            el('span', { className: 'small muted', text: `Total matching: ${count ?? 0}` }),
+            el('span', { className: 'small muted', text: `Total matching: ${count.toLocaleString()}` }),
             selectedIds.size > 0
               ? el('div', { className: 'flex-row' }, [
                   el('span', { className: 'badge badge-blue', text: `${selectedIds.size} selected` }),
@@ -280,10 +296,10 @@ export async function renderAdminView(ctx) {
               el('th', {}, el('input', {
                 type: 'checkbox',
                 'aria-label': 'Select all rows',
-                checked: (rows || []).length > 0 && (rows || []).every((r) => selectedIds.has(r.id)),
+                checked: rows.length > 0 && rows.every((r) => selectedIds.has(r.id)),
                 onChange: (e) => {
-                  if (e.target.checked) (rows || []).forEach((r) => selectedIds.add(r.id));
-                  else (rows || []).forEach((r) => selectedIds.delete(r.id));
+                  if (e.target.checked) rows.forEach((r) => selectedIds.add(r.id));
+                  else rows.forEach((r) => selectedIds.delete(r.id));
                   void fetchPage();
                 },
               })),
@@ -293,10 +309,9 @@ export async function renderAdminView(ctx) {
               el('th', { text: 'Status' }),
               el('th', { text: 'Workflow Actions' }),
             ])),
-            el('tbody', {}, (rows || []).map((q) => {
-              const ver = (q.question_versions || []).find((v) => v.version === q.current_version) || q.question_versions?.[0];
+            el('tbody', {}, rows.map((q) => {
               const previewNode = el('td', {});
-              previewNode.appendChild(renderMathSafeText((ver?.question_en || '').slice(0, 95)));
+              previewNode.appendChild(renderMathSafeText((q.question_en || '').slice(0, 95)));
               return el('tr', {}, [
                 el('td', {}, el('input', {
                   type: 'checkbox',
@@ -308,7 +323,7 @@ export async function renderAdminView(ctx) {
                   },
                 })),
                 el('td', { text: `${q.id} (v${q.current_version})` }),
-                el('td', { text: `${q.subject_pool} / ${q.topic}` }),
+                el('td', { text: `${q.subject_pool} / ${q.topic} (${q.difficulty})` }),
                 previewNode,
                 el('td', {}, el('span', { className: q.review_status === 'published' ? 'badge badge-green' : 'badge badge-warn', text: q.review_status })),
                 el('td', {}, el('div', { className: 'flex-row' }, [
@@ -380,17 +395,21 @@ export async function renderAdminView(ctx) {
         el('div', { className: 'flex-row', style: { justifyContent: 'center' } }, [
           el('button', { type: 'button', className: 'btn btn-sm', disabled: page === 0, text: 'Prev', onClick: () => { page -= 1; void fetchPage(); } }),
           el('span', { className: 'small', text: `Page ${page + 1}` }),
-          el('button', { type: 'button', className: 'btn btn-sm', disabled: (rows || []).length < pageSize, text: 'Next', onClick: () => { page += 1; void fetchPage(); } }),
+          el('button', { type: 'button', className: 'btn btn-sm', disabled: !hasMore, text: 'Next', onClick: () => { page += 1; void fetchPage(); } }),
         ])
       );
     }
 
     tabContent.replaceChildren(
       el('div', { className: 'card-pale form-grid' }, [
-        el('input', { type: 'search', placeholder: 'Filter by Question ID...', onInput: (e) => { search = e.target.value; page = 0; void fetchPage(); } }),
+        el('input', { type: 'search', placeholder: 'Search ID, topic, or stem (EN/HI)...', onInput: (e) => { search = e.target.value; page = 0; void fetchPage(); } }),
         el('select', { onChange: (e) => { poolFilter = e.target.value; page = 0; void fetchPage(); } }, [
           el('option', { value: '', text: 'All Subject Pools' }),
           ...ALLOWED_POOLS.map((p) => el('option', { value: p, text: p })),
+        ]),
+        el('select', { onChange: (e) => { diffFilter = e.target.value; page = 0; void fetchPage(); } }, [
+          el('option', { value: '', text: 'All Difficulties' }),
+          ...ALLOWED_DIFFICULTIES.map((d) => el('option', { value: d, text: d })),
         ]),
         el('select', { onChange: (e) => { statusFilter = e.target.value; page = 0; void fetchPage(); } }, [
           el('option', { value: '', text: 'All Review Statuses' }),
@@ -409,7 +428,7 @@ export async function renderAdminView(ctx) {
     const outBox = el('div', { className: 'stack-md' });
     const textarea = el('textarea', {
       style: { minHeight: '150px', fontFamily: 'monospace', fontSize: '0.84rem' },
-      placeholder: 'Upload or paste JSON/CSV batch. All imported rows enter pending_review queue.',
+      placeholder: 'Upload or paste JSON/CSV batch (e.g. batch-01.json). All imported rows enter pending_review queue.',
       onInput: (e) => { rawText = e.target.value; },
     });
 
@@ -435,14 +454,26 @@ export async function renderAdminView(ctx) {
           className: 'btn btn-primary btn-sm',
           text: 'Validate & Preview Batch',
           onClick: async () => {
-            const { data: existingRows } = await client.from('questions').select('id');
-            const existingIds = new Set((existingRows || []).map((r) => r.id));
+            const localCheck = dryRunImport(rawText, new Set(), new Set(), { targetPool });
+            if (!localCheck.ok) {
+              outBox.replaceChildren(el('div', { className: 'notice-banner danger', text: localCheck.fatalError }));
+              return;
+            }
+            // Query existing IDs only for candidate IDs (safe up to 100k+ bank without full-table scan)
+            const candidateIds = localCheck.valid.map((q) => q.id);
+            const existingIds = new Set();
+            for (let idx = 0; idx < candidateIds.length; idx += 200) {
+              const chunk = candidateIds.slice(idx, idx + 200);
+              const { data: found } = await client.from('questions').select('id').in('id', chunk);
+              for (const row of found || []) existingIds.add(row.id);
+            }
             preview = dryRunImport(rawText, existingIds, new Set(), { targetPool });
             if (!preview.ok) {
               outBox.replaceChildren(el('div', { className: 'notice-banner danger', text: preview.fatalError }));
               return;
             }
             const totalCount = preview.valid.length + preview.duplicates.length + preview.errors.length;
+            const progEl = el('span', { className: 'small muted' });
             outBox.replaceChildren(
               el('div', { className: 'card-pale stack-sm' }, [
                 el('div', { className: 'flex-row' }, [
@@ -454,25 +485,46 @@ export async function renderAdminView(ctx) {
                 preview.errors.length
                   ? el('ul', { className: 'small', style: { color: 'var(--danger)' } }, preview.errors.slice(0, 15).map((e) => el('li', { text: `Row ${e.row}: ${e.reasons.join('; ')}` })))
                   : null,
-                el('button', {
-                  type: 'button',
-                  className: 'btn btn-primary btn-sm',
-                  disabled: preview.valid.length === 0 || !canEdit,
-                  text: `Import ${preview.valid.length} Questions to Pending Review`,
-                  onClick: async () => {
-                    let okCount = 0;
-                    for (const q of preview.valid) {
-                      const { error } = await client.rpc('upsert_question_cms', { p_payload: q });
-                      if (error) {
-                        showToast(`Failed on ${q.id}: ${error.message}`);
+                el('div', { className: 'flex-row' }, [
+                  el('button', {
+                    type: 'button',
+                    className: 'btn btn-primary btn-sm',
+                    disabled: preview.valid.length === 0 || !canEdit,
+                    text: `Import ${preview.valid.length} Questions to Pending Review`,
+                    onClick: async (ev) => {
+                      const btn = ev.currentTarget;
+                      btn.disabled = true;
+                      let okCount = 0;
+                      let cursor = 0;
+                      const items = preview.valid;
+                      let failed = null;
+                      async function worker() {
+                        while (cursor < items.length && !failed) {
+                          const q = items[cursor];
+                          cursor += 1;
+                          const { error } = await client.rpc('upsert_question_cms', { p_payload: q });
+                          if (error) {
+                            failed = `Failed on ${q.id}: ${error.message}`;
+                            return;
+                          }
+                          okCount += 1;
+                          if (okCount % 10 === 0 || okCount === items.length) {
+                            progEl.textContent = `Imported ${okCount} / ${items.length}...`;
+                          }
+                        }
+                      }
+                      await Promise.all(Array.from({ length: 4 }, () => worker()));
+                      if (failed) {
+                        btn.disabled = false;
+                        showToast(failed);
                         return;
                       }
-                      okCount += 1;
-                    }
-                    showToast(`Imported ${okCount} item(s) to pending_review`);
-                    outBox.replaceChildren(el('div', { className: 'notice-banner success', text: `Imported ${okCount} items into pending_review queue.` }));
-                  },
-                }),
+                      showToast(`Imported ${okCount} item(s) to pending_review`);
+                      outBox.replaceChildren(el('div', { className: 'notice-banner success', text: `Imported ${okCount} items into pending_review queue.` }));
+                    },
+                  }),
+                  progEl,
+                ]),
               ])
             );
           },
@@ -632,20 +684,18 @@ export async function renderAdminView(ctx) {
           activeSectionId = savedSections[0].id;
         }
 
-        let qQuery = client
-          .from('questions')
-          .select('id, subject_pool, topic, difficulty, review_status, current_version, question_versions(question_en, version)')
-          .is('deleted_at', null)
-          .order('updated_at', { ascending: false })
-          .limit(60);
-
-        if (pickerApprovedOnly) qQuery = qQuery.in('review_status', ['approved', 'published']);
-        if (pickerPool) qQuery = qQuery.eq('subject_pool', pickerPool);
-        if (pickerDiff) qQuery = qQuery.eq('difficulty', pickerDiff);
-        if (pickerTopic.trim()) qQuery = qQuery.ilike('topic', `%${pickerTopic.trim()}%`);
-        if (pickerSearch.trim()) qQuery = qQuery.ilike('id', `%${pickerSearch.trim()}%`);
-
-        const { data: candidates, error: cErr } = await qQuery;
+        const { data: pickData, error: cErr } = await client.rpc('list_questions_paginated_cms', {
+          p_search: pickerSearch,
+          p_pool: pickerPool || null,
+          p_status: null,
+          p_difficulty: pickerDiff || null,
+          p_topic: pickerTopic || null,
+          p_approved_only: pickerApprovedOnly,
+          p_cursor_updated_at: null,
+          p_cursor_id: null,
+          p_limit: 20,
+        });
+        const candidates = pickData?.items || [];
         const mappedIds = new Set(mappings.map((m) => m.question_id));
         const activeMappings = mappings.filter((m) => m.section_id === activeSectionId);
 
@@ -689,9 +739,9 @@ export async function renderAdminView(ctx) {
               activeMappings.length === 0 ? el('p', { className: 'small muted', text: 'No questions mapped to this section yet.' }) : null,
             ]),
             el('div', { className: 'card-pale stack-sm' }, [
-              el('strong', { text: 'Question Bank Picker' }),
+              el('strong', { text: `Question Bank Picker (${pickData?.total_matching ?? candidates.length} matching)` }),
               el('div', { className: 'form-grid' }, [
-                el('input', { type: 'search', value: pickerSearch, placeholder: 'Filter ID...', onInput: (e) => { pickerSearch = e.target.value; void renderMappingWorkbench(); } }),
+                el('input', { type: 'search', value: pickerSearch, placeholder: 'Search ID or stem...', onInput: (e) => { pickerSearch = e.target.value; void renderMappingWorkbench(); } }),
                 el('input', { type: 'search', value: pickerTopic, placeholder: 'Filter topic...', onInput: (e) => { pickerTopic = e.target.value; void renderMappingWorkbench(); } }),
                 el('select', { onChange: (e) => { pickerPool = e.target.value; void renderMappingWorkbench(); } }, [
                   el('option', { value: '', text: 'All Pools', selected: pickerPool === '' }),
@@ -707,11 +757,10 @@ export async function renderAdminView(ctx) {
                 ]),
               ]),
               cErr ? el('p', { className: 'small', style: { color: 'var(--danger)' }, text: cErr.message }) : null,
-              ...(candidates || []).slice(0, 20).map((cand) => {
-                const ver = (cand.question_versions || []).find((x) => x.version === cand.current_version) || cand.question_versions?.[0];
+              ...candidates.map((cand) => {
                 const already = mappedIds.has(cand.id);
                 return el('div', { className: 'space-between', style: { borderBottom: '1px solid var(--border)', paddingBottom: '6px' } }, [
-                  el('span', { className: 'small', text: `${cand.id} (${cand.subject_pool}/${cand.topic}, ${cand.difficulty}) — ${(ver?.question_en || '').slice(0, 40)}` }),
+                  el('span', { className: 'small', text: `${cand.id} (${cand.subject_pool}/${cand.topic}, ${cand.difficulty}) — ${(cand.question_en || '').slice(0, 40)}` }),
                   canEdit && !isVersionPublished
                     ? el('button', {
                         type: 'button',
@@ -724,7 +773,7 @@ export async function renderAdminView(ctx) {
                             question_id: cand.id,
                             difficulty: cand.difficulty,
                             review_status: cand.review_status,
-                            question_en: ver?.question_en || '',
+                            question_en: cand.question_en || '',
                           });
                           void renderMappingWorkbench();
                         },
@@ -994,7 +1043,6 @@ export async function renderAdminView(ctx) {
     const catForm = { id: '', name_en: '', name_hi: '' };
     const subForm = { id: '', name_en: '', name_hi: '' };
     const topicForm = { subject_id: subjects?.[0]?.id || 'quant', slug: '', name_en: '', name_hi: '' };
-    const resForm = { kind: 'notes', exam_id: exams?.[0]?.id || '', subject_id: 'quant', title_en: '', body_en: '' };
 
     tabContent.replaceChildren(
       el('div', { className: 'stack-md' }, [
@@ -1088,56 +1136,21 @@ export async function renderAdminView(ctx) {
             ])
           : null,
 
-        el('div', { className: 'card stack-md' }, [
-          el('h2', { text: `Study & Current Affairs Resources (${(resources || []).length})` }),
-          canEdit
-            ? el('div', { className: 'card-pale stack-sm' }, [
-                el('div', { className: 'form-grid' }, [
-                  el('select', { onChange: (e) => { resForm.kind = e.target.value; } }, ['notes', 'pyq', 'syllabus', 'current_affairs', 'formula'].map((k) => el('option', { value: k, text: k }))),
-                  el('select', { onChange: (e) => { resForm.exam_id = e.target.value; } }, (exams || []).map((ex) => el('option', { value: ex.id, text: ex.title_en }))),
-                  el('select', { onChange: (e) => { resForm.subject_id = e.target.value; } }, ALLOWED_POOLS.map((p) => el('option', { value: p, text: p }))),
-                  el('input', { type: 'text', placeholder: 'Resource Title EN', onInput: (e) => { resForm.title_en = e.target.value; } }),
-                ]),
-                el('textarea', { placeholder: 'Body / Summary EN', onInput: (e) => { resForm.body_en = e.target.value; } }),
-                el('button', {
-                  type: 'button',
-                  className: 'btn btn-primary btn-sm',
-                  text: canApprove ? 'Save & Publish Resource' : 'Submit Resource to Pending Review',
-                  onClick: async () => {
-                    if (!resForm.title_en.trim()) return;
-                    const { error } = await client.from('resources').insert({
-                      kind: resForm.kind,
-                      exam_id: resForm.exam_id || null,
-                      subject_id: resForm.subject_id || null,
-                      title_en: resForm.title_en.trim(),
-                      summary_en: resForm.body_en.slice(0, 180),
-                      body_en: resForm.body_en.trim(),
-                      review_status: canApprove ? 'published' : 'pending_review',
-                      created_by: user.id,
-                    });
-                    if (error) showToast(error.message);
-                    else { showToast('Saved resource'); await renderExamsTab(); }
-                  },
-                }),
-              ])
-            : null,
-          ...(resources || []).map((r) =>
-            el('div', { className: 'space-between card-pale' }, [
-              el('span', { className: 'small', text: `[${r.kind}] ${r.title_en} (${r.review_status})` }),
-              canApprove && r.review_status !== 'published'
-                ? el('button', {
-                    type: 'button',
-                    className: 'btn btn-sm',
-                    text: 'Publish',
-                    onClick: async () => {
-                      const { error } = await client.from('resources').update({ review_status: 'published' }).eq('id', r.id);
-                      if (error) showToast(error.message);
-                      else await renderExamsTab();
-                    },
-                  })
-                : null,
-            ])
-          ),
+        el('div', { className: 'card space-between' }, [
+          el('div', {}, [
+            el('h2', { text: `Study Notes, Formulas, Syllabus & PYQs (${(resources || []).length})` }),
+            el('p', { className: 'small muted', text: 'Full bilingual creation, editing, source attribution, and publish approval now live in Tab 5.' }),
+          ]),
+          el('button', {
+            type: 'button',
+            className: 'btn btn-primary btn-sm',
+            text: 'Open Resources & PYQs Manager',
+            onClick: () => {
+              activeTab = 'resources';
+              renderTabs();
+              void loadTab();
+            },
+          }),
         ]),
       ])
     );
@@ -1164,6 +1177,7 @@ export async function renderAdminView(ctx) {
               el('th', { text: 'Email' }),
               el('th', { text: 'Display Name' }),
               el('th', { text: 'Current Role' }),
+              el('th', { text: 'Learner Activity' }),
               el('th', { text: 'Assign Role' }),
             ])),
             el('tbody', {}, (data || []).map((uRow) => {
@@ -1174,6 +1188,10 @@ export async function renderAdminView(ctx) {
                 el('td', { text: uRow.email || uRow.user_id }),
                 el('td', { text: uRow.display_name }),
                 el('td', {}, el('span', { className: targetIsOwner ? 'badge badge-blue' : 'badge', text: uRow.role })),
+                el('td', {
+                  className: 'small muted',
+                  text: `${uRow.submitted_attempts ?? 0} mocks${uRow.avg_accuracy_pct != null ? ` • ${uRow.avg_accuracy_pct}% avg` : ''}`,
+                }),
                 el('td', {}, lockedForAdmin
                   ? el('span', { className: 'small muted', text: 'Owner protected' })
                   : el('div', { className: 'flex-row' }, [
@@ -1257,6 +1275,7 @@ export async function renderAdminView(ctx) {
     else if (activeTab === 'import') await renderImportTab();
     else if (activeTab === 'tests') await renderTestsTab();
     else if (activeTab === 'exams') await renderExamsTab();
+    else if (activeTab === 'resources') await renderResourcesCmsView({ client, container: tabContent, canEdit, canApprove });
     else if (activeTab === 'users' && canManageRoles) await renderUsersTab();
     else await renderAuditTab();
   }

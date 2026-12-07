@@ -33,14 +33,30 @@ test('Vite production dist/ serves SPA routes and static assets cleanly', async 
   });
 
   try {
-    for (const route of ['/', '/exams', '/exams/ssc-cgl', '/test/ssc-style-practice-01', '/admin']) {
+    for (const route of ['/', '/exams', '/exams/ssc-cgl', '/test/ssc-style-practice-01', '/study', '/pyqs', '/current-affairs', '/admin']) {
       const res = await fetch(`http://127.0.0.1:4179${route}`);
       assert.equal(res.status, 200, `${route} must return 200`);
       const html = await res.text();
       assert.ok(html.includes('<div id="app"'), `${route} must serve SPA shell`);
+      assert.ok(html.includes('property="og:title"'), `${route} must serve Open Graph tags`);
     }
     const logo = await fetch('http://127.0.0.1:4179/assets/logo.webp');
     assert.equal(logo.status, 200);
+    const icon192 = await fetch('http://127.0.0.1:4179/assets/icon-192.png');
+    assert.equal(icon192.status, 200);
+    const icon512 = await fetch('http://127.0.0.1:4179/assets/icon-512.png');
+    assert.equal(icon512.status, 200);
+    const manifestRes = await fetch('http://127.0.0.1:4179/manifest.webmanifest');
+    assert.equal(manifestRes.status, 200);
+    const manifestJson = await manifestRes.json();
+    assert.equal(manifestJson.short_name, 'Mock Setu');
+    const swRes = await fetch('http://127.0.0.1:4179/sw.js');
+    assert.equal(swRes.status, 200);
+    const swBody = await swRes.text();
+    assert.ok(
+      swBody.includes('/rest/') && swBody.includes('/auth/') && swBody.includes('admin') && swBody.includes('dashboard') && swBody.includes('attempt'),
+      'Service worker must explicitly bypass private/API routes'
+    );
     const robots = await fetch('http://127.0.0.1:4179/robots.txt');
     assert.equal(robots.status, 200);
   } finally {

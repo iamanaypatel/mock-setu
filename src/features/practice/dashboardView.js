@@ -11,6 +11,7 @@ import { sanitizeHttpUrl } from '../../lib/validation.js';
 import { pickOptions, pickText, t } from '../../i18n/strings.js';
 import { linkGoogleIdentity, signOutUser, updateUserPassword } from '../auth/authService.js';
 import { openModal, showToast } from '../../components/shell.js';
+import { renderStudentAnalyticsPanels } from './dashboardAnalyticsSection.js';
 
 export async function renderDashboardView(ctx, tab = 'dashboard') {
   const { lang, user, profile } = ctx.state;
@@ -89,19 +90,50 @@ export async function renderDashboardView(ctx, tab = 'dashboard') {
     renderMistakeList();
 
     const weakPools = Array.from(new Set(rows.map((m) => m.subject_pool))).slice(0, 4);
+    const getFilteredUniqueQids = () => Array.from(new Set(
+      rows.filter((m) => !topicFilter || m.topic === topicFilter).map((m) => m.question_id)
+    )).slice(0, 50);
+
     return el('div', { className: 'stack-lg' }, [
       el('section', { className: 'card stack-md' }, [
         el('div', { className: 'space-between' }, [
           el('div', {}, [
             el('h1', { text: `Mistake Notebook (${rows.length})` }),
-            el('p', { className: 'small muted', text: 'Incorrect responses from your submitted attempts with bilingual solutions and targeted revision.' }),
+            el('p', { className: 'small muted', text: 'Incorrect responses from your submitted attempts with bilingual solutions and exact targeted reattempt.' }),
           ]),
           el('div', { className: 'flex-row' }, [
-            weakPools.length > 0
+            rows.length > 0
               ? el('button', {
                   type: 'button',
                   className: 'btn btn-primary btn-sm',
-                  text: 'Start Weak-Topic Revision',
+                  text: 'Reattempt Exact Mistakes',
+                  onClick: async () => {
+                    const qids = getFilteredUniqueQids();
+                    if (qids.length === 0) return;
+                    const { data, error: stErr } = await client.rpc('start_attempt', {
+                      p_test_slug: null,
+                      p_mode: 'mistake_revision',
+                      p_custom_config: {
+                        title: topicFilter ? `Mistake Reattempt: ${topicFilter}` : 'Exact Mistake Reattempt',
+                        questionIds: qids,
+                        count: qids.length,
+                        durationMin: 0,
+                        positiveNum: 1,
+                        negativeNum: 0,
+                        negativeDen: 1,
+                      },
+                      p_guest_token: null,
+                    });
+                    if (stErr) showToast(stErr.message);
+                    else navigate(`/attempt/${data.attempt.id}`);
+                  },
+                })
+              : null,
+            weakPools.length > 0
+              ? el('button', {
+                  type: 'button',
+                  className: 'btn btn-sm',
+                  text: 'Practice Similar Pool Questions',
                   onClick: async () => {
                     const { data, error: stErr } = await client.rpc('start_attempt', {
                       p_test_slug: null,
@@ -139,7 +171,7 @@ export async function renderDashboardView(ctx, tab = 'dashboard') {
     ]);
   }
 
-  const [{ data: attempts }, { data: bookmarks }, { data: publicExams }] = await Promise.all([
+  const [{ data: attempts }, { data: bookmarks }, { data: publicExams }, { data: analyticsData }] = await Promise.all([
     client
       .from('attempts')
       .select('*, attempt_results(*)')
@@ -156,26 +188,13 @@ export async function renderDashboardView(ctx, tab = 'dashboard') {
       .select('id, title_en, title_hi')
       .eq('is_public', true)
       .order('title_en'),
+    client.rpc('get_student_dashboard_analytics').then((res) => (res.error ? { data: null } : res)),
   ]);
+  const analytics = analyticsData || null;
 
   const list = attempts || [];
   const submitted = list.filter((a) => a.status === 'submitted');
   const unfinished = list.filter((a) => a.status === 'in_progress');
-
-  const topicErrors = new Map();
-  for (const att of submitted) {
-    const ar = Array.isArray(att.attempt_results) ? att.attempt_results[0] : att.attempt_results;
-    for (const tp of ar?.topic_breakdown || []) {
-      const prev = topicErrors.get(tp.topic) || { wrong: 0, attempted: 0 };
-      prev.wrong += Number(tp.wrong || 0);
-      prev.attempted += Number(tp.correct || 0) + Number(tp.wrong || 0);
-      topicErrors.set(tp.topic, prev);
-    }
-  }
-  const recommendations = Array.from(topicErrors.entries())
-    .filter(([, v]) => v.attempted >= 3 && v.wrong / v.attempted > 0.35)
-    .map(([topic, v]) => ({ topic, accuracy: Math.round(((v.attempted - v.wrong) / v.attempted) * 100), wrong: v.wrong }))
-    .slice(0, 5);
 
   if (tab === 'profile') {
     let dispName = profile?.display_name || 'Learner';
@@ -418,27 +437,70 @@ export async function renderDashboardView(ctx, tab = 'dashboard') {
   }
 
   if (tab === 'bookmarks') {
+    const richBookmarks = (analytics?.bookmarks && analytics.bookmarks.length >= (bookmarks || []).length)
+      ? analytics.bookmarks
+      : (bookmarks || []);
     return el('div', { className: 'card stack-md' }, [
       el('div', { className: 'space-between' }, [
-        el('h1', { text: `Bookmarks (${(bookmarks || []).length})` }),
-        el('button', { type: 'button', className: 'btn btn-sm', text: 'Back to Dashboard', onClick: () => navigate('/dashboard') }),
-      ]),
-      (bookmarks || []).length === 0
-        ? el('p', { className: 'muted', text: 'No bookmarked questions yet. Bookmark questions in your post-test review.' })
-        : el('ul', { className: 'stack-sm' }, (bookmarks || []).map((b) =>
-            el('li', { className: 'space-between card-pale' }, [
-              el('span', { text: `Question ID: ${b.question_id}` }),
-              el('button', {
+        el('div', {}, [
+          el('h1', { text: `Bookmarks (${richBookmarks.length})` }),
+          el('p', { className: 'small muted', text: 'Saved questions for fast pre-exam revision.' }),
+        ]),
+        el('div', { className: 'flex-row' }, [
+          richBookmarks.length > 0
+            ? el('button', {
                 type: 'button',
-                className: 'btn btn-sm',
-                text: 'Remove',
+                className: 'btn btn-primary btn-sm',
+                text: 'Practice Bookmarked Questions',
                 onClick: async () => {
-                  await client.from('bookmarks').delete().eq('user_id', user.id).eq('question_id', b.question_id);
-                  navigate('/bookmarks');
+                  const qids = richBookmarks.map((b) => b.question_id).slice(0, 50);
+                  const { data, error: stErr } = await client.rpc('start_attempt', {
+                    p_test_slug: null,
+                    p_mode: 'mistake_revision',
+                    p_custom_config: {
+                      title: 'Bookmarked Questions Revision',
+                      questionIds: qids,
+                      count: qids.length,
+                      durationMin: 0,
+                      positiveNum: 1,
+                      negativeNum: 0,
+                      negativeDen: 1,
+                    },
+                    p_guest_token: null,
+                  });
+                  if (stErr) showToast(stErr.message);
+                  else navigate(`/attempt/${data.attempt.id}`);
                 },
-              }),
-            ])
-          )),
+              })
+            : null,
+          el('button', { type: 'button', className: 'btn btn-sm', text: 'Back to Dashboard', onClick: () => navigate('/dashboard') }),
+        ]),
+      ]),
+      richBookmarks.length === 0
+        ? el('p', { className: 'muted', text: 'No bookmarked questions yet. Bookmark questions in your post-test review.' })
+        : el('div', { className: 'stack-sm' }, richBookmarks.map((b) => {
+            const stemText = lang === 'hi' ? (b.question_hi || b.question_en || '') : (b.question_en || '');
+            return el('article', { className: 'card-pale stack-sm' }, [
+              el('div', { className: 'space-between' }, [
+                el('div', { className: 'flex-row' }, [
+                  el('strong', { text: b.question_id }),
+                  b.subject_pool ? el('span', { className: 'badge badge-blue', text: b.subject_pool }) : null,
+                  b.topic ? el('span', { className: 'badge', text: b.topic }) : null,
+                  b.difficulty ? el('span', { className: 'badge', text: b.difficulty }) : null,
+                ]),
+                el('button', {
+                  type: 'button',
+                  className: 'btn btn-sm',
+                  text: 'Remove',
+                  onClick: async () => {
+                    await client.from('bookmarks').delete().eq('user_id', user.id).eq('question_id', b.question_id);
+                    navigate('/bookmarks');
+                  },
+                }),
+              ]),
+              stemText ? renderMathSafeText(stemText) : null,
+            ]);
+          })),
     ]);
   }
 
@@ -470,26 +532,16 @@ export async function renderDashboardView(ctx, tab = 'dashboard') {
           el('button', { type: 'button', className: 'btn btn-sm', text: 'Profile & Data', onClick: () => navigate('/profile') }),
         ]),
       ]),
-      el('div', { className: 'grid-4' }, [
-        el('div', { className: 'card-pale' }, [el('div', { className: 'small muted', text: 'Completed Tests' }), el('strong', { style: { fontSize: '1.4rem' }, text: String(submitted.length) })]),
-        el('div', { className: 'card-pale' }, [el('div', { className: 'small muted', text: 'In Progress' }), el('strong', { style: { fontSize: '1.4rem' }, text: String(unfinished.length) })]),
-        el('div', { className: 'card-pale' }, [el('div', { className: 'small muted', text: 'Bookmarks' }), el('strong', { style: { fontSize: '1.4rem' }, text: String((bookmarks || []).length) })]),
-        el('div', { className: 'card-pale' }, [el('div', { className: 'small muted', text: 'Weekly Goal' }), el('strong', { style: { fontSize: '1.4rem' }, text: `${profile?.weekly_goal_tests || 4} mocks` })]),
-      ]),
     ]),
 
-    recommendations.length > 0
-      ? el('section', { className: 'card stack-sm' }, [
-          el('div', { className: 'space-between' }, [
-            el('h2', { text: 'Rule-Based Practice Recommendations' }),
-            el('button', { type: 'button', className: 'btn btn-sm', text: 'Open Mistake Notebook', onClick: () => navigate('/mistakes') }),
-          ]),
-          el('p', { className: 'small muted', text: 'Topics with >= 3 attempted items and < 65% accuracy from your submitted attempts:' }),
-          el('div', { className: 'flex-row' }, recommendations.map((r) =>
-            el('span', { className: 'badge badge-warn', text: `${r.topic}: ${r.accuracy}% accuracy (${r.wrong} mistakes)` })
-          )),
-        ])
-      : null,
+    ...renderStudentAnalyticsPanels({
+      analytics,
+      lang,
+      fallbackStats: {
+        submittedCount: submitted.length,
+        inProgressCount: unfinished.length,
+      },
+    }),
 
     unfinished.length > 0
       ? el('section', { className: 'card stack-sm' }, [

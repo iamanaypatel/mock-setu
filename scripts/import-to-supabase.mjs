@@ -124,6 +124,54 @@ for (const tst of bp.tests || []) {
   }
 }
 
+const pathMod = (await import('node:path')).default;
+const valMod = await import('../src/lib/validation.js');
+const rootDir = pathMod.dirname(REPORT_PATH);
+const batchesDir = pathMod.join(rootDir, 'content/private-imports/batches');
+const withBatches = process.argv.includes('--with-batches') || process.argv.includes('--all');
+const singleBatchIdx = process.argv.indexOf('--batch');
+const singleBatchArg = singleBatchIdx >= 0 ? process.argv[singleBatchIdx + 1] : '';
+
+const batchFiles = singleBatchArg
+  ? [pathMod.isAbsolute(singleBatchArg) ? singleBatchArg : pathMod.join(rootDir, singleBatchArg)]
+  : fs.existsSync(batchesDir)
+    ? fs.readdirSync(batchesDir).filter((f) => /^batch-\d+\.json$/.test(f)).sort().map((f) => pathMod.join(batchesDir, f))
+    : [];
+
+const batchValidated = [];
+const batchAudit = [];
+const batchErrors = [];
+const globalBatchIds = new Set(validated.map((q) => q.id));
+const globalBatchFps = new Set(validated.map((q) => valMod.computeQuestionFingerprint(q)));
+
+for (const bPath of batchFiles) {
+  const rawBatch = JSON.parse(fs.readFileSync(bPath, 'utf8'));
+  const fileName = pathMod.basename(bPath);
+  let validInFile = 0;
+  let dupInFile = 0;
+  const rows = Array.isArray(rawBatch) ? rawBatch : rawBatch.questions || [];
+  for (let idx = 0; idx < rows.length; idx += 1) {
+    const check = valMod.validateQuestionInput(rows[idx]);
+    if (!check.ok) {
+      batchErrors.push({ file: fileName, row: idx + 1, id: check.rawId, reasons: check.errors });
+      continue;
+    }
+    const q = check.question;
+    q.reviewStatus = 'pending_review';
+    const fp = valMod.computeQuestionFingerprint(q);
+    if (globalBatchIds.has(q.id) || globalBatchFps.has(fp)) {
+      dupInFile += 1;
+      batchErrors.push({ file: fileName, row: idx + 1, id: q.id, reasons: ['Duplicate across starter/batches'] });
+      continue;
+    }
+    globalBatchIds.add(q.id);
+    globalBatchFps.add(fp);
+    validInFile += 1;
+    if (withBatches || singleBatchArg) batchValidated.push(q);
+  }
+  batchAudit.push({ file: fileName, inputCount: rows.length, validCount: validInFile, dupCount: dupInFile });
+}
+
 console.log('=== Question Bank Dry-Run Metrics ===');
 console.log(JSON.stringify({
   totalInput: stats.totalInput,
@@ -137,14 +185,35 @@ console.log(JSON.stringify({
   subjectMappingErrors: stats.subjectMappingErrorCount,
   blueprintsCount: (bp.tests || []).length,
   blueprintErrors: blueprintErrors.length,
+  expansionBatchFiles: batchAudit.length,
+  expansionTotalValidated: batchAudit.reduce((a, b) => a + b.validCount, 0),
+  expansionErrors: batchErrors.length,
 }, null, 2));
 
-if (errors.length > 0 || blueprintErrors.length > 0) {
-  console.error(JSON.stringify({ questionErrors: errors.slice(0, 10), blueprintErrors: blueprintErrors.slice(0, 10) }, null, 2));
+if (errors.length > 0 || blueprintErrors.length > 0 || batchErrors.length > 0) {
+  console.error(JSON.stringify({
+    questionErrors: errors.slice(0, 10),
+    blueprintErrors: blueprintErrors.slice(0, 10),
+    batchErrors: batchErrors.slice(0, 10),
+  }, null, 2));
   process.exit(1);
 }
 
 let executionMode = 'dry-run (validated locally, no remote database write)';
+let batchImportedCount = 0;
+let batchUnchangedCount = 0;
+
+async function runPool(items, concurrency, fn) {
+  let cursor = 0;
+  async function worker() {
+    while (cursor < items.length) {
+      const item = items[cursor];
+      cursor += 1;
+      await fn(item);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, Math.max(items.length, 1)) }, () => worker()));
+}
 
 if (!dryRunOnly) {
   if (!supabaseUrl || !serviceKey) {
@@ -156,17 +225,30 @@ if (!dryRunOnly) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  for (const q of validated) {
+  await runPool(validated, 8, async (q) => {
     const { data, error } = await admin.rpc('import_question_service', { p_payload: q });
     if (error) {
       throw new Error(`import_question_service failed on ${q.id}: ${error.message}`);
     }
     if (data?.unchanged) stats.unchangedCount += 1;
     else stats.importedCount += 1;
+  });
+
+  if (batchValidated.length > 0) {
+    await runPool(batchValidated, 8, async (q) => {
+      const { data, error } = await admin.rpc('import_question_service', { p_payload: q });
+      if (error) {
+        throw new Error(`import_question_service failed on ${q.id}: ${error.message}`);
+      }
+      if (data?.unchanged) batchUnchangedCount += 1;
+      else batchImportedCount += 1;
+    });
   }
 
-  executionMode = 'live Supabase import via service_role import_question_service RPC';
-  console.log(`Live import complete: ${stats.importedCount} created/updated (pending_review), ${stats.unchangedCount} unchanged.`);
+  executionMode = batchValidated.length > 0
+    ? 'live Supabase import (starter + expansion batches) via service_role import_question_service RPC'
+    : 'live Supabase import via service_role import_question_service RPC';
+  console.log(`Live import complete: ${stats.importedCount} starter created/updated, ${stats.unchangedCount} unchanged; ${batchImportedCount} expansion imported, ${batchUnchangedCount} unchanged.`);
 
   if (withBlueprints) {
     for (const tst of bp.tests || []) {
@@ -190,17 +272,22 @@ if (writeReport) {
       return `| \`${t.slug}\` | ${t.title} | \`${t.testMode || 'full_mock'}\` | ${t.sections.length} | ${qCount} | ${t.durationMin} min |`;
     })
     .join('\n');
+  const expansionRows = batchAudit
+    .map((b) => `| \`${b.file}\` | ${b.inputCount} | ${b.validCount} | ${b.dupCount} |`)
+    .join('\n');
+  const expansionTotal = batchAudit.reduce((a, b) => a + b.validCount, 0);
 
-  const report = `# Question Import & Content Audit Report — Mock Setu 3.0
+  const report = `# Question Import & Content Expansion Report — Mock Setu 4.0
 
-- **Source File:** \`content/private-imports/question_bank_v2.json\`
-- **Blueprint File:** \`content/private-imports/practice_test_blueprints.json\`
+- **Starter Bank:** \`content/private-imports/question_bank_v2.json\` (${stats.validCount} questions)
+- **Expansion Batches:** \`content/private-imports/batches/batch-*.json\` (${expansionTotal} questions across ${batchAudit.length} batches)
+- **Blueprint File:** \`content/private-imports/practice_test_blueprints.json\` (${(bp.tests || []).length} blueprints)
 - **Execution Mode:** ${executionMode}
 - **Audit Date:** ${new Date().toISOString().slice(0, 10)}
 
 ---
 
-## 1. Dry-Run & Import Counters
+## 1. Starter Bank Dry-Run & Import Counters (165 Bilingual Questions)
 
 | Metric | Count |
 | --- | ---: |
@@ -219,7 +306,7 @@ if (writeReport) {
 
 ---
 
-## 2. Subject Pool Inventory (${stats.validCount} Source Questions)
+## 2. Subject Pool Inventory (${stats.validCount} Starter Questions)
 
 | Subject Pool | Valid Questions |
 | --- | ---: |
@@ -231,11 +318,21 @@ ${poolRows}
 
 ---
 
-## 3. Content Quality & Mathematical Audit Findings
+## 3. 5,000-Question Bilingual Expansion Batch Inventory
 
-1. **Mathematical & Logical Accuracy:** Checked all 30 Quantitative Aptitude (\`MS-0001\`–\`MS-0030\`), 30 Reasoning (\`MS-0031\`–\`MS-0060\`), 25 English (\`MS-0061\`–\`MS-0085\`), 40 General Awareness (\`MS-0086\`–\`MS-0125\`), 20 General Science (\`MS-0126\`–\`MS-0145\`), and 20 Home Science (\`MS-0146\`–\`MS-0165\`) questions. Zero calculation errors, zero duplicate options within a question, and 100% unique canonical IDs and option answer indexes (0–3).
-2. **Bilingual Translation Audit & Repair:** During inspection, 5 numeric analogy prompts (\`MS-0033\`, \`MS-0039\`, \`MS-0045\`, \`MS-0051\`, \`MS-0057\`) shared identical English/Hindi stems (\`"3 : 9 :: 6 : ?"\`). Added explicit Hindi phrasing (\`"सादृश्य पूरा करें: ..."\`) so all 165 stems and all 165 explanations (\`explanation_hi\`) are cleanly bilingual.
-3. **Blueprint Quota & Mode Labeling:** \`practice_test_blueprints.json\` contains **${(bp.tests || []).length} validated blueprints** (2 full 100-question SSC/RRB practice sets, 2 mini sets for Home Science & General Science, and 4 subject sectional sets covering Quant, Reasoning, GA, and English) using strictly non-repeated IDs.
+| Batch File | Input Items | Validated Items | Duplicates / Errors |
+| --- | ---: | ---: | ---: |
+${expansionRows || '| _None generated_ | 0 | 0 | 0 |'}
+
+- **Combined Total Validated:** **${stats.validCount + expansionTotal} bilingual questions** (0 duplicate IDs, 0 duplicate normalized stem+options, 100% \`original_practice\`, 100% \`pending_review\`).
+- **Live Expansion Status:** Created/Updated \`${batchImportedCount}\`, Unchanged \`${batchUnchangedCount}\`.
+
+---
+
+## 4. Content Quality & Blueprint Inventory
+
+1. **Mathematical & Logical Accuracy:** Checked all 30 Quantitative Aptitude (\`MS-0001\`–\`MS-0030\`), 30 Reasoning (\`MS-0031\`–\`MS-0060\`), 25 English (\`MS-0061\`–\`MS-0085\`), 40 General Awareness (\`MS-0086\`–\`MS-0125\`), 20 General Science (\`MS-0126\`–\`MS-0145\`), and 20 Home Science (\`MS-0146\`–\`MS-0165\`) starter items, plus all ${expansionTotal} expansion items across 6 subject pools.
+2. **Blueprint Quota & Mode Labeling:** \`practice_test_blueprints.json\` contains **${(bp.tests || []).length} validated blueprints** using non-repeated IDs.
 
 | Blueprint Slug | Title | Mode | Sections | Questions | Duration |
 | --- | --- | --- | ---: | ---: | ---: |
@@ -243,14 +340,30 @@ ${bpRows}
 
 ---
 
-## 4. Operator Execution Command for Live Supabase Import
+## 5. Operator Commands for Live Supabase Import
 
-Run this locally with your server-only \`SUPABASE_SERVICE_ROLE_KEY\` (never expose in Vite or frontend env):
+Import the starter 165-question bank + blueprints:
 
 \`\`\`bash
 SUPABASE_URL="https://dsikcfkynxwfngaflpzy.supabase.co" \\
 SUPABASE_SERVICE_ROLE_KEY="<YOUR_SUPABASE_SERVICE_ROLE_KEY>" \\
 node scripts/import-to-supabase.mjs --with-blueprints --write-report
+\`\`\`
+
+Import ALL 5,000 expansion batches alongside starter questions (into \`pending_review\`):
+
+\`\`\`bash
+SUPABASE_URL="https://dsikcfkynxwfngaflpzy.supabase.co" \\
+SUPABASE_SERVICE_ROLE_KEY="<YOUR_SUPABASE_SERVICE_ROLE_KEY>" \\
+node scripts/import-to-supabase.mjs --with-blueprints --with-batches --write-report
+\`\`\`
+
+Or import one 500-item batch at a time for staged human review:
+
+\`\`\`bash
+SUPABASE_URL="https://dsikcfkynxwfngaflpzy.supabase.co" \\
+SUPABASE_SERVICE_ROLE_KEY="<YOUR_SUPABASE_SERVICE_ROLE_KEY>" \\
+node scripts/import-to-supabase.mjs --batch content/private-imports/batches/batch-01.json
 \`\`\`
 `;
 

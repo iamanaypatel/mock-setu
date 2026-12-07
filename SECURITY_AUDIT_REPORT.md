@@ -1,42 +1,44 @@
-# Security Audit Report — Mock Setu 3.0
+# Security Audit Report — Mock Setu 4.0
 
-**Audit Scope:** Full PostgreSQL Schema, RLS Policies, `SECURITY DEFINER` RPCs, Trigger Guards, Vite Frontend, Auth Flows, Private Importer, and Vercel HTTP Headers.  
+**Audit Scope:** Full PostgreSQL Schema (`001`–`008`), RLS Policies, `SECURITY DEFINER` RPCs, Trigger Guards, Vite Frontend, Auth Flows (PKCE + 6-Digit Email OTP), Safe PWA (`manifest.webmanifest` + `sw.js`), 5,165-Item Private Import Isolation, and Vercel HTTP Headers.  
 **Verification Date:** 2026-12-07
 
 ---
 
-## 1. Critical Vulnerabilities Found & Remediated
+## 1. Critical Vulnerabilities Found & Remediated Across 3.0 -> 4.0
 
 | Finding | Severity | Remediation | Verification Evidence |
 | --- | --- | --- | --- |
-| Broad `REVOKE ALL ON ALL TABLES` stripped `SELECT` on `public_published_tests_summary` | High | Moved `GRANT SELECT ON public.public_published_tests_summary TO anon, authenticated, service_role` after table revocations (`002_rls_and_grants.sql`) | Verified in PostgreSQL 16 `rls_and_rpc.test.mjs` & live Supabase probe (`VIEW_HTTP:200`) |
-| Anonymous catalog RLS failed on `has_staff_role(auth.uid())`; `get_user_role(uid)` allowed role enumeration | High | Added zero-arg `current_user_is_staff()` for `anon`-safe RLS, restricted `get_user_role(uuid)` to own UID / admin / owner / service_role (`002_rls_and_grants.sql`) | Verified `anon` reads catalog while `get_user_role(other_uid)` fails with `FORBIDDEN` and `has_staff_role(other_uid)` returns `false` |
-| `GRANT ALL` leaked `TRUNCATE`, `REFERENCES`, `TRIGGER` to `authenticated` | High | Removed `GRANT ALL`, issued explicit minimal DML grants, explicitly revoked `TRUNCATE, REFERENCES, TRIGGER` (`002_rls_and_grants.sql`) | `information_schema.role_table_grants` check returns **0** rows |
-| Direct table mutations could bypass question review & `publish_test` gates | Critical | Revoked direct `INSERT/UPDATE/DELETE` on `questions`, `question_versions`, `tests`, `test_versions`, `test_sections`, `test_question_mapping`, `review_events`, `audit_logs`; enforced `BEFORE` triggers (`002`, `005`) | Direct updates raise `permission denied` or `WORKFLOW_BYPASS_DENIED` |
-| Non-owner `admin` could update/delete existing `owner` role row | Critical | Added `trg_enforce_owner_protection` trigger + `set_user_role_cms` owner guard preventing non-owner deletion/demotion and last-owner removal (`006`) | Tested in `rls_and_rpc.test.mjs` Migration 006 suite (admin denied `FORBIDDEN`, last owner protected `OWNER_PROTECTION`) |
-| `pgcrypto` functions failed unless `extensions` schema was in `search_path` | High | Added `extensions` schema initialization (`001`) + pinned `SET search_path = public, private_assessment, extensions` (`003`, `005`, `006`) | Guest SHA-256 token issuance/resolution succeeds in isolated schema |
-| Private CLI importer targeted unexposed `private_assessment` PostgREST schema | High | Switched [import-to-supabase.mjs](scripts/import-to-supabase.mjs) to `service_role`-only `import_question_service` RPC (`005`, `006`) | `anon` & `owner` denied `permission denied`; `service_role` succeeds idempotently |
+| Broad `REVOKE ALL ON ALL TABLES` stripped `SELECT` on `public_published_tests_summary` | High | Restored `GRANT SELECT ON public.public_published_tests_summary TO anon, authenticated, service_role` after table revocations (`002`) | Verified in PostgreSQL 16 `rls_and_rpc.test.mjs` & live Supabase REST (`200 OK`) |
+| Anonymous catalog RLS failed on `has_staff_role(auth.uid())`; `get_user_role(uid)` allowed role enumeration | High | Added zero-arg `current_user_is_staff()`, restricted `get_user_role(uuid)` & `has_staff_role(uuid)` (`002`) | Verified `anon` reads catalog while `get_user_role(other_uid)` raises `FORBIDDEN` |
+| `GRANT ALL` leaked `TRUNCATE`, `REFERENCES`, `TRIGGER` to `authenticated` | High | Removed `GRANT ALL`, issued explicit minimal DML grants, revoked unsafe privileges (`002`) | `information_schema.role_table_grants` check returns **0** rows |
+| Direct table mutations could bypass question review & `publish_test` gates | Critical | Revoked direct writes on workflow tables + enforced `BEFORE` triggers (`002`, `005`) | Direct mutations fail with `permission denied` or `WORKFLOW_BYPASS_DENIED` |
+| Non-owner `admin` could update/delete existing `owner` role row | Critical | Added `trg_enforce_owner_protection` trigger + `set_user_role_cms` owner guard (`006`) | Tested in `rls_and_rpc.test.mjs` (admin denied `FORBIDDEN`, last owner protected) |
+| PostgREST thenable builders crashed on `.catch()` during auth callback/profile sync | High | Replaced invalid promise chaining with `async/await` & `try/catch` (`authService.js`, `cbtView.js`) | Verified in `core.test.mjs` static hygiene scan (`15/15`) |
+| Duplicate PKCE code exchange & fragile email recovery links prefetched by mail scanners | Critical | Unified single client + automatic URL detection (`detectSessionInUrl`), plus switched password reset to 6-digit Email OTP (`reset_password.html` uses `{{ .Token }}`) | Verified in `core.test.mjs` & `browser-e2e.test.mjs` (`4/4`) |
+| CMS full-table scans (`SELECT id` / `OFFSET` pagination) would degrade at 100k+ questions | Medium | Added Migration `008` composite + GIN FTS indexes (`idx_questions_cms_keyset`, `idx_question_versions_fts`) and keyset-paginated `list_questions_paginated_cms`; chunked duplicate checks in CMS Bulk Import | Verified in PG 16 (`rls_and_rpc.test.mjs` Migration `008` non-overlapping keyset pages) |
+| PWA caching could accidentally store authenticated pages, tokens, or answer keys | Critical | `public/sw.js` strictly bypasses non-GET, cross-origin (`*.supabase.co`), `Authorization` requests, navigations (`mode === 'navigate'`), `/rest/`, `/auth/`, `/admin`, `/dashboard`, `/attempt`, `/results` — caching ONLY static `/assets/*` & `manifest.webmanifest` | Verified by `verify-dist.mjs` + `smoke-http.test.mjs` + `vercel.json` `Cache-Control: no-cache, no-store` on `/sw.js` |
+| Student mistake reattempt / bookmark previews must never leak unpublished items or answer keys | High | `get_student_dashboard_analytics()` returns published bookmark stems only (zero `answer_keys` join); `start_attempt` validates `questionIds` against `review_status = 'published' AND deleted_at IS NULL` | Verified in PG 16 Migration `008` test (`UNPUB-M8-1` excluded, `correct_index` absent) |
 
 ---
 
-## 2. Database & API Security Matrix
+## 2. Database, RBAC & Isolation Matrix
 
 | Control Area | Implementation | Verified Status |
 | --- | --- | --- |
-| Answer-Key Isolation | Stored strictly in `private_assessment.answer_keys` (zero `anon`/`authenticated` grants); joined only inside `finalize_attempt` & post-submission `get_review` | Implemented and tested (local PG 16) |
-| Cross-User Attempt Isolation | `attempts`, `attempt_items`, `responses`, `attempt_results`, `get_my_mistakes` check `auth.uid() = user_id` or SHA-256 `guest_token` match | Implemented and tested (local PG 16) |
-| Server-Side Timing & Concurrency | `save_responses` rejects `now() > deadline_at`, locked sections, stale `sync_seq`; `finalize_attempt` uses `FOR UPDATE` + exact GCD rational arithmetic | Implemented and tested (local PG 16) |
-| Rate Limiting & Abuse Controls | `private_assessment.check_rate_limit` throttles guest token creation (`30/hr`), attempt starts (`15/day` guest, `60/hr` user), and issue reports (`20/hr`) | Implemented and tested (local PG 16) |
-| Audit Logging | `upsert_question_cms`, `transition_question_status`, `publish_test`, `set_user_role_cms`, `upsert_*_cms`, and `import_question_service` write immutable rows to `audit_logs` | Implemented and tested (local PG 16) |
+| Answer-Key Isolation | Stored strictly in `private_assessment.answer_keys` (zero `anon`/`authenticated` grants); exposed only post-submission inside `get_review` / `get_my_mistakes` | Verified in PostgreSQL 16 (`12/12`) |
+| Cross-User Attempt & Analytics Isolation | `attempts`, `attempt_items`, `responses`, `attempt_results`, `get_my_mistakes`, `get_student_dashboard_analytics` enforce `auth.uid() = user_id` or SHA-256 `guest_token` match | Verified in PostgreSQL 16 (`12/12`) |
+| Server-Side Timing & Rational Scoring | `save_responses` rejects `now() > deadline_at`, locked sections, stale `sync_seq`; `finalize_attempt` uses `FOR UPDATE` + exact GCD fraction math | Verified in PostgreSQL 16 (`12/12`) |
+| Resource Workflow Security | `upsert_resource_cms` sanitizes `source_url` (`^https?://`), restricts editors to `pending_review` max, allows reviewers/admins/owners to publish, writes `audit_logs` | Verified in PostgreSQL 16 (`12/12`) |
+| Rate Limiting & Owner Protection | `private_assessment.check_rate_limit` throttles guest starts (`15/day`), user starts (`60/hr`), reports (`20/hr`); `trg_enforce_owner_protection` locks `owner` rows | Verified in PostgreSQL 16 (`12/12`) |
 
 ---
 
-## 3. Frontend & Deployment Security Matrix
+## 3. Frontend, Bundle Hygiene & HTTP Security Matrix
 
 | Control Area | Implementation | Verified Status |
 | --- | --- | --- |
-| XSS & Injection Prevention | All UI text assigned via DOM `textContent`; KaTeX uses `trust: false`; question validator rejects `<script>`, `<iframe>`, `on*=`, and `javascript:` media URLs | Implemented and tested (`tests/unit/core.test.mjs`, `browser-e2e.test.mjs`) |
-| Bundle Secret & Answer Hygiene | `vite.config.js` disables production source maps; `scripts/verify-dist.mjs` checks all `dist/` artifacts for `SUPABASE_SERVICE_ROLE_KEY`, `.sql`, `.map`, and private question bank leaks | Implemented and tested (`72` artifacts clean) |
-| Security HTTP Headers | `vercel.json` enforces `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and `X-Robots-Tag: noindex, nofollow` on sensitive routes | Configured & deployed on Vercel Hobby |
-| Password Reset & Auth Safety | Client signup gated behind `VITE_ENABLE_PUBLIC_SIGNUP` until SMTP verified; recovery tokens handled on `/login?recovery=1`; zero hardcoded passwords | Implemented & UI recovery tested |
-| Unresolved External Gates | Live Supabase requires executing `006`, `OWNER_SETUP.sql`, Auth redirect URLs, and importing/approving starter bank | **Blocked by operator configuration** |
+| XSS & Injection Prevention | All UI text assigned via DOM `textContent`; KaTeX uses `trust: false`; question/resource validators reject `<script>`, `<iframe>`, `on*=`, and `javascript:` URLs | Tested (`core.test.mjs`, `browser-e2e.test.mjs`) |
+| Bundle Secret & 5,165-Item Bank Isolation | `vite.config.js` disables production source maps; `scripts/verify-dist.mjs` checks all `dist/` artifacts for `SUPABASE_SERVICE_ROLE_KEY`, `.sql`, `.map`, `MS-0001`, and `MS4-*` batch IDs | Passed (`78` artifacts clean) |
+| Vercel CSP & Headers | Strict CSP (`default-src 'self'`, `script-src 'self'`, `manifest-src 'self'`, `worker-src 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `nosniff`, `X-Robots-Tag: noindex` on private routes, `/sw.js` & `/manifest.webmanifest` excluded from SPA fallback rewrites | Configured in `vercel.json` |
+| External Operator Configuration Gates | Live Supabase requires running `008` (plus `006`/`007` if not yet executed), running CLI `import-to-supabase.mjs`, approving/publishing in `/admin`, & uploading 8 email templates | Documented in `LAUNCH_CHECKLIST.md` & `PRODUCTION_DEPLOYMENT_GUIDE.md` |

@@ -56,7 +56,7 @@ async function main() {
   const url = env.VITE_SUPABASE_URL || '';
   const key = env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
 
-  const basePaths = ['/', '/exams', '/test-series', '/daily', '/pyqs', '/study', '/current-affairs', '/about', '/contact', '/privacy', '/terms'];
+  const basePaths = ['/', '/exams', '/test-series', '/daily', '/pyqs', '/study', '/current-affairs', '/about', '/contact', '/privacy', '/terms', '/disclaimer'];
   let dynamicPaths = [];
 
   if (url && key) {

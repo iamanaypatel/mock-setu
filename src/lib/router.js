@@ -57,7 +57,15 @@ export function updateRouteSeo({ title, description, pathname = '/' }) {
     document.head.appendChild(canon);
   }
   const cleanPath = pathname.startsWith('/') ? pathname : `/${pathname}`;
-  canon.href = `${cfg.siteUrl || globalThis.location?.origin || ''}${cleanPath}`;
+  const canonicalUrl = `${cfg.siteUrl || globalThis.location?.origin || ''}${cleanPath}`;
+  canon.href = canonicalUrl;
+
+  const ogTitle = document.querySelector('meta[property="og:title"]');
+  if (ogTitle) ogTitle.setAttribute('content', document.title);
+  const ogDesc = document.querySelector('meta[property="og:description"]');
+  if (ogDesc) ogDesc.setAttribute('content', descMeta.content);
+  const ogUrl = document.querySelector('meta[property="og:url"]');
+  if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
 
   const firstSeg = cleanPath.split('/').filter(Boolean)[0] || '';
   let robotsMeta = document.querySelector('meta[name="robots"]');

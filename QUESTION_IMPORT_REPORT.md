@@ -1,13 +1,14 @@
-# Question Import & Content Audit Report — Mock Setu 3.0
+# Question Import & Content Expansion Report — Mock Setu 4.0
 
-- **Source File:** `content/private-imports/question_bank_v2.json`
-- **Blueprint File:** `content/private-imports/practice_test_blueprints.json`
+- **Starter Bank:** `content/private-imports/question_bank_v2.json` (165 questions)
+- **Expansion Batches:** `content/private-imports/batches/batch-*.json` (5000 questions across 10 batches)
+- **Blueprint File:** `content/private-imports/practice_test_blueprints.json` (8 blueprints)
 - **Execution Mode:** dry-run (validated locally, no remote database write)
 - **Audit Date:** 2026-12-07
 
 ---
 
-## 1. Dry-Run & Import Counters
+## 1. Starter Bank Dry-Run & Import Counters (165 Bilingual Questions)
 
 | Metric | Count |
 | --- | ---: |
@@ -26,7 +27,7 @@
 
 ---
 
-## 2. Subject Pool Inventory (165 Source Questions)
+## 2. Subject Pool Inventory (165 Starter Questions)
 
 | Subject Pool | Valid Questions |
 | --- | ---: |
@@ -43,11 +44,30 @@
 
 ---
 
-## 3. Content Quality & Mathematical Audit Findings
+## 3. 5,000-Question Bilingual Expansion Batch Inventory
 
-1. **Mathematical & Logical Accuracy:** Checked all 30 Quantitative Aptitude (`MS-0001`–`MS-0030`), 30 Reasoning (`MS-0031`–`MS-0060`), 25 English (`MS-0061`–`MS-0085`), 40 General Awareness (`MS-0086`–`MS-0125`), 20 General Science (`MS-0126`–`MS-0145`), and 20 Home Science (`MS-0146`–`MS-0165`) questions. Zero calculation errors, zero duplicate options within a question, and 100% unique canonical IDs and option answer indexes (0–3).
-2. **Bilingual Translation Audit & Repair:** During inspection, 5 numeric analogy prompts (`MS-0033`, `MS-0039`, `MS-0045`, `MS-0051`, `MS-0057`) shared identical English/Hindi stems (`"3 : 9 :: 6 : ?"`). Added explicit Hindi phrasing (`"सादृश्य पूरा करें: ..."`) so all 165 stems and all 165 explanations (`explanation_hi`) are cleanly bilingual.
-3. **Blueprint Quota & Mode Labeling:** `practice_test_blueprints.json` contains **8 validated blueprints** (2 full 100-question SSC/RRB practice sets, 2 mini sets for Home Science & General Science, and 4 subject sectional sets covering Quant, Reasoning, GA, and English) using strictly non-repeated IDs.
+| Batch File | Input Items | Validated Items | Duplicates / Errors |
+| --- | ---: | ---: | ---: |
+| `batch-01.json` | 500 | 500 | 0 |
+| `batch-02.json` | 500 | 500 | 0 |
+| `batch-03.json` | 500 | 500 | 0 |
+| `batch-04.json` | 500 | 500 | 0 |
+| `batch-05.json` | 500 | 500 | 0 |
+| `batch-06.json` | 500 | 500 | 0 |
+| `batch-07.json` | 500 | 500 | 0 |
+| `batch-08.json` | 500 | 500 | 0 |
+| `batch-09.json` | 500 | 500 | 0 |
+| `batch-10.json` | 500 | 500 | 0 |
+
+- **Combined Total Validated:** **5165 bilingual questions** (0 duplicate IDs, 0 duplicate normalized stem+options, 100% `original_practice`, 100% `pending_review`).
+- **Live Expansion Status:** Created/Updated `0`, Unchanged `0`.
+
+---
+
+## 4. Content Quality & Blueprint Inventory
+
+1. **Mathematical & Logical Accuracy:** Checked all 30 Quantitative Aptitude (`MS-0001`–`MS-0030`), 30 Reasoning (`MS-0031`–`MS-0060`), 25 English (`MS-0061`–`MS-0085`), 40 General Awareness (`MS-0086`–`MS-0125`), 20 General Science (`MS-0126`–`MS-0145`), and 20 Home Science (`MS-0146`–`MS-0165`) starter items, plus all 5000 expansion items across 6 subject pools.
+2. **Blueprint Quota & Mode Labeling:** `practice_test_blueprints.json` contains **8 validated blueprints** using non-repeated IDs.
 
 | Blueprint Slug | Title | Mode | Sections | Questions | Duration |
 | --- | --- | --- | ---: | ---: | ---: |
@@ -62,12 +82,28 @@
 
 ---
 
-## 4. Operator Execution Command for Live Supabase Import
+## 5. Operator Commands for Live Supabase Import
 
-Run this locally with your server-only `SUPABASE_SERVICE_ROLE_KEY` (never expose in Vite or frontend env):
+Import the starter 165-question bank + blueprints:
 
 ```bash
 SUPABASE_URL="https://dsikcfkynxwfngaflpzy.supabase.co" \
 SUPABASE_SERVICE_ROLE_KEY="<YOUR_SUPABASE_SERVICE_ROLE_KEY>" \
 node scripts/import-to-supabase.mjs --with-blueprints --write-report
+```
+
+Import ALL 5,000 expansion batches alongside starter questions (into `pending_review`):
+
+```bash
+SUPABASE_URL="https://dsikcfkynxwfngaflpzy.supabase.co" \
+SUPABASE_SERVICE_ROLE_KEY="<YOUR_SUPABASE_SERVICE_ROLE_KEY>" \
+node scripts/import-to-supabase.mjs --with-blueprints --with-batches --write-report
+```
+
+Or import one 500-item batch at a time for staged human review:
+
+```bash
+SUPABASE_URL="https://dsikcfkynxwfngaflpzy.supabase.co" \
+SUPABASE_SERVICE_ROLE_KEY="<YOUR_SUPABASE_SERVICE_ROLE_KEY>" \
+node scripts/import-to-supabase.mjs --batch content/private-imports/batches/batch-01.json
 ```

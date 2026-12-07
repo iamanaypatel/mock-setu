@@ -1,105 +1,70 @@
-# Production Deployment & Operations Guide — Mock Setu 3.0
+# Production Deployment & Operations Guide — Mock Setu 4.0
 
-**Architecture:** Vercel Hobby (Frontend Vite Static + SPA Rewrites) + Supabase Free (PostgreSQL 15/16 + Auth + RLS + `SECURITY DEFINER` RPCs) + GitHub.
+**Architecture:** Vercel Hobby (Frontend Vite Static + Safe PWA + SPA Rewrites) + Supabase Free (PostgreSQL 15/16 + Auth + RLS + `SECURITY DEFINER` RPCs) + GitHub.
 
 > **Important Free-Tier Notice:** Configured strictly for personal/non-commercial deployment on Vercel Hobby and Supabase Free. Inactive Supabase Free projects pause after 7 days of zero activity; never run synthetic heartbeat traffic.
 
 ---
 
-## 1. Existing Database Upgrade (Migrations 001–005 Already Executed)
+## 1. Existing Database Upgrade (Non-Destructive Incremental Migrations)
 
-**Do NOT blindly rerun migrations 001–005 on an already-migrated database.** Run **only** the incremental migrations in order:
+**Do NOT rerun migrations 001–005 on your existing migrated database.** Run only any incremental migrations not yet applied, in order, inside **Supabase Dashboard → SQL Editor** (`https://dsikcfkynxwfngaflpzy.supabase.co`):
 
-1. Open **Supabase Dashboard → SQL Editor** (`https://dsikcfkynxwfngaflpzy.supabase.co`).
-2. Paste and execute **`supabase/migrations/006_production_hardening_and_admin.sql`** (if not yet executed):
-   - Adds `trg_enforce_owner_protection` (blocks non-owner admins from deleting or demoting an owner).
-   - Installs `get_admin_overview_stats_cms`, `list_user_directory_cms`, `set_user_role_cms`, `bulk_transition_questions_cms`, `upsert_category_cms`, `upsert_subject_cms`, `upsert_topic_cms`, `upsert_exam_full_cms`, `get_my_mistakes`, and passage/image support.
-3. Paste and execute **`supabase/migrations/007_auth_profiles_and_avatars.sql`**:
-   - Adds sanitized `avatar_url` column (`http`/`https` check) on `public.profiles`.
-   - Installs `private_assessment.handle_new_auth_user()` trigger on `auth.users` to auto-create student profiles, sync Google name/avatar, and assign `'learner'` role only (`ON CONFLICT DO NOTHING`, keeping existing `owner`/`admin`/`editor`/`reviewer` roles intact and ignoring OAuth/frontend role claims).
-   - Executes `NOTIFY pgrst, 'reload schema';`.
+1. **`supabase/migrations/006_production_hardening_and_admin.sql`** (if not yet executed): Owner protection, admin KPIs, taxonomy/exam pattern CMS, mistake notebook.
+2. **`supabase/migrations/007_auth_profiles_and_avatars.sql`** (if not yet executed): Auto student profile + sanitized Google avatar + `'learner'` default role trigger.
+3. **`supabase/migrations/008_mock_setu_4_scale_and_analytics.sql`** (**New in 4.0**):
+   - Installs composite & GIN full-text indexes for **100,000+ question scalability** (`idx_questions_cms_keyset`, `idx_question_versions_fts`, etc.).
+   - Installs keyset-paginated `list_questions_paginated_cms` (zero `OFFSET` scans), full bilingual resource CMS (`upsert_resource_cms`, `list_resources_cms`), enriched `list_user_directory_cms`, student streak/subject-mastery/bookmark analytics (`get_student_dashboard_analytics`), and targeted `questionIds` / `topic` filtering in `start_attempt`.
+   - Preserves all existing data, OAuth sessions, 6-digit Email OTP settings, roles, and answer-key isolation.
 
-*(For a brand-new empty Supabase project, execute `supabase/migrations/001` through `007` in order, or `PRODUCTION_FIX.sql` followed by `006_production_hardening_and_admin.sql` and `007_auth_profiles_and_avatars.sql`.)*
+*(Note: For a brand-new empty PostgreSQL/Supabase instance, **`supabase/ALL_IN_ONE_SETUP.sql`** contains consolidated setup for migrations `001` through `008` cleanly.)*
 
 ---
 
-## 2. Bootstrap the Primary Owner Account (`OWNER_SETUP.sql`)
+## 2. Import Starter 165 Questions, Blueprints & Optional 5,000-Question Batches
 
-1. Open **Supabase Dashboard → Authentication → Users** and create/sign in with your real personal owner email and strong password (enable MFA).
-2. Open **`OWNER_SETUP.sql`**, replace `<YOUR_OWNER_EMAIL>` with that exact email, and run it once in **SQL Editor**.
-   - Verifies/creates your `public.profiles` row.
-   - Grants `owner` inside `public.user_roles`.
-   - Writes an immutable `audit_logs` entry (`bootstrap_owner`).
-3. Confirm sign-in works at `https://mock-setu-jet.vercel.app/login` and `/admin` opens the Owner Dashboard (`0. Overview`, `5. Users & Roles`).
-
----
-
-## 3. Import the 165 Questions & Draft Blueprints Securely
-
-Run locally using your server-only `SUPABASE_SERVICE_ROLE_KEY` (never expose it in `.env.local` as `VITE_*` or push to GitHub):
+Run locally using your server-only `SUPABASE_SERVICE_ROLE_KEY` (never expose it in `VITE_*` client variables or commit secrets):
 
 ```bash
-# Step A: Verify dry-run validation metrics locally
-node scripts/import-to-supabase.mjs --dry-run --write-report
+# Step A: Verify dry-run validation metrics locally (validates starter 165 + 5,000 batches)
+npm run import:dry-run
 
-# Step B: Execute live atomic import into private_assessment + pending_review queue
+# Step B: Import the validated 165 starter bank + 8 draft test blueprints
 SUPABASE_URL="https://dsikcfkynxwfngaflpzy.supabase.co" \
 SUPABASE_SERVICE_ROLE_KEY="<YOUR_SUPABASE_SERVICE_ROLE_KEY>" \
 node scripts/import-to-supabase.mjs --with-blueprints --write-report
+
+# Step C (Staged Expansion): Import 500-item bilingual batches (pending_review queue)
+SUPABASE_URL="https://dsikcfkynxwfngaflpzy.supabase.co" \
+SUPABASE_SERVICE_ROLE_KEY="<YOUR_SUPABASE_SERVICE_ROLE_KEY>" \
+node scripts/import-to-supabase.mjs --batch content/private-imports/batches/batch-01.json
+
+# Or import all 10 batches (5,000 items) at once into pending_review:
+SUPABASE_URL="https://dsikcfkynxwfngaflpzy.supabase.co" \
+SUPABASE_SERVICE_ROLE_KEY="<YOUR_SUPABASE_SERVICE_ROLE_KEY>" \
+node scripts/import-to-supabase.mjs --with-blueprints --with-batches --write-report
 ```
 
 ---
 
-## 4. Review, Approve & Publish Tests
+## 3. Admin Review, Resource Publishing & Test Publication
 
-1. Sign in as Owner at `https://mock-setu-jet.vercel.app/admin`.
-2. Open **1. Questions & Review**:
-   - Inspect questions, stems, Hindi translations, and explanations.
-   - Select reviewed items and click **Bulk Approve** (`transition_question_status`).
-3. Open **3. Test Builder & Publish**:
-   - Inspect imported draft blueprints (`ssc-style-practice-01`, `rrb-ntpc-style-practice-01`, `quant-sectional-01`, `reasoning-sectional-01`, `ga-sectional-01`, `english-sectional-01`, `home-science-mini-01`, `general-science-mini-01`) or create custom tests.
-   - Click **Verify Quotas & Publish Test** (`publish_test` RPC verifies exact section quotas and `approved`/`published` status on every question).
-   - Alternatively, from CLI: `SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/manage-tests.mjs publish --slug <slug>`.
-4. Open **4. Exams & Taxonomy** and mark exams public (`is_public = true`) after verifying exam patterns/sources.
+1. Sign in as Owner/Reviewer at `https://mock-setu-jet.vercel.app/admin`.
+2. **Tab `1. Questions & Review`:** Search by ID, topic, or English/Hindi stem keywords, filter by pool/difficulty/status across 100k+ scale, inspect bilingual translations/explanations, and click **Approve** or **Bulk Approve**.
+3. **Tab `3. Test Builder & Publish`:** Open imported draft blueprints (`ssc-style-practice-01`, `rrb-ntpc-style-practice-01`, sectional & mini sets) or build new full-length/sectional/topic/PYQ tests -> **Verify Quotas & Publish Test** (`publish_test`).
+4. **Tab `4. Exams & Taxonomy`:** Verify official source URLs/dates on `exam_versions` and toggle `Make Public` on ready exams.
+5. **Tab `5. Resources & PYQs`:** Create, edit, and publish bilingual Study Notes, Formula Sheets, Exam Syllabi, Verified PYQs (with official `source_url` & `fact_checked_at`), and Current Affairs.
+6. **Tab `6. Users & Roles`:** Review learner mock counts & accuracy metrics alongside staff/owner role controls.
 
 ---
 
-## 5. Authentication, Google OAuth (PKCE) & Email Configuration
+## 4. Authentication, Custom Gmail SMTP & 6-Digit Email OTP
 
-1. In **Supabase Dashboard → Authentication → URL Configuration**:
-   - **Site URL:** `https://mock-setu-jet.vercel.app`
-   - **Redirect URLs (add all four exact entries):**
-     - `https://mock-setu-jet.vercel.app/auth/callback`
-     - `https://mock-setu-jet.vercel.app/**`
-     - `http://localhost:5173/auth/callback` (local dev)
-     - `http://localhost:5173/**` (local dev)
-2. In **Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client IDs**:
-   - Ensure **Authorized redirect URIs** includes `https://dsikcfkynxwfngaflpzy.supabase.co/auth/v1/callback`.
-   - Store the Google Client ID and Client Secret **only** inside **Supabase Dashboard → Authentication → Providers → Google** (never expose Client Secret in frontend files or Vercel env).
-3. With `VITE_ENABLE_PUBLIC_SIGNUP=true` and `VITE_ENABLE_GOOGLE_OAUTH=true` active on Vercel:
-   - New Email & Google signups automatically create `public.profiles` and assign `'learner'` via Migration `007`.
-   - Students can link Google to an existing email account from `/dashboard` (`Link Google Account`) cleanly without duplicate accounts.
-   - Always sign in via canonical `https://mock-setu-jet.vercel.app` (or `http://localhost:5173` locally) because browser `localStorage` isolates PKCE verifiers strictly by origin; avoid starting OAuth on temporary `*.vercel.app` preview subdomains unless that preview origin is also added to Supabase Redirect URLs.
-   - Configure a custom transactional SMTP provider under **Authentication → SMTP Settings** (Resend, AWS SES, Postmark, Brevo, etc.) and upload all 8 branded templates from `supabase/email-templates/` using [`EMAIL_SETUP.md`](EMAIL_SETUP.md) before large-scale public traffic so verification and password-reset emails do not hit Supabase's default hourly rate cap.
+- Preserve existing working Google OAuth PKCE settings (`https://mock-setu-jet.vercel.app/auth/callback`), custom Gmail SMTP sender (`Mock Setu`), 6-digit OTP recovery (`VITE_SUPABASE_OTP_LENGTH=6`), and branded templates in `supabase/email-templates/` (upload via **Supabase Dashboard → Authentication → Email Templates**, using `{{ .Token }}` OTP inside `reset_password.html`). Details in [`EMAIL_SETUP.md`](EMAIL_SETUP.md).
 
 ---
 
-## 6. Vercel Hobby Deployment Configuration
+## 5. Vercel Hobby Deployment & Safe PWA Headers
 
-- **Framework Preset:** `Vite`
-- **Node.js Version:** `22.x` (pinned in `package.json` `"engines": { "node": "22.x" }`)
-- **Install Command:** `npm ci`
-- **Build Command:** `npm run build`
-- **Output Directory:** `dist`
-- **Configured Public Environment Variables:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SITE_URL`, `VITE_ENABLE_PUBLIC_SIGNUP`, `VITE_ENABLE_GOOGLE_OAUTH`, `VITE_SUPPORT_CONTACT`
-
----
-
-## 7. Backup & Rollback Strategy
-
-1. **Before Any Migration:** Take a logical dump using `pg_dump` (via direct Postgres connection string or Supabase Dashboard daily backup):
-   ```bash
-   pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --file="backup_$(date +%Y%m%d_%H%M).dump"
-   ```
-2. **Rollback Schema Issues:** Restore into a clean staging branch first (`pg_restore`) and run `npm run test:rls`. Because `001`–`007` never drop or truncate user tables, schema fixes can also be rolled forward cleanly via `008_*.sql`.
-3. **Frontend Instant Rollback:** In Vercel Dashboard → **Deployments**, click **Promote to Production** on any prior verified deployment.
+- **Framework:** `Vite` (`outputDirectory: "dist"`, `buildCommand: "npm run build"`, Node `22.x`).
+- **PWA Safety (`vercel.json` + `public/sw.js`):** `/manifest.webmanifest` and `/sw.js` are excluded from SPA HTML rewrites; `/sw.js` carries `Cache-Control: no-cache, no-store, must-revalidate` and strictly caches only static `/assets/*` while bypassing `/admin`, `/dashboard`, `/attempt`, `/results`, `/auth/`, and `/rest/`.

@@ -1,9 +1,9 @@
 {
   "name": "mock-setu",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
-  "description": "Mock Setu 3.0 — Bilingual Indian Competitive-Exam CBT Practice Platform (Vite + Supabase PostgreSQL/Auth/RLS/RPC)",
+  "description": "Mock Setu 4.0 — Bilingual Indian Competitive-Exam CBT Practice Platform (Vite + Supabase PostgreSQL/Auth/RLS/RPC)",
   "scripts": {
     "dev": "vite",
     "build": "node scripts/generate-sitemap.mjs && vite build && node scripts/verify-dist.mjs",
@@ -14,6 +14,8 @@
     "test:browser": "node --test tests/e2e/browser-e2e.test.mjs",
     "test": "npm run test:unit && npm run test:rls && npm run build && npm run test:e2e && npm run test:browser",
     "import:private": "node scripts/import-to-supabase.mjs",
+    "import:dry-run": "node scripts/import-to-supabase.mjs --dry-run --with-batches --write-report",
+    "generate:batches": "node scripts/generate-question-batches.mjs",
     "sitemap:generate": "node scripts/generate-sitemap.mjs"
   },
   "engines": {
