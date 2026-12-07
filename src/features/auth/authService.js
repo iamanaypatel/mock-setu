@@ -9,9 +9,18 @@ import { sanitizeHttpUrl } from '../../lib/validation.js';
 
 const GUEST_TOKEN_KEY = 'mock_setu_guest_token_v3';
 const STAFF_ROLES = new Set(['owner', 'admin', 'editor', 'reviewer']);
+const VALID_ROLES = new Set(['owner', 'admin', 'editor', 'reviewer', 'learner']);
+const callbackFlights = new Map();
+const completedCallbacks = new Map();
 
 function resolveAppOrigin() {
   const cfg = getPublicConfig();
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    const host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return window.location.origin;
+    }
+  }
   return cfg.siteUrl || (typeof window !== 'undefined' ? window.location.origin : '');
 }
 
@@ -73,50 +82,116 @@ export async function ensureGuestToken() {
 }
 
 async function syncUserProfileSafe(client, user, currentProfile) {
-  const meta = extractUserProfileMeta(user);
-  const needsInsert = !currentProfile;
-  const needsNameFill = Boolean(currentProfile && ['Learner', 'User'].includes(currentProfile.display_name) && meta.displayName !== 'Learner');
-  const needsAvatarSync = Boolean(currentProfile && meta.avatarUrl && currentProfile.avatar_url !== meta.avatarUrl);
+  try {
+    const meta = extractUserProfileMeta(user);
+    const needsInsert = !currentProfile;
+    const needsNameFill = Boolean(
+      currentProfile && ['Learner', 'User', ''].includes(String(currentProfile.display_name || '').trim()) && meta.displayName !== 'Learner'
+    );
+    const supportsAvatarColumn = !currentProfile || Object.prototype.hasOwnProperty.call(currentProfile, 'avatar_url');
+    const needsAvatarSync = Boolean(
+      currentProfile && supportsAvatarColumn && meta.avatarUrl && currentProfile.avatar_url !== meta.avatarUrl
+    );
 
-  if (!needsInsert && !needsNameFill && !needsAvatarSync) return currentProfile;
+    if (!needsInsert && !needsNameFill && !needsAvatarSync) return currentProfile;
 
-  const payload = {
-    id: user.id,
-    display_name: needsInsert || needsNameFill ? meta.displayName : currentProfile.display_name,
-    ...(meta.avatarUrl ? { avatar_url: meta.avatarUrl } : {}),
-  };
+    const payload = {
+      id: user.id,
+      display_name: needsInsert || needsNameFill ? meta.displayName : currentProfile.display_name,
+      ...(meta.avatarUrl && supportsAvatarColumn ? { avatar_url: meta.avatarUrl } : {}),
+    };
 
-  let res = await client.from('profiles').upsert(payload, { onConflict: 'id' }).select('*').maybeSingle();
-  // Backward-compatible fallback if avatar_url column from migration 007 is not yet applied
-  if (res.error && /avatar_url/i.test(res.error.message || '')) {
-    res = await client
-      .from('profiles')
-      .upsert({ id: user.id, display_name: payload.display_name }, { onConflict: 'id' })
-      .select('*')
-      .maybeSingle();
+    let res = await client.from('profiles').upsert(payload, { onConflict: 'id' }).select('*').maybeSingle();
+    // Backward-compatible fallback if avatar_url column from migration 007 is not yet applied
+    if (res.error && /avatar_url/i.test(res.error.message || '')) {
+      res = await client
+        .from('profiles')
+        .upsert({ id: user.id, display_name: payload.display_name }, { onConflict: 'id' })
+        .select('*')
+        .maybeSingle();
+    }
+    if (res.error) {
+      console.warn('[MockSetu Auth] Profile sync failed:', res.error.message);
+      return currentProfile || null;
+    }
+    return res.data || currentProfile || null;
+  } catch (err) {
+    console.warn('[MockSetu Auth] Unexpected profile sync error:', err?.message || err);
+    return currentProfile || null;
   }
-  return res?.data || currentProfile || null;
 }
 
-export async function loadAuthSession(providedSession = null) {
-  const client = getSupabaseClient();
-  if (!client) return { user: null, session: null, role: 'anon', profile: null };
+async function fetchVerifiedUserRole(client, userId) {
+  try {
+    const { data, error } = await client.rpc('get_user_role', { p_uid: userId });
+    if (!error) {
+      return VALID_ROLES.has(data) ? data : 'learner';
+    }
+    console.warn('[MockSetu Auth] get_user_role RPC failed, verifying user_roles row:', error.message);
+    const directRes = await client
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (directRes.error) {
+      console.warn('[MockSetu Auth] Fallback role query failed:', directRes.error.message);
+      return 'learner';
+    }
+    return VALID_ROLES.has(directRes.data?.role) ? directRes.data.role : 'learner';
+  } catch (err) {
+    console.warn('[MockSetu Auth] Unexpected role lookup error:', err?.message || err);
+    return 'learner';
+  }
+}
 
-  const session = providedSession ?? (await client.auth.getSession()).data?.session ?? null;
+async function fetchUserProfile(client, userId) {
+  try {
+    const { data, error } = await client
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error) {
+      console.warn('[MockSetu Auth] Profile lookup failed:', error.message);
+      return null;
+    }
+    return data || null;
+  } catch (err) {
+    console.warn('[MockSetu Auth] Unexpected profile lookup error:', err?.message || err);
+    return null;
+  }
+}
+
+export async function loadAuthSession(providedSession = undefined, clientOverride = null) {
+  const client = clientOverride || getSupabaseClient();
+  if (!client || providedSession === null) {
+    return { user: null, session: null, role: 'anon', profile: null };
+  }
+
+  let session = providedSession;
+  if (session === undefined) {
+    const { data, error } = await client.auth.getSession();
+    if (error) {
+      console.warn('[MockSetu Auth] getSession failed:', error.message);
+      return { user: null, session: null, role: 'anon', profile: null };
+    }
+    session = data?.session || null;
+  }
+
   const user = session?.user || null;
   if (!user) return { user: null, session: null, role: 'anon', profile: null };
 
-  const [roleRes, profileRes] = await Promise.all([
-    client.rpc('get_user_role', { p_uid: user.id }).catch(() => ({ data: null })),
-    client.from('profiles').select('*').eq('id', user.id).maybeSingle().catch(() => ({ data: null })),
+  const [role, existingProfile] = await Promise.all([
+    fetchVerifiedUserRole(client, user.id),
+    fetchUserProfile(client, user.id),
   ]);
 
-  const profile = await syncUserProfileSafe(client, user, profileRes?.data || null).catch(() => profileRes?.data || null);
+  const profile = await syncUserProfileSafe(client, user, existingProfile);
 
   return {
     user,
     session,
-    role: roleRes?.data || 'learner',
+    role,
     profile,
   };
 }
@@ -156,7 +231,11 @@ export async function signUpWithEmail(email, password, displayName) {
   }
 
   if (data.user && data.session) {
-    await syncUserProfileSafe(client, { ...data.user, user_metadata: { display_name: displayName || 'Learner' } }, null);
+    await syncUserProfileSafe(
+      client,
+      { ...data.user, user_metadata: { ...(data.user.user_metadata || {}), display_name: displayName || 'Learner' } },
+      null
+    );
   }
   return { ...data, duplicateAccount: false };
 }
@@ -229,10 +308,7 @@ export async function linkGoogleIdentity() {
   return data;
 }
 
-export async function completeAuthCallback(loc = globalThis.location) {
-  const client = getSupabaseClient();
-  if (!client) throw new Error('BACKEND_NOT_CONFIGURED');
-
+async function runCallbackExchange(client, loc) {
   const queryParams = new URLSearchParams(loc?.search || '');
   const hashRaw = String(loc?.hash || '').replace(/^#/, '');
   const hashParams = new URLSearchParams(hashRaw);
@@ -252,12 +328,18 @@ export async function completeAuthCallback(loc = globalThis.location) {
   const linked = queryParams.get('linked') || '';
   const code = queryParams.get('code');
 
-  let session = (await client.auth.getSession()).data?.session || null;
+  const { data: initialSessionData, error: initialSessionError } = await client.auth.getSession();
+  if (initialSessionError && !code) {
+    throw initialSessionError;
+  }
+
+  let session = initialSessionData?.session || null;
   if (!session && code) {
     const { data, error } = await client.auth.exchangeCodeForSession(code);
     if (error) {
-      session = (await client.auth.getSession()).data?.session || null;
-      if (!session) throw error;
+      const { data: retryData, error: retryError } = await client.auth.getSession();
+      session = retryData?.session || null;
+      if (!session) throw retryError || error;
     } else {
       session = data?.session || null;
     }
@@ -266,7 +348,34 @@ export async function completeAuthCallback(loc = globalThis.location) {
   return { session, isRecovery, flow, nextPath, linked };
 }
 
+export async function completeAuthCallback(loc = globalThis.location, clientOverride = null) {
+  const client = clientOverride || getSupabaseClient();
+  if (!client) throw new Error('BACKEND_NOT_CONFIGURED');
+
+  const callbackKey = `${loc?.search || ''}${loc?.hash || ''}`;
+  if (callbackKey && completedCallbacks.has(callbackKey)) {
+    return completedCallbacks.get(callbackKey);
+  }
+  if (callbackKey && callbackFlights.has(callbackKey)) {
+    return callbackFlights.get(callbackKey);
+  }
+
+  const flight = (async () => {
+    const result = await runCallbackExchange(client, loc);
+    if (callbackKey) completedCallbacks.set(callbackKey, result);
+    return result;
+  })();
+
+  if (callbackKey) callbackFlights.set(callbackKey, flight);
+  try {
+    return await flight;
+  } finally {
+    if (callbackKey) callbackFlights.delete(callbackKey);
+  }
+}
+
 export async function signOutUser() {
+  completedCallbacks.clear();
   const client = getSupabaseClient();
   if (!client) return;
   const { error } = await client.auth.signOut();

@@ -1266,10 +1266,17 @@ export async function renderAdminView(ctx) {
           type: 'button',
           className: 'btn btn-sm',
           text: 'Sign Out',
-          onClick: async () => {
-            await signOutUser();
-            await ctx.refreshAuth();
-            navigate('/');
+          onClick: async (ev) => {
+            const btn = ev.currentTarget;
+            btn.disabled = true;
+            try {
+              await signOutUser();
+              await ctx.refreshAuth(null);
+              navigate('/');
+            } catch (err) {
+              btn.disabled = false;
+              showToast(err?.message || 'Failed to sign out');
+            }
           },
         }),
       ]),

@@ -6,7 +6,7 @@
  */
 import { getPublicConfig } from '../../lib/config.js';
 import { el } from '../../lib/dom.js';
-import { navigate } from '../../lib/router.js';
+import { navigate, parseLocation } from '../../lib/router.js';
 import { showToast } from '../../components/shell.js';
 import {
   completeAuthCallback,
@@ -90,8 +90,12 @@ export async function renderAuthCallbackView(ctx) {
 
     if (isRecovery) {
       ctx.state.passwordRecovery = true;
-      await ctx.refreshAuth(session);
-      setTimeout(() => navigate('/login?recovery=1', {}, { replace: true }), 0);
+      await ctx.refreshAuth(session ?? undefined);
+      setTimeout(() => {
+        if (parseLocation().route === 'auth') {
+          navigate('/login?recovery=1', {}, { replace: true });
+        }
+      }, 0);
       return el('div', { className: 'card', text: 'Verified reset link. Opening password reset form...' });
     }
 
@@ -106,7 +110,11 @@ export async function renderAuthCallbackView(ctx) {
     await ctx.refreshAuth(session);
     if (linked === 'google') showToast('Google account linked successfully');
     const dest = resolvePostAuthRoute(ctx.state.staffRole, nextPath);
-    setTimeout(() => navigate(dest, {}, { replace: true }), 0);
+    setTimeout(() => {
+      if (parseLocation().route === 'auth') {
+        navigate(dest, {}, { replace: true });
+      }
+    }, 0);
     return el('div', { className: 'card stack-sm', style: { maxWidth: '480px', margin: '0 auto' } }, [
       el('h1', { text: 'Sign-In Complete' }),
       el('p', { className: 'muted', text: `Redirecting you to ${dest}...` }),
@@ -218,7 +226,7 @@ export function renderAuthView(ctx, routeInfo = { query: {} }) {
           if (mode === 'login') {
             pendingVerificationEmail = email.trim();
             const data = await signInWithEmail(email.trim(), password);
-            await ctx.refreshAuth(data?.session || null);
+            await ctx.refreshAuth(data?.session ?? undefined);
             const dest = resolvePostAuthRoute(ctx.state.staffRole, requestedNext);
             navigate(dest, {}, { replace: true });
           } else if (mode === 'signup') {
@@ -257,7 +265,11 @@ export function renderAuthView(ctx, routeInfo = { query: {} }) {
             showNotice('success', 'Password updated successfully. Redirecting...', false);
             await ctx.refreshAuth();
             const dest = resolvePostAuthRoute(ctx.state.staffRole, requestedNext);
-            setTimeout(() => navigate(dest, {}, { replace: true }), 600);
+            setTimeout(() => {
+              if (parseLocation().route === 'login') {
+                navigate(dest, {}, { replace: true });
+              }
+            }, 600);
           } else {
             await sendPasswordReset(email.trim());
             showNotice('success', 'If an account matches this email, a password reset link has been sent.', false);

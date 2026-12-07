@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.0.4] - 2026-12-07
+### Fix PostgREST `.catch()` Crash (`t.rpc(...).catch is not a function`) & Auth Lifecycle Hardening
+- **Root-Cause PostgREST Builder Fix (`src/features/auth/authService.js`, `src/features/cbt/cbtView.js`):**
+  - Replaced invalid `.catch()` chaining on Supabase PostgREST thenables (`client.rpc('get_user_role', ...)`, `client.from('profiles')...maybeSingle()`, and `client.rpc('save_responses', ...)`) with `async`/`await`, `try`/`catch`, and explicit `{ data, error }` inspection (`fetchVerifiedUserRole`, `fetchUserProfile`, `syncUserProfileSafe`).
+  - Added RLS-scoped fallback query on `public.user_roles` if `get_user_role` RPC returns an error while defaulting unprivileged/new users safely to `'learner'` and preserving `'owner'`/`'admin'`/`'editor'`/`'reviewer'` database roles.
+- **Callback Deduplication, Race Prevention & Deadlock Avoidance (`src/features/auth/authService.js`, `src/main.js`, `src/features/auth/authView.js`, `src/features/practice/dashboardView.js`, `src/features/admin/adminView.js`):**
+  - Coalesced in-flight & completed `/auth/callback` executions in `completeAuthCallback` by callback URL/code key (preventing duplicate single-use PKCE `exchangeCodeForSession` failures) and cleared callback state on `signOutUser()`.
+  - Distinguished explicit sign-out (`providedSession === null`) from default `getSession()` hydration (`undefined`), coalesced concurrent `ctx.refreshAuth` calls with an epoch guard, and isolated `onAuthStateChange` via deferred macrotask while skipping duplicate route re-renders on `/auth/callback`.
+  - Wrapped Sign Out actions in `try`/`catch` with button disabled states and added regression tests (`12/12` unit suite).
+
 ## [3.0.3] - 2026-12-07
 ### Production Google OAuth, Student Signup, PKCE Callback & Role Routing
 - **Incremental Migration `007_auth_profiles_and_avatars.sql`:**

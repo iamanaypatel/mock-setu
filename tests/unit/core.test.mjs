@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 
 import { PALETTE_STATES } from '../../src/lib/config.js';
 import { addFractions, formatRationalDisplay, formatRationalExact, mulFractionInt, subFractions } from '../../src/lib/fraction.js';
@@ -7,7 +9,7 @@ import { dryRunImport, hasExecutableMarkup, validateQuestionInput } from '../../
 import { pickOptions, pickText, resolveSectionLang } from '../../src/i18n/strings.js';
 import { computePaletteState, ServerCbtEngine, summarizePalette } from '../../src/features/cbt/cbtEngine.js';
 import { BACKEND_ERROR_KINDS, classifyBackendError } from '../../src/lib/backendDiagnostics.js';
-import { extractUserProfileMeta, resolvePostAuthRoute } from '../../src/features/auth/authService.js';
+import { completeAuthCallback, extractUserProfileMeta, loadAuthSession, resolvePostAuthRoute } from '../../src/features/auth/authService.js';
 import { buildSitemapXml, resolveCanonicalSiteUrl } from '../../scripts/generate-sitemap.mjs';
 
 test('Rational fraction arithmetic: exact 1/3 penalties without floating point drift', () => {
@@ -244,4 +246,162 @@ test('Post-auth route resolver enforces verified DB roles & blocks open redirect
   assert.equal(resolvePostAuthRoute('learner', 'https://evil.example.com'), '/dashboard');
   assert.equal(resolvePostAuthRoute('learner', '/login'), '/dashboard');
   assert.equal(resolvePostAuthRoute('learner', '/auth/callback'), '/dashboard');
+});
+
+test('loadAuthSession handles strict PostgREST thenables (no .catch/.finally), profile sync & DB roles', async () => {
+  // PostgREST query builders in @supabase/supabase-js have .then() ONLY (never .catch or .finally)
+  const postgrestThenable = (result) => ({
+    then(onFulfilled, onRejected) {
+      return Promise.resolve(result).then(onFulfilled, onRejected);
+    },
+  });
+
+  const upserts = [];
+  let rpcMode = 'learner';
+
+  const makeQueryChain = (table) => {
+    const state = { table, payload: null, eqUid: null };
+    const chain = {
+      select() {
+        return chain;
+      },
+      eq(_col, val) {
+        state.eqUid = val;
+        return chain;
+      },
+      upsert(payload) {
+        state.payload = payload;
+        upserts.push(payload);
+        return chain;
+      },
+      maybeSingle() {
+        if (table === 'profiles') {
+          if (state.payload) {
+            return postgrestThenable({ data: { ...state.payload }, error: null });
+          }
+          return postgrestThenable({ data: null, error: null });
+        }
+        if (table === 'user_roles') {
+          return postgrestThenable({ data: { role: 'admin' }, error: null });
+        }
+        return postgrestThenable({ data: null, error: null });
+      },
+    };
+    return chain;
+  };
+
+  const mockClient = {
+    auth: {
+      async getSession() {
+        return { data: { session: null }, error: null };
+      },
+    },
+    rpc(fnName) {
+      assert.equal(fnName, 'get_user_role');
+      if (rpcMode === 'error') {
+        return postgrestThenable({ data: null, error: { message: 'temporary rpc failure' } });
+      }
+      return postgrestThenable({ data: rpcMode, error: null });
+    },
+    from(table) {
+      return makeQueryChain(table);
+    },
+  };
+
+  // 1. Google student with forged role metadata -> forced to learner & profile synced cleanly
+  rpcMode = 'learner';
+  const studentSession = {
+    user: {
+      id: 'user-google-1',
+      email: 'riya@gmail.com',
+      user_metadata: {
+        full_name: 'Riya Google',
+        avatar_url: 'https://lh3.googleusercontent.com/a/r',
+        role: 'owner',
+      },
+    },
+  };
+  const studentAuth = await loadAuthSession(studentSession, mockClient);
+  assert.equal(studentAuth.role, 'learner');
+  assert.equal(studentAuth.profile?.display_name, 'Riya Google');
+  assert.equal(studentAuth.profile?.avatar_url, 'https://lh3.googleusercontent.com/a/r');
+  assert.equal(upserts.length, 1);
+
+  // 2. Owner account preserved accurately
+  rpcMode = 'owner';
+  const ownerAuth = await loadAuthSession({ user: { id: 'owner-1', email: 'owner@mocksetu.in', user_metadata: {} } }, mockClient);
+  assert.equal(ownerAuth.role, 'owner');
+
+  // 3. RPC failure inspects error and falls back safely to own RLS-scoped user_roles row
+  rpcMode = 'error';
+  const fallbackAuth = await loadAuthSession({ user: { id: 'admin-1', email: 'admin@mocksetu.in', user_metadata: {} } }, mockClient);
+  assert.equal(fallbackAuth.role, 'admin');
+
+  // 4. Explicit sign-out (providedSession === null) clears cleanly
+  const signedOut = await loadAuthSession(null, mockClient);
+  assert.deepEqual(signedOut, { user: null, session: null, role: 'anon', profile: null });
+});
+
+test('completeAuthCallback deduplicates concurrent PKCE code exchanges & rejects OAuth errors', async () => {
+  let exchangeCalls = 0;
+  let storedSession = null;
+
+  const mockClient = {
+    auth: {
+      async getSession() {
+        return { data: { session: storedSession }, error: null };
+      },
+      async exchangeCodeForSession(code) {
+        exchangeCalls += 1;
+        await new Promise((r) => setTimeout(r, 10));
+        storedSession = { user: { id: `uid-${code}`, email: 'student@gmail.com' } };
+        return { data: { session: storedSession }, error: null };
+      },
+    },
+  };
+
+  const loc = { search: '?code=pkce_once_999&next=/dashboard', hash: '' };
+  const [r1, r2] = await Promise.all([
+    completeAuthCallback(loc, mockClient),
+    completeAuthCallback(loc, mockClient),
+  ]);
+  const r3 = await completeAuthCallback(loc, mockClient);
+
+  assert.equal(exchangeCalls, 1);
+  assert.equal(r1.session.user.id, 'uid-pkce_once_999');
+  assert.equal(r2.session.user.id, 'uid-pkce_once_999');
+  assert.equal(r3.nextPath, '/dashboard');
+
+  await assert.rejects(
+    () => completeAuthCallback({ search: '?error_description=OAuth+cancelled', hash: '' }, mockClient),
+    /OAuth cancelled/
+  );
+});
+
+test('Source hygiene scan: zero PostgREST .rpc() or .from() builders chain .catch() or .finally()', () => {
+  const srcRoot = path.resolve(import.meta.dirname, '../../src');
+  const walk = (dir) => {
+    const out = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) out.push(...walk(full));
+      else if (entry.name.endsWith('.js')) out.push(full);
+    }
+    return out;
+  };
+
+  for (const file of walk(srcRoot)) {
+    const code = fs.readFileSync(file, 'utf8');
+    const lines = code.split('\n');
+    for (let i = 0; i < lines.length; i += 1) {
+      if (/\.(rpc|from)\(/.test(lines[i])) {
+        const snippet = lines.slice(i, Math.min(i + 15, lines.length)).join('\n');
+        assert.equal(
+          /\)\s*\.(catch|finally)\s*\(/.test(snippet),
+          false,
+          `PostgREST builder chaining .catch()/.finally() found in ${path.relative(srcRoot, file)}:${i + 1}`
+        );
+      }
+    }
+  }
 });

@@ -192,10 +192,17 @@ export async function renderDashboardView(ctx, tab = 'dashboard') {
             type: 'button',
             className: 'btn btn-sm',
             text: 'Sign Out',
-            onClick: async () => {
-              await signOutUser();
-              await ctx.refreshAuth();
-              navigate('/');
+            onClick: async (ev) => {
+              const btn = ev.currentTarget;
+              btn.disabled = true;
+              try {
+                await signOutUser();
+                await ctx.refreshAuth(null);
+                navigate('/');
+              } catch (err) {
+                btn.disabled = false;
+                showToast(err?.message || 'Failed to sign out');
+              }
             },
           }),
         ]),
@@ -269,8 +276,8 @@ export async function renderDashboardView(ctx, tab = 'dashboard') {
             });
             if (error) showToast(error.message);
             else {
-              if (prefLang !== ctx.state.lang) ctx.toggleLang();
               await ctx.refreshAuth();
+              if (prefLang !== ctx.state.lang) ctx.toggleLang();
               showToast('Profile saved');
             }
           },
@@ -380,7 +387,7 @@ export async function renderDashboardView(ctx, tab = 'dashboard') {
                       if (error) showToast(error.message);
                       else {
                         await signOutUser();
-                        await ctx.refreshAuth();
+                        await ctx.refreshAuth(null);
                         showToast('Personal records deleted');
                         navigate('/');
                       }

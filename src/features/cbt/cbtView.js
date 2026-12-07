@@ -172,15 +172,22 @@ export async function renderCbtView(ctx, routeInfo) {
       if (saveDrafts) engine.commitAllDrafts();
       const pending = engine.drainDirtyBatch();
       if (pending.length > 0 && !autoSubmitted) {
-        await client.rpc('save_responses', {
-          p_attempt_id: attemptId,
-          p_responses: pending,
-          p_active_section_index: engine.activeSectionIndex,
-          p_active_question_index: engine.currentIndex,
-          p_active_lang: ctx.state.lang,
-          p_sync_seq: engine.syncSeq,
-          p_guest_token: guestToken,
-        }).catch(() => {});
+        try {
+          const { error: flushErr } = await client.rpc('save_responses', {
+            p_attempt_id: attemptId,
+            p_responses: pending,
+            p_active_section_index: engine.activeSectionIndex,
+            p_active_question_index: engine.currentIndex,
+            p_active_lang: ctx.state.lang,
+            p_sync_seq: engine.syncSeq,
+            p_guest_token: guestToken,
+          });
+          if (flushErr) {
+            console.warn('[MockSetu CBT] Pre-finalize save_responses failed:', flushErr.message);
+          }
+        } catch (flushEx) {
+          console.warn('[MockSetu CBT] Pre-finalize flush exception:', flushEx?.message || flushEx);
+        }
       }
       const { error: finErr } = await client.rpc('finalize_attempt', {
         p_attempt_id: attemptId,

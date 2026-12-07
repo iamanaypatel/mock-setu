@@ -5,7 +5,7 @@ Do **NOT** announce public learner registration until every gate below is verifi
 ## A. Code, Security, Build & Local Verification (Verified Complete)
 - [x] Vite production build succeeds (`npm run build`, Node `22.x`) with `sourcemap: false`, 11 absolute `https://` URLs in `public/sitemap.xml`, and `Sitemap:` in `public/robots.txt`
 - [x] Build hygiene scan passes (`scripts/verify-dist.mjs`: 72 artifacts verified, 0 keys, 0 `.sql`, 0 secrets, 0 source maps)
-- [x] Unit tests pass (`npm run test:unit`: 9/9 — includes Google avatar sanitization & verified-DB-role redirect/open-redirect protection)
+- [x] Unit tests pass (`npm run test:unit`: 12/12 — includes Google avatar sanitization, verified-DB-role redirect/open-redirect protection, strict PostgREST thenable session/role loading, deduplicated PKCE callback, and static source hygiene check)
 - [x] Ephemeral PostgreSQL 16 RLS, owner protection, privilege separation, concurrency & Migrations `006`–`007` tests pass (`npm run test:rls`: 11/11)
 - [x] HTTP smoke test passes (`npm run test:e2e`: 1/1)
 - [x] Headless Chrome CDP browser E2E passes across 6 viewports (`360px, 390px, 768px, 1024px, 1440px, 1920px`) plus `/login` Google OAuth/Register/Reset/Guest & `/auth/callback` checks (`npm run test:browser`: 4/4)

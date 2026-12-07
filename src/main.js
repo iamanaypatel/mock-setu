@@ -33,6 +33,8 @@ async function bootstrap() {
 
   let activeController = null;
   let renderSeq = 0;
+  let authEpoch = 0;
+  let inflightAuthRefresh = null;
 
   const ctx = {
     state: {
@@ -53,11 +55,30 @@ async function bootstrap() {
       ctx.state.textSize = sz;
       saveUiPreferences({ textSize: sz });
     },
-    async refreshAuth(providedSession = null) {
-      const auth = await loadAuthSession(providedSession);
-      ctx.state.user = auth.user;
-      ctx.state.staffRole = auth.role;
-      ctx.state.profile = auth.profile;
+    async refreshAuth(providedSession = undefined) {
+      if (inflightAuthRefresh && providedSession === undefined) {
+        return inflightAuthRefresh;
+      }
+      const myEpoch = ++authEpoch;
+      const run = (async () => {
+        try {
+          const auth = await loadAuthSession(providedSession);
+          if (myEpoch === authEpoch) {
+            ctx.state.user = auth.user;
+            ctx.state.staffRole = auth.role;
+            ctx.state.profile = auth.profile;
+          }
+          return auth;
+        } finally {
+          if (inflightAuthRefresh === run) {
+            inflightAuthRefresh = null;
+          }
+        }
+      })();
+      if (providedSession === undefined) {
+        inflightAuthRefresh = run;
+      }
+      return run;
     },
   };
 
@@ -70,16 +91,30 @@ async function bootstrap() {
       client?.auth.onAuthStateChange((event, session) => {
         if (event === 'PASSWORD_RECOVERY') {
           ctx.state.passwordRecovery = true;
+        } else if (event === 'SIGNED_OUT') {
+          ctx.state.passwordRecovery = false;
         }
         if (event === 'INITIAL_SESSION') return;
-        // Defer outside Supabase Auth lock callback to avoid deadlock with signInWithPassword
+
+        // Defer strictly outside Supabase Auth lock callback to avoid NavigatorLock/getSession deadlock
         setTimeout(() => {
-          void ctx.refreshAuth(session || null).then(() => {
-            if (event === 'PASSWORD_RECOVERY') {
-              window.history.replaceState({}, '', '/login?recovery=1');
+          void (async () => {
+            try {
+              const nextSession = event === 'SIGNED_OUT' ? null : (session ?? undefined);
+              await ctx.refreshAuth(nextSession);
+              if (event === 'PASSWORD_RECOVERY') {
+                window.history.replaceState({}, '', '/login?recovery=1');
+              }
+              const current = parseLocation();
+              // Avoid duplicate callback processing & redirect races while /auth/callback owns the flow
+              if (current.route === 'auth') return;
+              if (!activeController) {
+                void renderRoute();
+              }
+            } catch (err) {
+              console.warn('[MockSetu Auth] Deferred auth state update failed:', err?.message || err);
             }
-            if (!activeController) void renderRoute();
-          });
+          })();
         }, 0);
       });
     } catch {
