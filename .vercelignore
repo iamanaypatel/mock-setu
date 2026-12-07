@@ -3,6 +3,11 @@
 /.env
 /.env.*
 /PRODUCTION_FIX.sql
+/OWNER_SETUP.sql
+/SECURITY_AUDIT_REPORT.md
+/TEST_RESULTS.md
+/QUESTION_IMPORT_REPORT.md
+/PRODUCTION_DEPLOYMENT_GUIDE.md
 /content/
 /docs/
 /tests/

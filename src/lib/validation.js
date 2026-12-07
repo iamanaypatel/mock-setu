@@ -92,6 +92,15 @@ export function validateQuestionInput(raw, { defaultPool = null, defaultOrigin =
   const sourceUrl = raw.sourceUrl ? sanitizeHttpUrl(raw.sourceUrl) : null;
   if (raw.sourceUrl && !sourceUrl) errors.push('Invalid sourceUrl (http/https only)');
 
+  const mediaUrl = raw.mediaUrl ? sanitizeHttpUrl(raw.mediaUrl) : null;
+  if (raw.mediaUrl && !mediaUrl) errors.push('Invalid mediaUrl (http/https only)');
+
+  const passage_en = String(raw.passage_en ?? '').trim();
+  const passage_hi = String(raw.passage_hi ?? '').trim();
+  if (hasExecutableMarkup(passage_en) || hasExecutableMarkup(passage_hi)) {
+    errors.push('Executable markup rejected in passage');
+  }
+
   const id = String(raw.id || '').trim();
   if (!id || !VALID_ID_RE.test(id)) errors.push('Valid canonical id required');
 
@@ -106,6 +115,9 @@ export function validateQuestionInput(raw, { defaultPool = null, defaultOrigin =
       difficulty,
       question_en: question_en || question_hi,
       question_hi: question_hi || question_en,
+      passage_en,
+      passage_hi,
+      mediaUrl,
       options_en,
       options_hi,
       correctIndex,

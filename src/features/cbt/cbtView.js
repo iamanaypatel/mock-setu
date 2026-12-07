@@ -12,6 +12,7 @@ import { formatMarkingScheme } from '../../lib/fraction.js';
 import { clearPendingAttemptCache, loadPendingAttemptCache, savePendingAttemptCache } from '../../lib/pendingCache.js';
 import { navigate } from '../../lib/router.js';
 import { getSupabaseClient } from '../../lib/supabase.js';
+import { sanitizeHttpUrl } from '../../lib/validation.js';
 import { pickOptions, pickText, resolveSectionLang, t } from '../../i18n/strings.js';
 import { getStoredGuestToken } from '../auth/authService.js';
 import { closeModal, openModal, showToast } from '../../components/shell.js';
@@ -391,6 +392,14 @@ export async function renderCbtView(ctx, routeInfo) {
       ]),
       el('div', { className: 'cbt-q-body' }, [
         passageText ? el('div', { className: 'passage-box' }, [renderMathSafeText(passageText)]) : null,
+        sanitizeHttpUrl(item.media_url)
+          ? el('img', {
+              src: sanitizeHttpUrl(item.media_url),
+              alt: `Figure for Question ${engine.currentIndex + 1}`,
+              loading: 'lazy',
+              style: { maxWidth: '100%', maxHeight: '320px', borderRadius: '8px', marginBottom: '12px', border: '1px solid var(--border)' },
+            })
+          : null,
         stemNode,
         el('div', { className: 'cbt-options', role: 'radiogroup', 'aria-labelledby': 'cbt-q-stem' }, options.map((opt, idx) => {
           const optSpan = el('span', {});
@@ -534,6 +543,13 @@ export async function renderCbtView(ctx, routeInfo) {
   };
   document.addEventListener('visibilitychange', onVis);
 
+  const onOnline = () => {
+    if (engine.status === 'in_progress') {
+      void syncToServer({ immediate: true });
+    }
+  };
+  window.addEventListener('online', onOnline);
+
   const onBeforeUnload = (ev) => {
     if (engine.status === 'in_progress') {
       engine.setVisibilityPaused(true, Date.now());
@@ -548,6 +564,7 @@ export async function renderCbtView(ctx, routeInfo) {
     clearInterval(tickId);
     clearTimeout(syncTimer);
     document.removeEventListener('visibilitychange', onVis);
+    window.removeEventListener('online', onOnline);
     window.removeEventListener('beforeunload', onBeforeUnload);
     channel?.close();
   }

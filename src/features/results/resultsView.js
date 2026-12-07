@@ -213,8 +213,16 @@ export async function renderResultsView(ctx, routeInfo) {
 
   const scoreDisp = formatRationalDisplay(result.score_num, result.score_den);
   const maxDisp = formatRationalDisplay(result.max_score_num, result.max_score_den);
+  const posDisp = formatRationalDisplay(result.positive_num, result.positive_den);
   const negDisp = formatRationalDisplay(result.negative_deducted_num, result.negative_deducted_den);
   const accDisp = result.accuracy_pct === null || result.accuracy_pct === undefined ? 'N/A (0 attempted)' : `${result.accuracy_pct}%`;
+  const avgSec = Math.round(((result.total_time_ms || 0) / Math.max(1, items.length)) / 1000);
+  const diffRows = result.difficulty_breakdown || [];
+  const topicRows = result.topic_breakdown || [];
+  const strongTopics = topicRows
+    .filter((tRow) => Number(tRow.correct || 0) + Number(tRow.wrong || 0) > 0 && Number(tRow.correct || 0) / (Number(tRow.correct || 0) + Number(tRow.wrong || 0)) >= 0.75)
+    .slice(0, 6);
+  const weakPools = Array.from(new Set(items.filter((it) => it.chosen_index !== null && it.chosen_index !== it.correct_index).map((it) => it.section_id).filter(Boolean))).slice(0, 4);
 
   return el('div', { className: 'stack-lg' }, [
     el('section', { className: 'card stack-md' }, [
@@ -243,12 +251,12 @@ export async function renderResultsView(ctx, routeInfo) {
         el('div', { className: 'card-pale' }, [
           el('div', { className: 'small muted', text: 'Net Score / Max' }),
           el('strong', { style: { fontSize: '1.45rem' }, text: `${scoreDisp} / ${maxDisp}` }),
-          el('div', { className: 'small muted', text: `Exact rational: ${formatRationalExact(result.score_num, result.score_den)}` }),
+          el('div', { className: 'small muted', text: `Exact: ${formatRationalExact(result.score_num, result.score_den)} (+${posDisp} / -${negDisp})` }),
         ]),
         el('div', { className: 'card-pale' }, [
-          el('div', { className: 'small muted', text: 'Negative Marks Lost' }),
-          el('strong', { style: { fontSize: '1.45rem' }, text: `-${negDisp}` }),
-          el('div', { className: 'small muted', text: `Exact: -${formatRationalExact(result.negative_deducted_num, result.negative_deducted_den)}` }),
+          el('div', { className: 'small muted', text: 'Positive / Negative' }),
+          el('strong', { style: { fontSize: '1.45rem' }, text: `+${posDisp} / -${negDisp}` }),
+          el('div', { className: 'small muted', text: `Exact neg: -${formatRationalExact(result.negative_deducted_num, result.negative_deducted_den)}` }),
         ]),
         el('div', { className: 'card-pale' }, [
           el('div', { className: 'small muted', text: 'Accuracy' }),
@@ -256,9 +264,9 @@ export async function renderResultsView(ctx, routeInfo) {
           el('div', { className: 'small muted', text: `${result.correct_count}✓  ${result.wrong_count}✕  ${result.skipped_count} skipped` }),
         ]),
         el('div', { className: 'card-pale' }, [
-          el('div', { className: 'small muted', text: 'Est. Active Time' }),
+          el('div', { className: 'small muted', text: 'Time Spent & Avg / Q' }),
           el('strong', { style: { fontSize: '1.45rem' }, text: formatShortDuration((result.total_time_ms || 0) / 1000) }),
-          el('div', { className: 'small muted', text: `${result.attempted_count} attempted` }),
+          el('div', { className: 'small muted', text: `Avg ${formatShortDuration(avgSec)}/Q • ${result.attempted_count} attempted` }),
         ]),
       ]),
       rankInfo
@@ -280,9 +288,74 @@ export async function renderResultsView(ctx, routeInfo) {
         ])
       : null,
 
+    diffRows.length > 0
+      ? el('section', { className: 'card stack-md' }, [
+          el('h2', { text: 'Difficulty-Wise Performance' }),
+          el('div', { className: 'grid-3' }, diffRows.map((df) =>
+            el('div', { className: 'card-pale stack-sm' }, [
+              el('strong', { style: { textTransform: 'capitalize' }, text: df.difficulty }),
+              el('div', { className: 'small muted', text: `${df.correct}✓ Correct • ${df.wrong}✕ Wrong • ${df.skipped} Skipped` }),
+            ])
+          )),
+        ])
+      : null,
+
+    topicRows.length > 0
+      ? el('section', { className: 'card stack-md' }, [
+          el('h2', { text: 'Topic-Wise Breakdown' }),
+          strongTopics.length > 0
+            ? el('div', { className: 'flex-row' }, [
+                el('span', { className: 'small muted', text: 'Strong Topics (>=75%):' }),
+                ...strongTopics.map((st) => el('span', { className: 'badge badge-green', text: st.topic })),
+              ])
+            : null,
+          el('div', { className: 'table-wrap' }, [
+            el('table', {}, [
+              el('thead', {}, el('tr', {}, [el('th', { text: 'Topic' }), el('th', { text: 'Correct' }), el('th', { text: 'Wrong' }), el('th', { text: 'Skipped' }), el('th', { text: 'Time' })])),
+              el('tbody', {}, topicRows.map((tp) =>
+                el('tr', {}, [
+                  el('td', { text: tp.topic }),
+                  el('td', { text: String(tp.correct) }),
+                  el('td', { text: String(tp.wrong) }),
+                  el('td', { text: String(tp.skipped) }),
+                  el('td', { text: formatShortDuration((tp.time_ms || 0) / 1000) }),
+                ])
+              )),
+            ]),
+          ]),
+        ])
+      : null,
+
     (result.weak_topics || []).length > 0
       ? el('section', { className: 'card stack-sm' }, [
-          el('h2', { text: 'Weak Topics Identified' }),
+          el('div', { className: 'space-between' }, [
+            el('h2', { text: 'Weak Topics Identified & Recommended Revision' }),
+            weakPools.length > 0
+              ? el('button', {
+                  type: 'button',
+                  className: 'btn btn-primary btn-sm no-print',
+                  text: 'Practice Weak Topics Revision',
+                  onClick: async () => {
+                    const { data, error } = await client.rpc('start_attempt', {
+                      p_test_slug: null,
+                      p_mode: 'topic',
+                      p_custom_config: {
+                        title: `Revision: ${weakPools.join(', ')}`,
+                        subjectPools: weakPools,
+                        count: 15,
+                        durationMin: 15,
+                        positiveNum: 1,
+                        negativeNum: 0,
+                        negativeDen: 1,
+                      },
+                      p_guest_token: guestToken,
+                    });
+                    if (error) showToast(error.message);
+                    else navigate(`/attempt/${data.attempt.id}`);
+                  },
+                })
+              : null,
+          ]),
           el('div', { className: 'flex-row' }, (result.weak_topics || []).map((w) =>
             el('span', { className: 'badge badge-warn', text: `${w.topic}: ${w.wrong} wrong / ${w.attempted} attempted` })
           )),

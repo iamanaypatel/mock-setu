@@ -543,6 +543,118 @@ test('PostgreSQL RLS & RPC Security Suite', async (t) => {
       assert.equal(afterAttempts, beforeAttempts);
       assert.equal(afterQuestions, beforeQuestions);
     });
+
+    // Migration 006: Owner Protection, Admin Stats, Passage/Media, Bulk Transitions, Exam Pattern CMS, Mistake Notebook
+    await t.test('Migration 006: owner protection, overview KPIs, user directory, exam pattern CMS, bulk transitions & mistake notebook', async () => {
+      const mig006 = fs.readFileSync(path.join(MIGRATIONS_DIR, '006_production_hardening_and_admin.sql'), 'utf8');
+      await pool.query(mig006);
+      await pool.query(mig006); // Verify 006 is idempotent when re-applied
+
+      // Create an admin actor via owner
+      const adminId = '66666666-6666-6666-6666-666666666666';
+      await pool.query('INSERT INTO auth.users(id, email) VALUES ($1, $2)', [adminId, 'admin@test.local']);
+      await pool.query('INSERT INTO public.profiles(id, display_name) VALUES ($1, $2)', [adminId, 'Admin']);
+      await withRole('authenticated', ownerId, (c) =>
+        c.query(`SELECT public.set_user_role_cms($1, 'admin')`, [adminId])
+      );
+
+      // Admin CANNOT delete or demote owner, and CANNOT promote anyone to owner
+      await assert.rejects(
+        () => withRole('authenticated', adminId, (c) => c.query(`SELECT public.set_user_role_cms($1, 'learner')`, [ownerId])),
+        /FORBIDDEN/
+      );
+      await assert.rejects(
+        () => withRole('authenticated', adminId, (c) => c.query(`DELETE FROM public.user_roles WHERE user_id = $1`, [ownerId])),
+        /FORBIDDEN/
+      );
+      await assert.rejects(
+        () => withRole('authenticated', adminId, (c) => c.query(`SELECT public.set_user_role_cms($1, 'owner')`, [editorId])),
+        /FORBIDDEN/
+      );
+      // Owner cannot demote the last remaining owner
+      await assert.rejects(
+        () => withRole('authenticated', ownerId, (c) => c.query(`SELECT public.set_user_role_cms($1, 'learner')`, [ownerId])),
+        /OWNER_PROTECTION/
+      );
+
+      // Owner & Admin can read directory & real overview KPIs; learner is rejected
+      const dir = await withRole('authenticated', adminId, (c) => c.query(`SELECT public.list_user_directory_cms('admin', 20) AS out`));
+      assert.ok(dir.rows[0].out.some((u) => u.email === 'admin@test.local'));
+      await assert.rejects(
+        () => withRole('authenticated', learnerA, (c) => c.query(`SELECT public.get_admin_overview_stats_cms()`)),
+        /FORBIDDEN/
+      );
+      const ov = await withRole('authenticated', editorId, (c) => c.query(`SELECT public.get_admin_overview_stats_cms() AS out`));
+      assert.ok(ov.rows[0].out.total_questions >= 6);
+      assert.ok(ov.rows[0].out.completed_attempts >= 10);
+
+      // Passage & media URL validation + bulk transition
+      await assert.rejects(
+        () => withRole('authenticated', editorId, (c) =>
+          c.query(`SELECT public.upsert_question_cms($1::jsonb)`, [
+            JSON.stringify({
+              id: 'MEDIA-BAD',
+              subjectPool: 'quant',
+              question_en: 'Test',
+              mediaUrl: 'javascript:alert(1)',
+              options_en: ['A', 'B', 'C', 'D'],
+              correctIndex: 0,
+            }),
+          ])
+        ),
+        /INVALID_MEDIA_URL/
+      );
+      await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.upsert_question_cms($1::jsonb)`, [
+          JSON.stringify({
+            id: 'MEDIA-OK',
+            subjectPool: 'english',
+            question_en: 'Based on the passage',
+            passage_en: 'Sample comprehension text.',
+            mediaUrl: 'https://mock-setu-jet.vercel.app/assets/logo.webp',
+            options_en: ['A', 'B', 'C', 'D'],
+            correctIndex: 1,
+          }),
+        ])
+      );
+      const cmsRead = await withRole('authenticated', editorId, (c) => c.query(`SELECT public.get_question_for_cms('MEDIA-OK') AS out`));
+      assert.equal(cmsRead.rows[0].out.passage_en, 'Sample comprehension text.');
+      assert.equal(cmsRead.rows[0].out.mediaUrl, 'https://mock-setu-jet.vercel.app/assets/logo.webp');
+
+      const bulkRes = await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.bulk_transition_questions_cms(ARRAY['MEDIA-OK'], 'approved', 'Bulk verified') AS out`)
+      );
+      assert.equal(bulkRes.rows[0].out.updated, 1);
+
+      // Category/Subject/Topic/Exam pattern CMS RPCs
+      await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.upsert_exam_full_cms($1::jsonb)`, [
+          JSON.stringify({
+            id: 'ssc_cgl',
+            category_id: 'ssc',
+            title_en: 'SSC CGL',
+            is_public: true,
+            verification_status: 'practice_draft',
+            duration_min: 60,
+          }),
+        ])
+      );
+      await assert.rejects(
+        () => withRole('authenticated', editorId, (c) =>
+          c.query(`SELECT public.upsert_exam_full_cms($1::jsonb)`, [
+            JSON.stringify({ id: 'ssc_cgl', category_id: 'ssc', title_en: 'SSC CGL', verification_status: 'verified' }),
+          ])
+        ),
+        /FORBIDDEN/
+      );
+
+      // Student Mistake Notebook isolation: learnerA sees exact 3 wrong items, learnerB sees 0 of learnerA's mistakes
+      const mA = await withRole('authenticated', learnerA, (c) => c.query(`SELECT public.get_my_mistakes(null, 50) AS out`));
+      assert.equal(mA.rows[0].out.length, 3);
+      assert.equal(mA.rows[0].out[0].options_en[mA.rows[0].out[0].correct_index], 'Opt1');
+      const mB = await withRole('authenticated', learnerB, (c) => c.query(`SELECT public.get_my_mistakes(null, 50) AS out`));
+      assert.equal(mB.rows[0].out.length, 0);
+    });
   } finally {
     await pool.end().catch(() => {});
     try {

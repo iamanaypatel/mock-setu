@@ -202,7 +202,7 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
       }
     });
 
-    await t.test('Interactive navigation: /about, /contact, /login, and /admin auth gate', async () => {
+    await t.test('Interactive navigation: /about, /contact, /custom-test (shareable query), /login?recovery=1, and /admin auth gate', async () => {
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/contact` });
       await waitUntil(cdp, `document.querySelector('main h1')?.textContent?.includes('Contact')`);
       const contactInfo = await cdp.evaluate(`({
@@ -210,6 +210,16 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
         text: document.querySelector('main')?.innerText || '',
       })`);
       assert.ok(contactInfo.text.includes('Primary Support Channel'));
+
+      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/custom-test?pools=quant,reasoning&count=20&dur=20&diff=medium&neg=1/4` });
+      await waitUntil(cdp, `Boolean(document.querySelector('main h1'))`);
+      const customText = await cdp.evaluate(`document.querySelector('main')?.innerText || ''`);
+      assert.ok(customText.includes('Custom') || customText.includes('Database Schema Not Initialized') || customText.includes('Copy Shareable'));
+
+      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/login?recovery=1` });
+      await waitUntil(cdp, `Boolean(document.querySelector('#auth-pass'))`);
+      const recTitle = await cdp.evaluate(`document.querySelector('main h1')?.textContent || ''`);
+      assert.equal(recTitle, 'Set New Password');
 
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/login` });
       await waitUntil(cdp, `Boolean(document.querySelector('input[type="email"]'))`);
@@ -222,7 +232,21 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
       assert.equal(adminH1, 'Authentication Required');
     });
 
-    await t.test('Mobile (360x780): responsive viewport fit and mobile drawer toggle interaction', async () => {
+    await t.test('Responsive matrix (360, 390, 768, 1024, 1440, 1920): zero overflow & interactive mobile drawer + lang switcher', async () => {
+      for (const width of [360, 390, 768, 1024, 1440, 1920]) {
+        const mobile = width < 768;
+        await cdp.send('Emulation.setDeviceMetricsOverride', {
+          width,
+          height: 844,
+          deviceScaleFactor: mobile ? 2 : 1,
+          mobile,
+        });
+        await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/about` });
+        await waitUntil(cdp, `Boolean(document.querySelector('main h1'))`);
+        const overflow = await cdp.evaluate(`document.documentElement.scrollWidth - window.innerWidth`);
+        assert.ok(overflow <= 1, `Horizontal overflow at ${width}px: ${overflow}px`);
+      }
+
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: 360,
         height: 780,

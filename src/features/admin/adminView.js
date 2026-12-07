@@ -1,11 +1,19 @@
 /**
  * Protected Admin CMS (/admin):
  * Server-enforced role verification (owner | admin | editor | reviewer) via get_user_role RPC & PostgreSQL RLS.
- * Supports full question versioning, review workflow, test creation, section config, question mapping & publish gates.
+ * Includes: Real Overview KPIs, Question CMS (with Passages/Media/Duplicates/Bulk Review), Dry-Run Bulk Import,
+ * Full Test Builder & Publish Gate, Categories/Subjects/Topics/Exam Patterns CRUD, User Role Directory, & Audit Logs.
  */
 import { el, formatDateTime, renderMathSafeText } from '../../lib/dom.js';
 import { getSupabaseClient } from '../../lib/supabase.js';
-import { ALLOWED_DIFFICULTIES, ALLOWED_ORIGINS, ALLOWED_POOLS, dryRunImport, validateQuestionInput } from '../../lib/validation.js';
+import {
+  ALLOWED_DIFFICULTIES,
+  ALLOWED_ORIGINS,
+  ALLOWED_POOLS,
+  computeQuestionFingerprint,
+  dryRunImport,
+  validateQuestionInput,
+} from '../../lib/validation.js';
 import { navigate } from '../../lib/router.js';
 import { openModal, showToast } from '../../components/shell.js';
 
@@ -24,7 +32,7 @@ export async function renderAdminView(ctx) {
     ]);
   }
 
-  // Re-verify role directly from server RPC on mount
+  // Re-verify role directly from server RPC on mount (never trust client-side state alone)
   const { data: verifiedRole, error: roleErr } = await client.rpc('get_user_role', { p_uid: user.id });
   if (roleErr || !['owner', 'admin', 'editor', 'reviewer'].includes(verifiedRole)) {
     return el('div', { className: 'card notice-banner danger stack-md' }, [
@@ -36,19 +44,22 @@ export async function renderAdminView(ctx) {
 
   const canEdit = ['owner', 'admin', 'editor'].includes(verifiedRole);
   const canApprove = ['owner', 'admin', 'reviewer'].includes(verifiedRole);
+  const canManageRoles = ['owner', 'admin'].includes(verifiedRole);
 
-  let activeTab = 'questions';
+  let activeTab = 'overview';
   const root = el('div', { className: 'stack-lg' });
   const tabContent = el('div', { className: 'stack-md' });
   const tabsBar = el('div', { className: 'tabs-bar' });
 
   function renderTabs() {
     const tabs = [
-      { id: 'questions', label: '1. Questions & Review Queue' },
-      { id: 'import', label: '2. Bulk Import (Dry Run)' },
-      { id: 'tests', label: '3. Test Builder & Publish Gate' },
-      { id: 'exams', label: '4. Exams & Resources' },
-      { id: 'audit', label: '5. Issues & Audit Log' },
+      { id: 'overview', label: '0. Overview' },
+      { id: 'questions', label: '1. Questions & Review' },
+      { id: 'import', label: '2. Bulk Import' },
+      { id: 'tests', label: '3. Test Builder & Publish' },
+      { id: 'exams', label: '4. Exams & Taxonomy' },
+      ...(canManageRoles ? [{ id: 'users', label: '5. Users & Roles' }] : []),
+      { id: 'audit', label: `${canManageRoles ? '6' : '5'}. Issues & Audit Log` },
     ];
     tabsBar.replaceChildren(
       ...tabs.map((tb) =>
@@ -66,18 +77,54 @@ export async function renderAdminView(ctx) {
     );
   }
 
+  async function renderOverviewTab() {
+    const { data: stats, error } = await client.rpc('get_admin_overview_stats_cms');
+    if (error || !stats) {
+      tabContent.replaceChildren(el('div', { className: 'notice-banner danger', text: error?.message || 'Unable to load admin overview statistics (ensure migration 006 is applied).' }));
+      return;
+    }
+    const kpi = (label, value, sub = '') =>
+      el('div', { className: 'card-pale stack-sm' }, [
+        el('div', { className: 'small muted', text: label }),
+        el('strong', { style: { fontSize: '1.45rem' }, text: String(value ?? 0) }),
+        sub ? el('div', { className: 'small muted', text: sub }) : null,
+      ]);
+
+    tabContent.replaceChildren(
+      el('div', { className: 'card stack-md' }, [
+        el('h2', { text: 'Live Platform Overview (Verified Database Counts)' }),
+        el('div', { className: 'grid-4' }, [
+          kpi('Registered Students', stats.registered_students, `Active 30d: ${stats.active_students}`),
+          kpi('Total Questions', stats.total_questions, `Published: ${stats.published_questions} • Pending: ${stats.pending_questions}`),
+          kpi('Exams & Tests', `${stats.public_exams}/${stats.total_exams} exams`, `Published Tests: ${stats.published_tests} • Drafts: ${stats.draft_tests}`),
+          kpi('Attempts & Issues', stats.completed_attempts, `Open Issues: ${stats.open_issues} / ${stats.total_issues}`),
+        ]),
+        el('h3', { text: 'Recent Administrative Activities' }),
+        (stats.recent_activities || []).length === 0
+          ? el('p', { className: 'small muted', text: 'No administrative audit activity logged yet.' })
+          : el('ul', { className: 'small muted', style: { margin: 0, paddingLeft: '18px' } }, (stats.recent_activities || []).map((l) =>
+              el('li', { text: `${formatDateTime(l.created_at)} — [${l.actor_role}] ${l.action} on ${l.entity_type}:${l.entity_id} (${l.summary})` })
+            )),
+      ])
+    );
+  }
+
   async function renderQuestionsTab() {
     let poolFilter = '';
     let statusFilter = '';
     let search = '';
     let page = 0;
     const pageSize = 20;
+    const selectedIds = new Set();
     const tableWrap = el('div', { className: 'stack-md' });
 
-    function openQuestionModal(existing = null) {
+    function openQuestionModal(existing = null, existingFps = new Set()) {
       const form = existing
         ? {
             ...existing,
+            passage_en: existing.passage_en || '',
+            passage_hi: existing.passage_hi || '',
+            mediaUrl: existing.mediaUrl || '',
             options_en: Array.isArray(existing.options_en) ? [...existing.options_en] : ['', '', '', ''],
             options_hi: Array.isArray(existing.options_hi) ? [...existing.options_hi] : ['', '', '', ''],
             tags: Array.isArray(existing.tags) ? [...existing.tags] : [],
@@ -90,14 +137,17 @@ export async function renderAdminView(ctx) {
             difficulty: 'medium',
             question_en: '',
             question_hi: '',
+            passage_en: '',
+            passage_hi: '',
+            mediaUrl: '',
             options_en: ['', '', '', ''],
             options_hi: ['', '', '', ''],
             correctIndex: 0,
             explanation_en: '',
             explanation_hi: '',
             origin: 'original_practice',
-            reviewStatus: 'pending_review',
             tags: [],
+            reviewStatus: 'pending_review',
           };
       const errEl = el('p', { className: 'small', style: { color: 'var(--danger)' } });
       openModal({
@@ -109,7 +159,11 @@ export async function renderAdminView(ctx) {
             el('input', { type: 'text', value: form.topic, placeholder: 'Topic', onInput: (e) => { form.topic = e.target.value; } }),
             el('select', { onChange: (e) => { form.difficulty = e.target.value; } }, ALLOWED_DIFFICULTIES.map((d) => el('option', { value: d, text: d, selected: d === form.difficulty }))),
             el('select', { onChange: (e) => { form.origin = e.target.value; } }, ALLOWED_ORIGINS.map((o) => el('option', { value: o, text: o, selected: o === form.origin }))),
+            el('input', { type: 'text', value: (form.tags || []).join(', '), placeholder: 'Tags (comma-separated)', onInput: (e) => { form.tags = e.target.value.split(',').map((t) => t.trim()).filter(Boolean); } }),
           ]),
+          el('input', { type: 'url', value: form.mediaUrl || '', placeholder: 'Optional Image URL (https://...)', onInput: (e) => { form.mediaUrl = e.target.value; } }),
+          el('textarea', { value: form.passage_en || '', placeholder: 'Optional Comprehension Passage EN', onInput: (e) => { form.passage_en = e.target.value; } }),
+          el('textarea', { value: form.passage_hi || '', placeholder: 'Optional Comprehension Passage HI', onInput: (e) => { form.passage_hi = e.target.value; } }),
           el('textarea', { value: form.question_en, placeholder: 'Question EN (supports $KaTeX$)', onInput: (e) => { form.question_en = e.target.value; } }),
           el('textarea', { value: form.question_hi, placeholder: 'Question HI', onInput: (e) => { form.question_hi = e.target.value; } }),
           el('div', { className: 'grid-2' }, [
@@ -132,6 +186,13 @@ export async function renderAdminView(ctx) {
                 errEl.textContent = check.errors.join(' | ');
                 return false;
               }
+              if (!existing) {
+                const fp = computeQuestionFingerprint(check.question);
+                if (existingFps.has(fp)) {
+                  errEl.textContent = 'Duplicate warning: another active question matches this stem + options.';
+                  return false;
+                }
+              }
               const { error } = await client.rpc('upsert_question_cms', { p_payload: check.question });
               if (error) {
                 errEl.textContent = error.message;
@@ -144,6 +205,21 @@ export async function renderAdminView(ctx) {
           },
         ],
       });
+    }
+
+    async function runBulkTransition(targetStatus) {
+      if (selectedIds.size === 0) return;
+      const { data, error } = await client.rpc('bulk_transition_questions_cms', {
+        p_question_ids: Array.from(selectedIds),
+        p_to_status: targetStatus,
+      });
+      if (error) {
+        showToast(error.message);
+        return;
+      }
+      showToast(`Bulk ${targetStatus}: updated ${data?.updated ?? 0}, skipped ${data?.skipped ?? 0}`);
+      selectedIds.clear();
+      await fetchPage();
     }
 
     async function fetchPage() {
@@ -164,16 +240,42 @@ export async function renderAdminView(ctx) {
         return;
       }
 
+      const fps = new Set((rows || []).map((q) => {
+        const ver = (q.question_versions || []).find((v) => v.version === q.current_version) || q.question_versions?.[0];
+        return computeQuestionFingerprint({ subjectPool: q.subject_pool, question_en: ver?.question_en, options_en: ver?.options_en });
+      }));
+
       tableWrap.replaceChildren(
         el('div', { className: 'space-between' }, [
-          el('span', { className: 'small muted', text: `Total matching: ${count ?? 0}` }),
+          el('div', { className: 'flex-row' }, [
+            el('span', { className: 'small muted', text: `Total matching: ${count ?? 0}` }),
+            selectedIds.size > 0
+              ? el('div', { className: 'flex-row' }, [
+                  el('span', { className: 'badge badge-blue', text: `${selectedIds.size} selected` }),
+                  el('button', { type: 'button', className: 'btn btn-sm', text: 'Bulk In Review', onClick: () => void runBulkTransition('in_review') }),
+                  canApprove ? el('button', { type: 'button', className: 'btn btn-sm', text: 'Bulk Approve', onClick: () => void runBulkTransition('approved') }) : null,
+                  canApprove ? el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Bulk Publish', onClick: () => void runBulkTransition('published') }) : null,
+                  canApprove ? el('button', { type: 'button', className: 'btn btn-sm', text: 'Bulk Archive', onClick: () => void runBulkTransition('archived') }) : null,
+                ])
+              : null,
+          ]),
           canEdit
-            ? el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: '+ New Question', onClick: () => openQuestionModal(null) })
+            ? el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: '+ New Question', onClick: () => openQuestionModal(null, fps) })
             : null,
         ]),
         el('div', { className: 'table-wrap' }, [
           el('table', {}, [
             el('thead', {}, el('tr', {}, [
+              el('th', {}, el('input', {
+                type: 'checkbox',
+                'aria-label': 'Select all rows',
+                checked: (rows || []).length > 0 && (rows || []).every((r) => selectedIds.has(r.id)),
+                onChange: (e) => {
+                  if (e.target.checked) (rows || []).forEach((r) => selectedIds.add(r.id));
+                  else (rows || []).forEach((r) => selectedIds.delete(r.id));
+                  void fetchPage();
+                },
+              })),
               el('th', { text: 'ID / Ver' }),
               el('th', { text: 'Pool / Topic' }),
               el('th', { text: 'Preview (EN)' }),
@@ -185,6 +287,15 @@ export async function renderAdminView(ctx) {
               const previewNode = el('td', {});
               previewNode.appendChild(renderMathSafeText((ver?.question_en || '').slice(0, 95)));
               return el('tr', {}, [
+                el('td', {}, el('input', {
+                  type: 'checkbox',
+                  checked: selectedIds.has(q.id),
+                  onChange: (e) => {
+                    if (e.target.checked) selectedIds.add(q.id);
+                    else selectedIds.delete(q.id);
+                    void fetchPage();
+                  },
+                })),
                 el('td', { text: `${q.id} (v${q.current_version})` }),
                 el('td', { text: `${q.subject_pool} / ${q.topic}` }),
                 previewNode,
@@ -198,7 +309,7 @@ export async function renderAdminView(ctx) {
                         onClick: async () => {
                           const { data: fullQ, error: qErr } = await client.rpc('get_question_for_cms', { p_question_id: q.id });
                           if (qErr) showToast(qErr.message);
-                          else openQuestionModal(fullQ);
+                          else openQuestionModal(fullQ, fps);
                         },
                       })
                     : null,
@@ -320,12 +431,14 @@ export async function renderAdminView(ctx) {
               outBox.replaceChildren(el('div', { className: 'notice-banner danger', text: preview.fatalError }));
               return;
             }
+            const totalCount = preview.valid.length + preview.duplicates.length + preview.errors.length;
             outBox.replaceChildren(
               el('div', { className: 'card-pale stack-sm' }, [
                 el('div', { className: 'flex-row' }, [
+                  el('span', { className: 'badge', text: `Total Input: ${totalCount}` }),
                   el('span', { className: 'badge badge-green', text: `Valid: ${preview.valid.length}` }),
                   el('span', { className: 'badge badge-warn', text: `Duplicates skipped: ${preview.duplicates.length}` }),
-                  el('span', { className: 'badge badge-danger', text: `Errors: ${preview.errors.length}` }),
+                  el('span', { className: 'badge badge-danger', text: `Invalid / Errors: ${preview.errors.length}` }),
                 ]),
                 preview.errors.length
                   ? el('ul', { className: 'small', style: { color: 'var(--danger)' } }, preview.errors.slice(0, 15).map((e) => el('li', { text: `Row ${e.row}: ${e.reasons.join('; ')}` })))
@@ -422,6 +535,8 @@ export async function renderAdminView(ctx) {
       let mappings = (state?.mappings || []).map((m) => ({ ...m }));
       let activeSectionId = sections[0]?.id || null;
       let pickerPool = '';
+      let pickerTopic = '';
+      let pickerDiff = '';
       let pickerApprovedOnly = true;
       let pickerSearch = '';
 
@@ -454,12 +569,8 @@ export async function renderAdminView(ctx) {
                 })
               : null,
           ]),
-          !t
-            ? el('p', { className: 'small muted', text: 'Save Step 1 test metadata first to unlock section and question mapping.' })
-            : null,
-          isVersionPublished
-            ? el('p', { className: 'notice-banner warn small', text: 'Current version is published. To edit sections/mappings safely without altering live attempts, save Step 1 first to branch a new draft version.' })
-            : null,
+          !t ? el('p', { className: 'small muted', text: 'Save Step 1 test metadata first to unlock section and question mapping.' }) : null,
+          isVersionPublished ? el('p', { className: 'notice-banner warn small', text: 'Current version is published. Save Step 1 first to branch a new draft version cleanly.' }) : null,
           ...sections.map((sec, idx) =>
             el('div', { className: 'card-pale form-grid' }, [
               el('select', { onChange: (e) => { sec.subject_id = e.target.value; } }, (subjectList.length ? subjectList : ALLOWED_POOLS.map((id) => ({ id, name_en: id }))).map((sub) => el('option', { value: sub.id, text: `${sub.id} — ${sub.name_en}`, selected: sub.id === sec.subject_id }))),
@@ -469,15 +580,7 @@ export async function renderAdminView(ctx) {
               el('input', { type: 'number', min: '0', max: '300', value: sec.duration_min != null ? String(sec.duration_min) : '', placeholder: 'Min (opt)', onInput: (e) => { sec.duration_min = e.target.value ? Number(e.target.value) : null; } }),
               el('select', { onChange: (e) => { sec.language_policy = e.target.value; } }, LANGUAGE_POLICIES.map((lp) => el('option', { value: lp, text: lp, selected: lp === sec.language_policy }))),
               sections.length > 1 && canEdit && t && !isVersionPublished
-                ? el('button', {
-                    type: 'button',
-                    className: 'btn btn-sm',
-                    text: 'Remove',
-                    onClick: () => {
-                      sections.splice(idx, 1);
-                      renderSectionsEditor();
-                    },
-                  })
+                ? el('button', { type: 'button', className: 'btn btn-sm', text: 'Remove', onClick: () => { sections.splice(idx, 1); renderSectionsEditor(); } })
                 : null,
             ])
           ),
@@ -487,10 +590,7 @@ export async function renderAdminView(ctx) {
                 className: 'btn btn-primary btn-sm',
                 text: 'Save Sections',
                 onClick: async () => {
-                  const { data: secRes, error } = await client.rpc('save_test_sections_cms', {
-                    p_test_id: t.id,
-                    p_sections: sections,
-                  });
+                  const { error } = await client.rpc('save_test_sections_cms', { p_test_id: t.id, p_sections: sections });
                   if (error) showToast(error.message);
                   else {
                     showToast('Saved sections configuration');
@@ -530,14 +630,22 @@ export async function renderAdminView(ctx) {
 
         if (pickerApprovedOnly) qQuery = qQuery.in('review_status', ['approved', 'published']);
         if (pickerPool) qQuery = qQuery.eq('subject_pool', pickerPool);
+        if (pickerDiff) qQuery = qQuery.eq('difficulty', pickerDiff);
+        if (pickerTopic.trim()) qQuery = qQuery.ilike('topic', `%${pickerTopic.trim()}%`);
         if (pickerSearch.trim()) qQuery = qQuery.ilike('id', `%${pickerSearch.trim()}%`);
 
         const { data: candidates, error: cErr } = await qQuery;
         const mappedIds = new Set(mappings.map((m) => m.question_id));
         const activeMappings = mappings.filter((m) => m.section_id === activeSectionId);
 
+        const diffCounts = { easy: 0, medium: 0, hard: 0 };
+        for (const m of mappings) if (diffCounts[m.difficulty] !== undefined) diffCounts[m.difficulty] += 1;
+
         mappingBox.replaceChildren(
-          el('h3', { text: 'Step 3: Map Questions to Sections' }),
+          el('div', { className: 'space-between' }, [
+            el('h3', { text: 'Step 3: Map Questions to Sections' }),
+            el('span', { className: 'small muted', text: `Difficulty Mix — Easy: ${diffCounts.easy}, Medium: ${diffCounts.medium}, Hard: ${diffCounts.hard}` }),
+          ]),
           el('div', { className: 'tabs-bar' }, savedSections.map((sec) => {
             const countInSec = mappings.filter((m) => m.section_id === sec.id).length;
             const met = countInSec === sec.required_count;
@@ -545,10 +653,7 @@ export async function renderAdminView(ctx) {
               type: 'button',
               className: `btn btn-sm ${activeSectionId === sec.id ? 'btn-primary' : ''}`,
               text: `${sec.title_en} (${countInSec}/${sec.required_count}${met ? ' ✓' : ''})`,
-              onClick: () => {
-                activeSectionId = sec.id;
-                void renderMappingWorkbench();
-              },
+              onClick: () => { activeSectionId = sec.id; void renderMappingWorkbench(); },
             });
           })),
           el('div', { className: 'grid-2' }, [
@@ -556,7 +661,7 @@ export async function renderAdminView(ctx) {
               el('strong', { text: `Mapped in Selected Section (${activeMappings.length})` }),
               ...activeMappings.map((m) =>
                 el('div', { className: 'space-between', style: { borderBottom: '1px solid var(--border)', paddingBottom: '6px' } }, [
-                  el('span', { className: 'small', text: `${m.question_id} [${m.review_status || 'unknown'}] — ${(m.question_en || '').slice(0, 50)}` }),
+                  el('span', { className: 'small', text: `${m.question_id} [${m.difficulty || 'med'}, ${m.review_status || 'unknown'}] — ${(m.question_en || '').slice(0, 48)}` }),
                   canEdit && !isVersionPublished
                     ? el('button', {
                         type: 'button',
@@ -575,10 +680,15 @@ export async function renderAdminView(ctx) {
             el('div', { className: 'card-pale stack-sm' }, [
               el('strong', { text: 'Question Bank Picker' }),
               el('div', { className: 'form-grid' }, [
-                el('input', { type: 'search', value: pickerSearch, placeholder: 'Filter Question ID...', onInput: (e) => { pickerSearch = e.target.value; void renderMappingWorkbench(); } }),
+                el('input', { type: 'search', value: pickerSearch, placeholder: 'Filter ID...', onInput: (e) => { pickerSearch = e.target.value; void renderMappingWorkbench(); } }),
+                el('input', { type: 'search', value: pickerTopic, placeholder: 'Filter topic...', onInput: (e) => { pickerTopic = e.target.value; void renderMappingWorkbench(); } }),
                 el('select', { onChange: (e) => { pickerPool = e.target.value; void renderMappingWorkbench(); } }, [
                   el('option', { value: '', text: 'All Pools', selected: pickerPool === '' }),
                   ...ALLOWED_POOLS.map((p) => el('option', { value: p, text: p, selected: pickerPool === p })),
+                ]),
+                el('select', { onChange: (e) => { pickerDiff = e.target.value; void renderMappingWorkbench(); } }, [
+                  el('option', { value: '', text: 'All Difficulties', selected: pickerDiff === '' }),
+                  ...ALLOWED_DIFFICULTIES.map((d) => el('option', { value: d, text: d, selected: pickerDiff === d })),
                 ]),
                 el('label', { className: 'small flex-row' }, [
                   el('input', { type: 'checkbox', checked: pickerApprovedOnly, onChange: (e) => { pickerApprovedOnly = e.target.checked; void renderMappingWorkbench(); } }),
@@ -590,7 +700,7 @@ export async function renderAdminView(ctx) {
                 const ver = (cand.question_versions || []).find((x) => x.version === cand.current_version) || cand.question_versions?.[0];
                 const already = mappedIds.has(cand.id);
                 return el('div', { className: 'space-between', style: { borderBottom: '1px solid var(--border)', paddingBottom: '6px' } }, [
-                  el('span', { className: 'small', text: `${cand.id} (${cand.subject_pool}, ${cand.review_status}) — ${(ver?.question_en || '').slice(0, 48)}` }),
+                  el('span', { className: 'small', text: `${cand.id} (${cand.subject_pool}/${cand.topic}, ${cand.difficulty}) — ${(ver?.question_en || '').slice(0, 40)}` }),
                   canEdit && !isVersionPublished
                     ? el('button', {
                         type: 'button',
@@ -601,6 +711,7 @@ export async function renderAdminView(ctx) {
                           mappings.push({
                             section_id: activeSectionId,
                             question_id: cand.id,
+                            difficulty: cand.difficulty,
                             review_status: cand.review_status,
                             question_en: ver?.question_en || '',
                           });
@@ -619,10 +730,7 @@ export async function renderAdminView(ctx) {
                 text: `Save Question Mapping (${mappings.length} total)`,
                 onClick: async () => {
                   const payload = mappings.map((m) => ({ section_id: m.section_id, question_id: m.question_id }));
-                  const { error } = await client.rpc('set_test_question_mapping_cms', {
-                    p_test_id: t.id,
-                    p_mappings: payload,
-                  });
+                  const { error } = await client.rpc('set_test_question_mapping_cms', { p_test_id: t.id, p_mappings: payload });
                   if (error) showToast(error.message);
                   else {
                     showToast(`Saved ${payload.length} mapped questions`);
@@ -674,7 +782,7 @@ export async function renderAdminView(ctx) {
           ]),
           el('h3', { text: 'Step 1: Test Metadata & Marking Scheme' }),
           el('div', { className: 'form-grid' }, [
-            el('input', { type: 'text', value: form.slug, placeholder: 'URL Slug (e.g. ssc-cgl-mock-01)', onInput: (e) => { form.slug = e.target.value; } }),
+            el('input', { type: 'text', value: form.slug, placeholder: 'URL Slug', onInput: (e) => { form.slug = e.target.value; } }),
             el('input', { type: 'text', value: form.title_en, placeholder: 'Title EN', onInput: (e) => { form.title_en = e.target.value; } }),
             el('input', { type: 'text', value: form.title_hi, placeholder: 'Title HI', onInput: (e) => { form.title_hi = e.target.value; } }),
             el('select', { onChange: (e) => { form.mode = e.target.value; } }, TEST_MODES.map((m) => el('option', { value: m, text: m, selected: m === form.mode }))),
@@ -688,9 +796,12 @@ export async function renderAdminView(ctx) {
             el('input', { type: 'number', min: '0', max: '20', value: String(form.negativeNum), placeholder: '-Penalty Num', onInput: (e) => { form.negativeNum = Number(e.target.value); } }),
             el('input', { type: 'number', min: '1', max: '10', value: String(form.negativeDen), placeholder: '-Penalty Den', onInput: (e) => { form.negativeDen = Number(e.target.value); } }),
           ]),
+          el('textarea', { value: form.instructions_en, placeholder: 'Test Instructions EN (optional)', onInput: (e) => { form.instructions_en = e.target.value; } }),
+          el('textarea', { value: form.instructions_hi, placeholder: 'Test Instructions HI (optional)', onInput: (e) => { form.instructions_hi = e.target.value; } }),
           el('div', { className: 'flex-row' }, [
             el('label', { className: 'small flex-row' }, [el('input', { type: 'checkbox', checked: form.isPublic, onChange: (e) => { form.isPublic = e.target.checked; } }), 'Public Catalog']),
             el('label', { className: 'small flex-row' }, [el('input', { type: 'checkbox', checked: form.isRankedEligible, onChange: (e) => { form.isRankedEligible = e.target.checked; } }), 'Ranked Eligible']),
+            el('label', { className: 'small flex-row' }, [el('input', { type: 'checkbox', checked: form.sectionalTiming, onChange: (e) => { form.sectionalTiming = e.target.checked; } }), 'Sectional Timing']),
             el('label', { className: 'small flex-row' }, [el('input', { type: 'checkbox', checked: form.sectionalLock, onChange: (e) => { form.sectionalLock = e.target.checked; } }), 'Sectional Lock']),
             el('label', { className: 'small flex-row' }, [el('input', { type: 'checkbox', checked: form.shuffleOptions, onChange: (e) => { form.shuffleOptions = e.target.checked; } }), 'Shuffle Options']),
           ]),
@@ -794,43 +905,178 @@ export async function renderAdminView(ctx) {
   }
 
   async function renderExamsTab() {
-    const [{ data: exams }, { data: resources }] = await Promise.all([
+    const [{ data: categories }, { data: subjects }, { data: exams }, { data: resources }] = await Promise.all([
+      client.from('categories').select('*').order('sort_order'),
+      client.from('subjects').select('*').order('name_en'),
       client.from('exams').select('*, exam_versions(*)').order('title_en'),
       client.from('resources').select('*').order('created_at', { ascending: false }).limit(30),
     ]);
 
-    const resForm = { kind: 'notes', exam_id: exams?.[0]?.id || '', subject_id: 'quant', title_en: '', body_en: '', review_status: canApprove ? 'published' : 'pending_review' };
+    function openExamPatternModal(existing = null) {
+      const ver = existing ? ((existing.exam_versions || []).find((v) => v.is_active) || existing.exam_versions?.[0]) : null;
+      const form = {
+        id: existing?.id || '',
+        slug: existing?.slug || '',
+        category_id: existing?.category_id || categories?.[0]?.id || 'ssc',
+        title_en: existing?.title_en || '',
+        title_hi: existing?.title_hi || '',
+        stage: existing?.stage || 'Tier-I',
+        is_public: existing?.is_public ?? false,
+        verification_status: ver?.verification_status || 'practice_draft',
+        duration_min: ver?.duration_min ?? 60,
+        positive_num: ver?.positive_num ?? 2,
+        positive_den: ver?.positive_den ?? 1,
+        negative_num: ver?.negative_num ?? 1,
+        negative_den: ver?.negative_den ?? 2,
+        sectional_timing: ver?.sectional_timing ?? false,
+        sectional_lock: ver?.sectional_lock ?? false,
+        source_title: ver?.source_title || '',
+        source_url: ver?.source_url || '',
+        notes_en: ver?.notes_en || '',
+      };
+      const errEl = el('p', { className: 'small', style: { color: 'var(--danger)' } });
+      openModal({
+        title: existing ? `Edit Exam & Pattern: ${existing.title_en}` : 'Create New Exam Track',
+        bodyNodes: [
+          el('div', { className: 'form-grid' }, [
+            el('input', { type: 'text', value: form.id, readOnly: Boolean(existing), placeholder: 'Exam ID (e.g. ssc_cgl)', onInput: (e) => { form.id = e.target.value; } }),
+            el('input', { type: 'text', value: form.slug, placeholder: 'URL Slug', onInput: (e) => { form.slug = e.target.value; } }),
+            el('select', { onChange: (e) => { form.category_id = e.target.value; } }, (categories || []).map((c) => el('option', { value: c.id, text: c.name_en, selected: c.id === form.category_id }))),
+            el('input', { type: 'text', value: form.title_en, placeholder: 'Title EN', onInput: (e) => { form.title_en = e.target.value; } }),
+            el('input', { type: 'text', value: form.title_hi, placeholder: 'Title HI', onInput: (e) => { form.title_hi = e.target.value; } }),
+            el('input', { type: 'text', value: form.stage, placeholder: 'Stage (e.g. Tier-I)', onInput: (e) => { form.stage = e.target.value; } }),
+            el('input', { type: 'number', min: '1', max: '300', value: String(form.duration_min), placeholder: 'Duration (min)', onInput: (e) => { form.duration_min = Number(e.target.value); } }),
+            el('select', { onChange: (e) => { form.verification_status = e.target.value; } }, ['draft', 'practice_draft', ...(canApprove ? ['verified'] : []), 'archived'].map((s) => el('option', { value: s, text: s, selected: s === form.verification_status }))),
+          ]),
+          el('div', { className: 'form-grid' }, [
+            el('input', { type: 'number', min: '1', value: String(form.positive_num), placeholder: '+Num', onInput: (e) => { form.positive_num = Number(e.target.value); } }),
+            el('input', { type: 'number', min: '1', value: String(form.positive_den), placeholder: '+Den', onInput: (e) => { form.positive_den = Number(e.target.value); } }),
+            el('input', { type: 'number', min: '0', value: String(form.negative_num), placeholder: '-Num', onInput: (e) => { form.negative_num = Number(e.target.value); } }),
+            el('input', { type: 'number', min: '1', value: String(form.negative_den), placeholder: '-Den', onInput: (e) => { form.negative_den = Number(e.target.value); } }),
+          ]),
+          el('input', { type: 'text', value: form.source_title, placeholder: 'Official Notice Title (if verified)', onInput: (e) => { form.source_title = e.target.value; } }),
+          el('input', { type: 'url', value: form.source_url, placeholder: 'Official Source URL (https://...)', onInput: (e) => { form.source_url = e.target.value; } }),
+          el('textarea', { value: form.notes_en, placeholder: 'Pattern Notes EN', onInput: (e) => { form.notes_en = e.target.value; } }),
+          el('label', { className: 'small flex-row' }, [el('input', { type: 'checkbox', checked: form.is_public, onChange: (e) => { form.is_public = e.target.checked; } }), 'Public Exam Visibility']),
+          errEl,
+        ],
+        actions: [
+          { label: 'Cancel' },
+          {
+            label: 'Save Exam & Pattern',
+            variant: 'btn-primary',
+            onClick: async () => {
+              const { error } = await client.rpc('upsert_exam_full_cms', { p_payload: form });
+              if (error) {
+                errEl.textContent = error.message;
+                return false;
+              }
+              showToast('Saved exam and pattern version');
+              await renderExamsTab();
+              return true;
+            },
+          },
+        ],
+      });
+    }
+
+    const catForm = { id: '', name_en: '', name_hi: '' };
+    const subForm = { id: '', name_en: '', name_hi: '' };
+    const topicForm = { subject_id: subjects?.[0]?.id || 'quant', slug: '', name_en: '', name_hi: '' };
+    const resForm = { kind: 'notes', exam_id: exams?.[0]?.id || '', subject_id: 'quant', title_en: '', body_en: '' };
 
     tabContent.replaceChildren(
       el('div', { className: 'stack-md' }, [
         el('div', { className: 'card stack-md' }, [
-          el('h2', { text: 'Exam Public Visibility & Official Verification' }),
+          el('div', { className: 'space-between' }, [
+            el('h2', { text: 'Exam Tracks, Official Verification & Pattern Config' }),
+            canEdit ? el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: '+ New Exam Track', onClick: () => openExamPatternModal(null) }) : null,
+          ]),
           el('div', { className: 'table-wrap' }, [
             el('table', {}, [
-              el('thead', {}, el('tr', {}, [el('th', { text: 'ID' }), el('th', { text: 'Exam' }), el('th', { text: 'Public' }), el('th', { text: 'Toggle' })])),
-              el('tbody', {}, (exams || []).map((ex) =>
-                el('tr', {}, [
+              el('thead', {}, el('tr', {}, [el('th', { text: 'ID' }), el('th', { text: 'Exam' }), el('th', { text: 'Pattern' }), el('th', { text: 'Public' }), el('th', { text: 'Actions' })])),
+              el('tbody', {}, (exams || []).map((ex) => {
+                const ver = (ex.exam_versions || []).find((v) => v.is_active) || ex.exam_versions?.[0];
+                return el('tr', {}, [
                   el('td', { text: ex.id }),
                   el('td', { text: ex.title_en }),
+                  el('td', { text: ver ? `${ver.verification_status} (${ver.duration_min}m)` : 'none' }),
                   el('td', { text: ex.is_public ? 'Public ✓' : 'Private' }),
-                  el('td', {}, el('button', {
-                    type: 'button',
-                    className: 'btn btn-sm',
-                    text: ex.is_public ? 'Make Private' : 'Make Public',
-                    onClick: async () => {
-                      const { error } = await client.rpc('upsert_exam_cms', {
-                        p_exam_id: ex.id,
-                        p_is_public: !ex.is_public,
-                      });
-                      if (error) showToast(error.message);
-                      else await renderExamsTab();
-                    },
-                  })),
-                ])
-              )),
+                  el('td', {}, el('div', { className: 'flex-row' }, [
+                    el('button', { type: 'button', className: 'btn btn-sm', text: 'Edit Pattern', onClick: () => openExamPatternModal(ex) }),
+                    el('button', {
+                      type: 'button',
+                      className: 'btn btn-sm',
+                      text: ex.is_public ? 'Make Private' : 'Make Public',
+                      onClick: async () => {
+                        const { error } = await client.rpc('upsert_exam_cms', { p_exam_id: ex.id, p_is_public: !ex.is_public });
+                        if (error) showToast(error.message);
+                        else await renderExamsTab();
+                      },
+                    }),
+                  ])),
+                ]);
+              })),
             ]),
           ]),
         ]),
+
+        canEdit
+          ? el('div', { className: 'card stack-md' }, [
+              el('h2', { text: 'Categories, Subjects & Topics Management' }),
+              el('div', { className: 'grid-3' }, [
+                el('div', { className: 'card-pale stack-sm' }, [
+                  el('strong', { text: `Add / Update Category (${(categories || []).length})` }),
+                  el('input', { type: 'text', placeholder: 'ID (e.g. ssc)', onInput: (e) => { catForm.id = e.target.value; } }),
+                  el('input', { type: 'text', placeholder: 'Name EN', onInput: (e) => { catForm.name_en = e.target.value; } }),
+                  el('input', { type: 'text', placeholder: 'Name HI', onInput: (e) => { catForm.name_hi = e.target.value; } }),
+                  el('button', {
+                    type: 'button',
+                    className: 'btn btn-sm',
+                    text: 'Save Category',
+                    onClick: async () => {
+                      const { error } = await client.rpc('upsert_category_cms', { p_payload: catForm });
+                      if (error) showToast(error.message);
+                      else { showToast('Saved category'); await renderExamsTab(); }
+                    },
+                  }),
+                ]),
+                el('div', { className: 'card-pale stack-sm' }, [
+                  el('strong', { text: `Add / Update Subject (${(subjects || []).length})` }),
+                  el('input', { type: 'text', placeholder: 'ID (e.g. quant)', onInput: (e) => { subForm.id = e.target.value; } }),
+                  el('input', { type: 'text', placeholder: 'Name EN', onInput: (e) => { subForm.name_en = e.target.value; } }),
+                  el('input', { type: 'text', placeholder: 'Name HI', onInput: (e) => { subForm.name_hi = e.target.value; } }),
+                  el('button', {
+                    type: 'button',
+                    className: 'btn btn-sm',
+                    text: 'Save Subject',
+                    onClick: async () => {
+                      const { error } = await client.rpc('upsert_subject_cms', { p_payload: subForm });
+                      if (error) showToast(error.message);
+                      else { showToast('Saved subject'); await renderExamsTab(); }
+                    },
+                  }),
+                ]),
+                el('div', { className: 'card-pale stack-sm' }, [
+                  el('strong', { text: 'Add / Update Topic' }),
+                  el('select', { onChange: (e) => { topicForm.subject_id = e.target.value; } }, (subjects || []).map((s) => el('option', { value: s.id, text: s.name_en }))),
+                  el('input', { type: 'text', placeholder: 'Topic slug (e.g. geometry)', onInput: (e) => { topicForm.slug = e.target.value; } }),
+                  el('input', { type: 'text', placeholder: 'Topic Name EN', onInput: (e) => { topicForm.name_en = e.target.value; } }),
+                  el('button', {
+                    type: 'button',
+                    className: 'btn btn-sm',
+                    text: 'Save Topic',
+                    onClick: async () => {
+                      const { error } = await client.rpc('upsert_topic_cms', { p_payload: topicForm });
+                      if (error) showToast(error.message);
+                      else { showToast('Saved topic'); await renderExamsTab(); }
+                    },
+                  }),
+                ]),
+              ]),
+            ])
+          : null,
+
         el('div', { className: 'card stack-md' }, [
           el('h2', { text: `Study & Current Affairs Resources (${(resources || []).length})` }),
           canEdit
@@ -859,10 +1105,7 @@ export async function renderAdminView(ctx) {
                       created_by: user.id,
                     });
                     if (error) showToast(error.message);
-                    else {
-                      showToast('Saved resource');
-                      await renderExamsTab();
-                    }
+                    else { showToast('Saved resource'); await renderExamsTab(); }
                   },
                 }),
               ])
@@ -887,6 +1130,76 @@ export async function renderAdminView(ctx) {
         ]),
       ])
     );
+  }
+
+  async function renderUsersTab() {
+    let search = '';
+    const listWrap = el('div', { className: 'stack-sm' });
+
+    async function fetchUsers() {
+      const { data, error } = await client.rpc('list_user_directory_cms', { p_search: search, p_limit: 50 });
+      if (error) {
+        listWrap.replaceChildren(el('div', { className: 'notice-banner danger', text: error.message }));
+        return;
+      }
+      const roleOptions = verifiedRole === 'owner'
+        ? ['owner', 'admin', 'editor', 'reviewer', 'learner']
+        : ['admin', 'editor', 'reviewer', 'learner'];
+
+      listWrap.replaceChildren(
+        el('div', { className: 'table-wrap' }, [
+          el('table', {}, [
+            el('thead', {}, el('tr', {}, [
+              el('th', { text: 'Email' }),
+              el('th', { text: 'Display Name' }),
+              el('th', { text: 'Current Role' }),
+              el('th', { text: 'Assign Role' }),
+            ])),
+            el('tbody', {}, (data || []).map((uRow) => {
+              const targetIsOwner = uRow.role === 'owner';
+              const lockedForAdmin = targetIsOwner && verifiedRole !== 'owner';
+              let nextRole = uRow.role;
+              return el('tr', {}, [
+                el('td', { text: uRow.email || uRow.user_id }),
+                el('td', { text: uRow.display_name }),
+                el('td', {}, el('span', { className: targetIsOwner ? 'badge badge-blue' : 'badge', text: uRow.role })),
+                el('td', {}, lockedForAdmin
+                  ? el('span', { className: 'small muted', text: 'Owner protected' })
+                  : el('div', { className: 'flex-row' }, [
+                      el('select', { onChange: (e) => { nextRole = e.target.value; } }, roleOptions.map((r) => el('option', { value: r, text: r, selected: r === uRow.role }))),
+                      el('button', {
+                        type: 'button',
+                        className: 'btn btn-sm',
+                        text: 'Apply',
+                        onClick: async () => {
+                          const { error: setErr } = await client.rpc('set_user_role_cms', {
+                            p_target_user_id: uRow.user_id,
+                            p_role: nextRole,
+                          });
+                          if (setErr) showToast(setErr.message);
+                          else {
+                            showToast(`Updated role to ${nextRole}`);
+                            await fetchUsers();
+                          }
+                        },
+                      }),
+                    ])),
+              ]);
+            })),
+          ]),
+        ])
+      );
+    }
+
+    tabContent.replaceChildren(
+      el('div', { className: 'card stack-md' }, [
+        el('h2', { text: 'Role Management & Owner Protection' }),
+        el('p', { className: 'small muted', text: 'Administrators can assign admin/editor/reviewer/learner roles, while only an owner can assign, modify, or remove an owner.' }),
+        el('input', { type: 'search', placeholder: 'Search user email, display name, or role...', onInput: (e) => { search = e.target.value; void fetchUsers(); } }),
+        listWrap,
+      ])
+    );
+    await fetchUsers();
   }
 
   async function renderAuditTab() {
@@ -928,10 +1241,12 @@ export async function renderAdminView(ctx) {
   }
 
   async function loadTab() {
-    if (activeTab === 'questions') await renderQuestionsTab();
+    if (activeTab === 'overview') await renderOverviewTab();
+    else if (activeTab === 'questions') await renderQuestionsTab();
     else if (activeTab === 'import') await renderImportTab();
     else if (activeTab === 'tests') await renderTestsTab();
     else if (activeTab === 'exams') await renderExamsTab();
+    else if (activeTab === 'users' && canManageRoles) await renderUsersTab();
     else await renderAuditTab();
   }
 

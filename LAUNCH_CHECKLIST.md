@@ -1,26 +1,27 @@
 # Production Launch Checklist — Mock Setu 3.0
 
-Do **NOT** announce or open Mock Setu for public learners until every item below is checked and verified:
+Do **NOT** announce public learner registration until every gate below is verified complete:
 
-## A. Code, Security & Build Gates (Verified Locally After Final Edit)
-- [x] Vite production build & sitemap generation succeed (`npm run build`, Node `22.x` engine configured) with `sourcemap: false` and absolute `https://` `sitemap.xml` / `robots.txt`
-- [x] `dist/` scan passes (`scripts/verify-dist.mjs`): 72 production artifacts checked, 0 answer keys, 0 secrets, 0 private imports, 0 `.sql` files, 0 source maps
-- [x] Unit tests pass (`npm run test:unit`: 6/6) covering rational scoring, validation, bilingual policy, CBT engine, backend diagnostics, and sitemap URLs
-- [x] Local PostgreSQL 16 RLS, privilege separation, workflow bypass triggers, CMS test builder RPCs, leaderboard unlock (`>= 10`), and idempotent `PRODUCTION_FIX.sql` re-run pass (`npm run test:rls`: 9/9)
-- [x] Production `vite preview` HTTP smoke test passes (`npm run test:e2e`: 1/1)
-- [x] Real Headless Chrome CDP browser E2E test passes (`npm run test:browser`: 4/4) across desktop (`1440x900`) and mobile (`360x780`)
+## A. Code, Security, Build & Local Verification (Verified Complete)
+- [x] Vite production build succeeds (`npm run build`, Node `22.x`) with `sourcemap: false`, 11 absolute `https://` URLs in `public/sitemap.xml`, and `Sitemap:` in `public/robots.txt`
+- [x] Build hygiene scan passes (`scripts/verify-dist.mjs`: 72 artifacts verified, 0 keys, 0 `.sql`, 0 secrets, 0 source maps)
+- [x] Unit tests pass (`npm run test:unit`: 7/7)
+- [x] Ephemeral PostgreSQL 16 RLS, owner protection, privilege separation, concurrency & Migration `006` tests pass (`npm run test:rls`: 10/10)
+- [x] HTTP smoke test passes (`npm run test:e2e`: 1/1)
+- [x] Headless Chrome CDP browser E2E passes across 6 viewports (`360px, 390px, 768px, 1024px, 1440px, 1920px`) (`npm run test:browser`: 4/4)
+- [x] 165-question starter bank audited (`MS-0001`–`MS-0165`) and validated (`QUESTION_IMPORT_REPORT.md`: 165 valid, 0 invalid, 0 missing Hindi translations)
+- [x] Production deployment active on Vercel Hobby (`https://mock-setu-jet.vercel.app`, Node `22.x`)
 
-## B. External Infrastructure & Owner Configuration (Required Before Launch)
-- [ ] Run `PRODUCTION_FIX.sql` (or `supabase/migrations/001..005` in order) inside **Supabase Dashboard → SQL Editor** on project `dsikcfkynxwfngaflpzy`
-- [ ] Configure Supabase Auth Site URL & Redirect URLs (`https://mock-setu-jet.vercel.app/**`)
-- [ ] Bootstrap real Owner UUID in `public.user_roles` and enable MFA on owner/admin/reviewer accounts
-- [ ] Import starter bank (`SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/import-to-supabase.mjs --with-blueprints`)
-- [ ] Optional: Deploy Supabase Edge Functions (`guest-session`, `start-attempt`, `submit-attempt`, `admin-import`, `sitemap`)
-- [ ] Configure production custom SMTP in Supabase Auth before enabling `VITE_ENABLE_PUBLIC_SIGNUP=true`
-- [x] Configure Vercel Hobby environment variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SITE_URL`, `VITE_ENABLE_PUBLIC_SIGNUP`, `VITE_ENABLE_GOOGLE_OAUTH`, `VITE_SUPPORT_CONTACT`) and deploy live build
-- [ ] Run end-to-end authenticated user test against the live deployed `.vercel.app` + migrated Supabase project (signup/login, guest attempt, two-user RLS isolation, CMS approve/publish flow, shared link)
+## B. Operator Execution Required on Live Supabase (`dsikcfkynxwfngaflpzy`)
+- [ ] Run incremental migration [006_production_hardening_and_admin.sql](supabase/migrations/006_production_hardening_and_admin.sql) in **Supabase SQL Editor**
+- [ ] Create real Owner user in Supabase Auth (with MFA) and execute [OWNER_SETUP.sql](OWNER_SETUP.sql)
+- [ ] Configure Supabase Auth **Site URL** (`https://mock-setu-jet.vercel.app`) & **Redirect URLs** (`https://mock-setu-jet.vercel.app/**`)
+- [ ] Run private question + blueprint import locally using `SUPABASE_SERVICE_ROLE_KEY`:
+      `SUPABASE_URL="https://dsikcfkynxwfngaflpzy.supabase.co" SUPABASE_SERVICE_ROLE_KEY="..." node scripts/import-to-supabase.mjs --with-blueprints --write-report`
+- [ ] Configure custom transactional SMTP provider before changing `VITE_ENABLE_PUBLIC_SIGNUP=true`
 
-## C. Content & Legal Gates (Required Before Launch)
-- [ ] Human-review starter questions + expand to >= 2 full-length reviewed papers + >= 6 sectional tests for initial launch exam(s)
-- [ ] Verify official exam notification URLs/dates in `exam_versions` for every public exam
-- [ ] Replace draft Privacy Policy & Terms operator placeholders with real controller/contact identity and complete legal review
+## C. Content Review & Live E2E Acceptance Before Public Opening
+- [ ] Approve imported questions inside `https://mock-setu-jet.vercel.app/admin` and publish initial tests via `publish_test`
+- [ ] Mark reviewed exams public (`is_public = true`) and verify official source URLs/dates in `exam_versions`
+- [ ] Run live authenticated end-to-end verification (owner login, admin panel, student signup/login, guest CBT submission, refresh recovery, score/review isolation, cross-device test URL) and cross-browser Firefox/WebKit check
+- [ ] Replace legal template operator identity details in Privacy Policy / Terms if launching formally to minors or general public

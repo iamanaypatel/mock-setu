@@ -40,6 +40,7 @@ async function bootstrap() {
       user: null,
       staffRole: 'anon',
       profile: null,
+      passwordRecovery: false,
     },
     toggleLang() {
       ctx.state.lang = ctx.state.lang === 'en' ? 'hi' : 'en';
@@ -65,14 +66,38 @@ async function bootstrap() {
     try {
       await ctx.refreshAuth();
       const client = getSupabaseClient();
-      client?.auth.onAuthStateChange(() => {
+      client?.auth.onAuthStateChange((event) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          ctx.state.passwordRecovery = true;
+        }
         void ctx.refreshAuth().then(() => {
+          if (event === 'PASSWORD_RECOVERY') {
+            window.history.replaceState({}, '', '/login?recovery=1');
+          }
           if (!activeController) void renderRoute();
         });
       });
     } catch {
       // Backend unreachable handled cleanly per route
     }
+  }
+
+  function renderRouteSkeleton(routeName) {
+    if (routeName === 'attempt') return;
+    renderShell(
+      rootEl,
+      ctx,
+      routeName,
+      el('div', { className: 'card stack-md', 'aria-busy': 'true', 'aria-label': 'Loading content' }, [
+        el('div', { className: 'skeleton-block', style: { width: '36%', height: '24px' } }),
+        el('div', { className: 'skeleton-block', style: { width: '72%', height: '16px' } }),
+        el('div', { className: 'grid-3' }, [
+          el('div', { className: 'skeleton-block', style: { height: '92px' } }),
+          el('div', { className: 'skeleton-block', style: { height: '92px' } }),
+          el('div', { className: 'skeleton-block', style: { height: '92px' } }),
+        ]),
+      ])
+    );
   }
 
   async function renderRoute() {
@@ -105,6 +130,9 @@ async function bootstrap() {
       if (!cfg.isConfigured && !staticAllowedWithoutBackend.has(info.route)) {
         contentNode = renderBackendUnavailableView(ctx);
       } else {
+        if (!staticAllowedWithoutBackend.has(info.route)) {
+          renderRouteSkeleton(info.route);
+        }
         switch (info.route) {
           case 'home':
             contentNode = await renderHomeView(ctx);
@@ -119,7 +147,7 @@ async function bootstrap() {
             contentNode = await renderMockDetailView(ctx, info);
             break;
           case 'custom-test':
-            contentNode = await renderCustomPracticeView(ctx);
+            contentNode = await renderCustomPracticeView(ctx, info);
             break;
           case 'daily':
             contentNode = await renderDailyPracticeView(ctx);

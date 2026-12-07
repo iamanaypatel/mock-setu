@@ -166,3 +166,28 @@ test('Sitemap generator resolves canonical origin and writes strictly absolute U
   assert.match(xml, /<loc>https:\/\/mock-setu-jet\.vercel\.app\/exams<\/loc>/);
   assert.equal(xml.match(/<loc>/g).length, 2);
 });
+
+test('Question validator accepts safe http/https mediaUrl & passages while blocking javascript/XSS', () => {
+  const okRes = validateQuestionInput({
+    id: 'MEDIA-1',
+    subjectPool: 'quant',
+    question_en: 'Read figure and calculate.',
+    passage_en: 'Passage paragraph.',
+    mediaUrl: 'https://example.com/diagram.png',
+    options_en: ['1', '2', '3', '4'],
+    correctIndex: 1,
+  });
+  assert.equal(okRes.ok, true);
+  assert.equal(okRes.question.mediaUrl, 'https://example.com/diagram.png');
+  assert.equal(okRes.question.passage_en, 'Passage paragraph.');
+
+  const badMedia = validateQuestionInput({
+    id: 'MEDIA-BAD',
+    subjectPool: 'quant',
+    question_en: 'Q',
+    mediaUrl: 'javascript:alert(1)',
+    options_en: ['1', '2', '3', '4'],
+    correctIndex: 0,
+  });
+  assert.equal(badMedia.ok, false);
+});

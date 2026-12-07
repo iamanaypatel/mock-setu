@@ -573,6 +573,18 @@ th { background: var(--surface); font-weight: 700; color: var(--text); }
   .cbt-action-bar .btn { flex: 1 1 calc(50% - 6px); font-size: 0.85rem; padding: 8px 10px; }
 }
 
+@keyframes skelPulse {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+
+.skeleton-block {
+  background: var(--grey-bg);
+  border-radius: var(--radius);
+  min-height: 18px;
+  animation: skelPulse 1.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

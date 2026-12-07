@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.0.2] - 2026-12-07
+### Launch Audit, Owner Protection, Full Admin CMS & Quality Assurance Deliverables
+- **Incremental Migration `006_production_hardening_and_admin.sql` & `OWNER_SETUP.sql`:**
+  - Enforced owner protection trigger (`trg_enforce_owner_protection`) blocking non-owner admins from deleting or demoting owners or removing the last remaining owner.
+  - Added real database overview KPI RPC (`get_admin_overview_stats_cms`), user role directory RPCs (`list_user_directory_cms`, `set_user_role_cms`), bilingual comprehension passage & http/https `mediaUrl` support, bulk review transition RPC (`bulk_transition_questions_cms`), full taxonomy/exam pattern CMS RPCs (`upsert_category_cms`, `upsert_subject_cms`, `upsert_topic_cms`, `upsert_exam_full_cms`), and authenticated learner Mistake Notebook RPC (`get_my_mistakes`).
+  - Added safe operator bootstrap script `OWNER_SETUP.sql`.
+- **165-Question Content Audit, Blueprints & CLI Utilities:**
+  - Verified all 165 items (`MS-0001`–`MS-0165`) and refined 5 numeric analogy Hindi prompts (`MS-0033`, `MS-0039`, `MS-0045`, `MS-0051`, `MS-0057`); added 4 subject sectional blueprints in `practice_test_blueprints.json`.
+  - Upgraded `scripts/import-to-supabase.mjs` dry-run telemetry + `QUESTION_IMPORT_REPORT.md` output and added `scripts/manage-tests.mjs`.
+- **Frontend Auth, Analytics, Mistake Notebook & Admin CMS:**
+  - Added Supabase `PASSWORD_RECOVERY` handling on `/login?recovery=1` and password update inside `/profile` + preferred target exams (`enrolled_exam_ids`).
+  - Added Overview KPI tab, Bulk question checkboxes, Passage/Media inputs, Category/Subject/Topic/Exam Pattern CRUD, and Users & Roles tab in `src/features/admin/adminView.js`.
+  - Added Positive Marks, Avg Time/Q, Difficulty/Topic breakdowns, Strong/Weak topics, Weak-Topic Revision launcher, and Mistake Notebook view across `resultsView.js` and `dashboardView.js`.
+  - Added searchable exam catalog, shareable custom config URL parameters on `/custom-test`, online reconnect response flush in `cbtView.js`, and skeleton loading states.
+- **Reports & Extended Verification:** Created `SECURITY_AUDIT_REPORT.md`, `TEST_RESULTS.md`, `PRODUCTION_DEPLOYMENT_GUIDE.md`, and expanded `browser-e2e.test.mjs` across 6 viewports (`360–1920px`).
+
 ## [3.0.1] - 2026-12-07
 ### Security, Database, CMS & Production Readiness Fixes
 - **Database Permissions & Anti-Enumeration (`002_rls_and_grants.sql`, `005_workflow_and_cms_rpcs.sql`, `PRODUCTION_FIX.sql`):**

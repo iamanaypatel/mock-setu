@@ -94,9 +94,17 @@ export async function sendPasswordReset(email) {
   const client = getSupabaseClient();
   if (!client) throw new Error('Backend unavailable');
   const { error } = await client.auth.resetPasswordForEmail(email, {
-    redirectTo: `${cfg.siteUrl}/login`,
+    redirectTo: `${cfg.siteUrl}/login?recovery=1`,
   });
   if (error) throw error;
+}
+
+export async function updateUserPassword(newPassword) {
+  const client = getSupabaseClient();
+  if (!client) throw new Error('Backend unavailable');
+  const { data, error } = await client.auth.updateUser({ password: newPassword });
+  if (error) throw error;
+  return data;
 }
 
 export async function signInWithGoogle() {

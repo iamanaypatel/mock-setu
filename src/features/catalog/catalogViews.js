@@ -76,10 +76,15 @@ export async function renderExamsLandingView(ctx, routeInfo) {
   }
 
   let catFilter = routeInfo.query.category || '';
+  let searchFilter = routeInfo.query.q || '';
   const listEl = el('div', { className: 'grid-2' });
 
   function renderList() {
-    const filtered = exams.filter((e) => !catFilter || e.category_id === catFilter);
+    const q = searchFilter.trim().toLowerCase();
+    const filtered = exams.filter((e) =>
+      (!catFilter || e.category_id === catFilter) &&
+      (!q || `${e.title_en} ${e.title_hi} ${e.stage} ${e.id}`.toLowerCase().includes(q))
+    );
     if (filtered.length === 0) {
       listEl.replaceChildren(el('div', { className: 'card-pale muted', text: t('emptyTests', lang) }));
       return;
@@ -104,16 +109,27 @@ export async function renderExamsLandingView(ctx, routeInfo) {
     el('section', { className: 'card-pale stack-md' }, [
       el('h1', { text: t('navExams', lang) }),
       el('p', { className: 'muted small', text: 'Only exams with approved, published content appear here. Draft taxonomy entries stay private until reviewed.' }),
-      el('select', {
-        style: { maxWidth: '320px' },
-        'aria-label': 'Filter by exam category',
-        onChange: (ev) => {
-          catFilter = ev.target.value;
-          renderList();
-        },
-      }, [
-        el('option', { value: '', text: 'All Categories', selected: catFilter === '' }),
-        ...categories.map((c) => el('option', { value: c.id, text: lang === 'hi' ? c.name_hi : c.name_en, selected: catFilter === c.id })),
+      el('div', { className: 'form-grid' }, [
+        el('input', {
+          type: 'search',
+          value: searchFilter,
+          placeholder: 'Search exam name or stage...',
+          'aria-label': 'Search exam catalog',
+          onInput: (ev) => {
+            searchFilter = ev.target.value;
+            renderList();
+          },
+        }),
+        el('select', {
+          'aria-label': 'Filter by exam category',
+          onChange: (ev) => {
+            catFilter = ev.target.value;
+            renderList();
+          },
+        }, [
+          el('option', { value: '', text: 'All Categories', selected: catFilter === '' }),
+          ...categories.map((c) => el('option', { value: c.id, text: lang === 'hi' ? c.name_hi : c.name_en, selected: catFilter === c.id })),
+        ]),
       ]),
     ]),
     listEl,
@@ -296,18 +312,45 @@ export async function renderMockDetailView(ctx, routeInfo) {
   ]);
 }
 
-export async function renderCustomPracticeView(ctx) {
+export async function renderCustomPracticeView(ctx, routeInfo = { query: {} }) {
   const { lang, user } = ctx.state;
   const subjects = await fetchSubjects();
-  const chosenPools = new Set(subjects.slice(0, 2).map((s) => s.id));
-  let count = 15;
-  let durationMin = 15;
-  let difficulty = 'all';
-  let negOption = '1/3';
+  const q = routeInfo?.query || {};
+  const initPools = q.pools ? String(q.pools).split(',').filter(Boolean) : subjects.slice(0, 2).map((s) => s.id);
+  const chosenPools = new Set(initPools);
+  let count = Math.min(100, Math.max(1, Number(q.count) || 15));
+  let durationMin = q.dur !== undefined ? Math.max(0, Number(q.dur) || 0) : 15;
+  let difficulty = ['all', 'easy', 'medium', 'hard'].includes(q.diff) ? q.diff : 'all';
+  let negOption = ['1/3', '1/4', '1/2', '0'].includes(q.neg) ? q.neg : '1/3';
+  const cfg = getPublicConfig();
   const errBox = el('div', { className: 'notice-banner danger', style: { display: 'none' } });
 
+  function buildCustomShareUrl() {
+    const base = `${cfg.siteUrl || globalThis.location?.origin || ''}/custom-test`;
+    const params = new URLSearchParams({
+      pools: Array.from(chosenPools).join(','),
+      count: String(count),
+      dur: String(durationMin),
+      diff: difficulty,
+      neg: negOption,
+    });
+    return `${base}?${params.toString()}`;
+  }
+
   return el('div', { className: 'card stack-md' }, [
-    el('h1', { text: 'Custom Timed Practice Builder' }),
+    el('div', { className: 'space-between' }, [
+      el('h1', { text: 'Custom & Shareable Practice Builder' }),
+      el('button', {
+        type: 'button',
+        className: 'btn btn-sm',
+        text: 'Copy Shareable Config Link',
+        onClick: async () => {
+          const link = buildCustomShareUrl();
+          await navigator.clipboard?.writeText(link).catch(() => {});
+          showToast('Shareable custom test link copied');
+        },
+      }),
+    ]),
     el('p', { className: 'muted', text: 'Generates a fresh, deduplicated set from published questions only. Custom sets are excluded from fixed-paper leaderboards.' }),
     el('div', { className: 'flex-row' }, subjects.map((s) =>
       el('label', { className: 'checkbox-row small card-pale', style: { padding: '6px 12px' } }, [
@@ -334,19 +377,19 @@ export async function renderCustomPracticeView(ctx) {
       el('div', {}, [
         el('label', { className: 'field-label', text: 'Difficulty' }),
         el('select', { onChange: (e) => { difficulty = e.target.value; } }, [
-          el('option', { value: 'all', text: 'All' }),
-          el('option', { value: 'easy', text: 'Easy' }),
-          el('option', { value: 'medium', text: 'Medium' }),
-          el('option', { value: 'hard', text: 'Hard' }),
+          el('option', { value: 'all', text: 'All', selected: difficulty === 'all' }),
+          el('option', { value: 'easy', text: 'Easy', selected: difficulty === 'easy' }),
+          el('option', { value: 'medium', text: 'Medium', selected: difficulty === 'medium' }),
+          el('option', { value: 'hard', text: 'Hard', selected: difficulty === 'hard' }),
         ]),
       ]),
       el('div', {}, [
         el('label', { className: 'field-label', text: 'Marking' }),
         el('select', { onChange: (e) => { negOption = e.target.value; } }, [
-          el('option', { value: '1/3', text: '+1 / -1/3' }),
-          el('option', { value: '1/4', text: '+1 / -1/4' }),
-          el('option', { value: '1/2', text: '+2 / -1/2' }),
-          el('option', { value: '0', text: '+1 / No negative' }),
+          el('option', { value: '1/3', text: '+1 / -1/3', selected: negOption === '1/3' }),
+          el('option', { value: '1/4', text: '+1 / -1/4', selected: negOption === '1/4' }),
+          el('option', { value: '1/2', text: '+2 / -1/2', selected: negOption === '1/2' }),
+          el('option', { value: '0', text: '+1 / No negative', selected: negOption === '0' }),
         ]),
       ]),
     ]),
