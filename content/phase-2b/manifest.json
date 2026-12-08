@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 2,
+  "milestone": "phase-2b",
+  "generatedAt": "2026-12-08T16:30:08.576Z",
+  "inventory": {
+    "starterExistingLiveQuestions": 165,
+    "phase2bNewQuestions": 370,
+    "uniqueCumulativeBankQuestions": 535,
+    "rejectedCount": 0,
+    "nearDuplicateCount": 0,
+    "bySubject": {
+      "quant": 100,
+      "reasoning": 90,
+      "english": 50,
+      "ga": 60,
+      "science": 50,
+      "home_science": 125,
+      "hindi": 30,
+      "computer": 30
+    },
+    "byDifficulty": {
+      "easy": 161,
+      "medium": 267,
+      "hard": 107
+    },
+    "answerPositionDistribution": {
+      "0": 136,
+      "1": 137,
+      "2": 130,
+      "3": 132
+    }
+  },
+  "testSeriesBlueprints": {
+    "fullMocksCount": 3,
+    "sectionalTestsCount": 15,
+    "topicTestsCount": 30,
+    "totalTestsConfigured": 48,
+    "blueprintValidationIssues": 0,
+    "uniqueQuestionsUsedInTests": 522,
+    "totalQuestionAppearancesInTests": 1149
+  },
+  "batches": [
+    {
+      "batchId": "batch-001",
+      "file": "batch-001.json",
+      "subjects": [
+        "quant"
+      ],
+      "subjectBreakdown": {
+        "quant": 50
+      },
+      "topics": [
+        "number_system",
+        "simplification",
+        "percentage",
+        "ratio_proportion",
+        "profit_loss",
+        "averages",
+        "simple_interest",
+        "compound_interest",
+        "time_work",
+        "speed_distance",
+        "algebra"
+      ],
+      "questionCount": 50,
+      "difficultyDistribution": {
+        "easy": 5,
+        "medium": 30,
+        "hard": 15
+      },
+      "structuralValidation": "passed",
+      "duplicateCount": 0,
+      "rejectedCount": 0,
+      "reviewStatus": "pending_review",
+      "importStatus": "ready_for_import_not_yet_pushed_to_live_db"
+    },
+    {
+      "batchId": "batch-002",
+      "file": "batch-002.json",
+      "subjects": [
+        "quant",
+        "reasoning"
+      ],
+      "subjectBreakdown": {
+        "quant": 20,
+        "reasoning": 30
+      },
+      "topics": [
+        "algebra",
+        "geometry",
+        "mensuration",
+        "data_interpretation",
+        "series",
+        "analogy",
+        "coding_decoding"
+      ],
+      "questionCount": 50,
+      "difficultyDistribution": {
+        "easy": 3,
+        "medium": 32,
+        "hard": 15
+      },
+      "structuralValidation": "passed",
+      "duplicateCount": 0,
+      "rejectedCount": 0,
+      "reviewStatus": "pending_review",
+      "importStatus": "ready_for_import_not_yet_pushed_to_live_db"
+    },
+    {
+      "batchId": "batch-003",
+      "file": "batch-003.json",
+      "subjects": [
+        "reasoning",
+        "ga"
+      ],
+      "subjectBreakdown": {
+        "reasoning": 30,
+        "ga": 20
+      },
+      "topics": [
+        "blood_relations",
+        "direction_sense",
+        "ranking",
+        "syllogism",
+        "puzzles",
+        "history",
+        "geography",
+        "polity",
+        "economics",
+        "environment",
+        "static_gk"
+      ],
+      "questionCount": 50,
+      "difficultyDistribution": {
+        "easy": 4,
+        "medium": 29,
+        "hard": 17
+      },
+      "structuralValidation": "passed",
+      "duplicateCount": 0,
+      "rejectedCount": 0,
+      "reviewStatus": "pending_review",
+      "importStatus": "ready_for_import_not_yet_pushed_to_live_db"
+    },
+    {
+      "batchId": "batch-004",
+      "file": "batch-004.json",
+      "subjects": [
+        "science",
+        "english"
+      ],
+      "subjectBreakdown": {
+        "science": 30,
+        "english": 20
+      },
+      "topics": [
+        "physics",
+        "chemistry",
+        "biology",
+        "grammar_error",
+        "vocabulary"
+      ],
+      "questionCount": 50,
+      "difficultyDistribution": {
+        "easy": 6,
+        "medium": 33,
+        "hard": 11
+      },
+      "structuralValidation": "passed",
+      "duplicateCount": 0,
+      "rejectedCount": 0,
+      "reviewStatus": "pending_review",
+      "importStatus": "ready_for_import_not_yet_pushed_to_live_db"
+    },
+    {
+      "batchId": "batch-005",
+      "file": "batch-005.json",
+      "subjects": [
+        "english",
+        "hindi",
+        "computer"
+      ],
+      "subjectBreakdown": {
+        "english": 5,
+        "hindi": 30,
+        "computer": 15
+      },
+      "topics": [
+        "vocabulary",
+        "reading_comprehension",
+        "sandhi_samas",
+        "shabdavali",
+        "vyakaran",
+        "fundamentals",
+        "operating_systems",
+        "office_tools"
+      ],
+      "questionCount": 50,
+      "difficultyDistribution": {
+        "easy": 3,
+        "medium": 35,
+        "hard": 12
+      },
+      "structuralValidation": "passed",
+      "duplicateCount": 0,
+      "rejectedCount": 0,
+      "reviewStatus": "pending_review",
+      "importStatus": "ready_for_import_not_yet_pushed_to_live_db"
+    },
+    {
+      "batchId": "batch-006",
+      "file": "batch-006.json",
+      "subjects": [
+        "computer",
+        "home_science"
+      ],
+      "subjectBreakdown": {
+        "computer": 15,
+        "home_science": 35
+      },
+      "topics": [
+        "networking",
+        "databases",
+        "cybersecurity",
+        "food_nutrition",
+        "resource_management",
+        "extension_education",
+        "human_development"
+      ],
+      "questionCount": 50,
+      "difficultyDistribution": {
+        "easy": 1,
+        "medium": 33,
+        "hard": 16
+      },
+      "structuralValidation": "passed",
+      "duplicateCount": 0,
+      "rejectedCount": 0,
+      "reviewStatus": "pending_review",
+      "importStatus": "ready_for_import_not_yet_pushed_to_live_db"
+    },
+    {
+      "batchId": "batch-007",
+      "file": "batch-007.json",
+      "subjects": [
+        "home_science"
+      ],
+      "subjectBreakdown": {
+        "home_science": 35
+      },
+      "topics": [
+        "human_development",
+        "textiles_clothing",
+        "extension_education",
+        "resource_management"
+      ],
+      "questionCount": 35,
+      "difficultyDistribution": {
+        "easy": 0,
+        "medium": 21,
+        "hard": 14
+      },
+      "structuralValidation": "passed",
+      "duplicateCount": 0,
+      "rejectedCount": 0,
+      "reviewStatus": "pending_review",
+      "importStatus": "ready_for_import_not_yet_pushed_to_live_db"
+    },
+    {
+      "batchId": "batch-008",
+      "file": "batch-008.json",
+      "subjects": [
+        "home_science"
+      ],
+      "subjectBreakdown": {
+        "home_science": 35
+      },
+      "topics": [
+        "food_nutrition",
+        "human_development",
+        "textiles_clothing",
+        "resource_management",
+        "extension_education"
+      ],
+      "questionCount": 35,
+      "difficultyDistribution": {
+        "easy": 11,
+        "medium": 17,
+        "hard": 7
+      },
+      "structuralValidation": "passed",
+      "duplicateCount": 0,
+      "rejectedCount": 0,
+      "reviewStatus": "pending_review",
+      "importStatus": "ready_for_import_not_yet_pushed_to_live_db"
+    }
+  ]
+}

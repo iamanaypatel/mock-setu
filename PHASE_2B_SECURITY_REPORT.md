@@ -1,0 +1,15 @@
+# Mock Setu 4.0 — Phase 2B Security & Integrity Audit Report
+
+- **Verification Suite:** `npm run test:rls` (16/16 passing on live ephemeral PostgreSQL 16 across migrations `001` through `011`), `npm run build` (95 production dist artifacts audited)
+- **Existing Auth / Infra Impact:** **Zero changes** made to Supabase Auth, Google OAuth callbacks, Gmail SMTP delivery, or 6-digit OTP password recovery (`tests/unit/core.test.mjs` auth & OTP recovery suites pass 100%).
+
+## 1. Verified Phase 2B Security Controls
+
+| Control / Threat Surface | Enforcement Mechanism | Verification Evidence |
+| --- | --- | --- |
+| **Answer Key & Explanation Leakage** | Keys reside strictly in `private_assessment.answer_keys` (no `anon`/`authenticated` `SELECT`). `start_attempt` and `get_attempt_questions` omit `correct_index` & `explanation_*`. | Verified in [`supabase/tests/rls_and_rpc.test.mjs`](file:///Users/anaypatel/Downloads/MOCK%20SETU/supabase/tests/rls_and_rpc.test.mjs): both unit-level & Phase 2B 100Q SSC CGL E2E test assert `correct_index` & `explanation_en` absent during `in_progress`, and `get_review` raises `/FORBIDDEN/` before finalize. |
+| **Unreviewed Content Auto-Publish Block** | `import_question_service` forces new/updated questions into `pending_review` (even if caller passes `published`). `publish_test()` raises `UNREVIEWED_ITEMS` if any mapped question is not `approved`/`published`. | Proven inside PostgreSQL 16 Phase 2B E2E subtest: importing 100 `ssc-cgl-full-mock-01` items kept Phase 2B questions in `pending_review`, and `publish_test` rejected publication until Reviewer approved all 100 items. |
+| **Non-Staff Privilege Escalation** | `publish_test`, `bulk_transition_questions_cms`, `sync_questions_to_exam_categories_cms`, and `bulk_assign_question_exam_compat_cms` enforce server-side `user_roles` checks; learners get `FORBIDDEN`, anon gets `permission denied`. | Proven in PostgreSQL 16 `test:rls` suite across 16 subtests (`0` failures). |
+| **Client Bundle & Secret Hygiene** | `.env.local` contains zero `SUPABASE_SERVICE_ROLE_KEY`; `scripts/verify-dist.mjs` checks every emitted JS/CSS/HTML file for service-role keys, secrets, or source maps. | `npm run build` audited `95` `dist/` artifacts with **0 secret leaks, 0 source maps**. |
+| **HTML/XSS Input Sanitization** | `EXECUTABLE_MARKUP_RE` in [`src/lib/validation.js`](file:///Users/anaypatel/Downloads/MOCK%20SETU/src/lib/validation.js#L28) blocks inline HTML tags, `javascript:` URIs, and space/quote-delimited `on*=` attributes without false-positives on mathematical formulas like `diagonals =`. | Verified in `tests/unit/phase2b-content.test.mjs` + `tests/unit/enterprise-admin.test.mjs` (`0` issues). |
+| **Exact Server-Side Scoring Integrity** | Exact rational arithmetic (`score_num / score_den`, `negative_deducted_num / negative_deducted_den`) computed solely inside PostgreSQL `finalize_attempt`. Client score writes blocked by RLS. | Proven on `ssc-cgl-full-mock-01` (`+2 / -0.50`): `2 correct + 1 wrong + 97 skipped` yielded exact `score_num=7, score_den=2` (`3.5`) out of `200`, and automatically recorded wrong item in `get_my_mistakes`. |

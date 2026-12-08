@@ -1,0 +1,1626 @@
+{
+  "schemaVersion": 2,
+  "milestone": "phase-2b",
+  "reviewStatus": "pending_review",
+  "tests": [
+    {
+      "slug": "topic-quant-percentage",
+      "title": "Percentage Topic Practice",
+      "title_en": "Percentage Topic Practice",
+      "title_hi": "प्रतिशत (Percentage) अभ्यास",
+      "examId": "ssc_cgl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 10,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "easy",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "percentage",
+      "instructions_en": "9-question focused topic practice set on Percentage Topic Practice.",
+      "instructions_hi": "9 प्रश्नों का विषय-केंद्रित अभ्यास सेट: प्रतिशत (Percentage) अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "quant",
+          "title_en": "Percentage Topic Practice",
+          "title_hi": "प्रतिशत (Percentage) अभ्यास",
+          "requiredCount": 9,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0001",
+            "MS-0007",
+            "MS-0013",
+            "MS-0019",
+            "MS-0025",
+            "MS2B-0010",
+            "MS2B-0013",
+            "MS2B-0011",
+            "MS2B-0012"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-quant-profit-loss",
+      "title": "Profit, Loss & Discount Practice",
+      "title_en": "Profit, Loss & Discount Practice",
+      "title_hi": "लाभ, हानि एवं बट्टा अभ्यास",
+      "examId": "ssc_cgl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 10,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "easy",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "profit_loss",
+      "instructions_en": "9-question focused topic practice set on Profit, Loss & Discount Practice.",
+      "instructions_hi": "9 प्रश्नों का विषय-केंद्रित अभ्यास सेट: लाभ, हानि एवं बट्टा अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "quant",
+          "title_en": "Profit, Loss & Discount Practice",
+          "title_hi": "लाभ, हानि एवं बट्टा अभ्यास",
+          "requiredCount": 9,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0002",
+            "MS-0008",
+            "MS-0014",
+            "MS-0020",
+            "MS-0026",
+            "MS2B-0020",
+            "MS2B-0018",
+            "MS2B-0019",
+            "MS2B-0021"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-quant-ratio-proportion",
+      "title": "Ratio & Proportion Practice",
+      "title_en": "Ratio & Proportion Practice",
+      "title_hi": "अनुपात एवं समानुपात अभ्यास",
+      "examId": "ssc_cgl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 10,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "ratio, ratio_proportion",
+      "instructions_en": "9-question focused topic practice set on Ratio & Proportion Practice.",
+      "instructions_hi": "9 प्रश्नों का विषय-केंद्रित अभ्यास सेट: अनुपात एवं समानुपात अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "quant",
+          "title_en": "Ratio & Proportion Practice",
+          "title_hi": "अनुपात एवं समानुपात अभ्यास",
+          "requiredCount": 9,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS2B-0017",
+            "MS-0005",
+            "MS-0011",
+            "MS-0017",
+            "MS-0023",
+            "MS-0029",
+            "MS2B-0014",
+            "MS2B-0015",
+            "MS2B-0016"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-quant-averages",
+      "title": "Averages & Ages Practice",
+      "title_en": "Averages & Ages Practice",
+      "title_hi": "औसत (Averages) अभ्यास",
+      "examId": "rrb_ntpc",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 10,
+      "positiveMarks": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 3
+      },
+      "difficulty": "easy",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "average, averages",
+      "instructions_en": "9-question focused topic practice set on Averages & Ages Practice.",
+      "instructions_hi": "9 प्रश्नों का विषय-केंद्रित अभ्यास सेट: औसत (Averages) अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "quant",
+          "title_en": "Averages & Ages Practice",
+          "title_hi": "औसत (Averages) अभ्यास",
+          "requiredCount": 9,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0006",
+            "MS-0012",
+            "MS-0018",
+            "MS-0024",
+            "MS-0030",
+            "MS2B-0024",
+            "MS2B-0022",
+            "MS2B-0023",
+            "MS2B-0025"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-quant-interest",
+      "title": "Simple & Compound Interest Practice",
+      "title_en": "Simple & Compound Interest Practice",
+      "title_hi": "साधारण एवं चक्रवृद्धि ब्याज अभ्यास",
+      "examId": "ssc_cgl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 15,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "simple_interest, compound_interest",
+      "instructions_en": "13-question focused topic practice set on Simple & Compound Interest Practice.",
+      "instructions_hi": "13 प्रश्नों का विषय-केंद्रित अभ्यास सेट: साधारण एवं चक्रवृद्धि ब्याज अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "quant",
+          "title_en": "Simple & Compound Interest Practice",
+          "title_hi": "साधारण एवं चक्रवृद्धि ब्याज अभ्यास",
+          "requiredCount": 13,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0003",
+            "MS-0009",
+            "MS-0015",
+            "MS-0021",
+            "MS-0027",
+            "MS2B-0026",
+            "MS2B-0029",
+            "MS2B-0032",
+            "MS2B-0027",
+            "MS2B-0028",
+            "MS2B-0030",
+            "MS2B-0031",
+            "MS2B-0033"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-quant-time-work",
+      "title": "Time, Work & Pipes Practice",
+      "title_en": "Time, Work & Pipes Practice",
+      "title_hi": "समय, कार्य एवं नल-टंकी अभ्यास",
+      "examId": "ssc_cgl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 10,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "hard",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "time_work",
+      "instructions_en": "8-question focused topic practice set on Time, Work & Pipes Practice.",
+      "instructions_hi": "8 प्रश्नों का विषय-केंद्रित अभ्यास सेट: समय, कार्य एवं नल-टंकी अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "quant",
+          "title_en": "Time, Work & Pipes Practice",
+          "title_hi": "समय, कार्य एवं नल-टंकी अभ्यास",
+          "requiredCount": 8,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS2B-0036",
+            "MS2B-0037",
+            "MS2B-0040",
+            "MS2B-0041",
+            "MS2B-0034",
+            "MS2B-0035",
+            "MS2B-0038",
+            "MS2B-0039"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-quant-speed-distance",
+      "title": "Time, Speed, Trains & Boats Practice",
+      "title_en": "Time, Speed, Trains & Boats Practice",
+      "title_hi": "चाल, समय, रेलगाड़ी एवं नाव अभ्यास",
+      "examId": "rrb_ntpc",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 12,
+      "positiveMarks": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 3
+      },
+      "difficulty": "easy",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "speed_distance",
+      "instructions_en": "10-question focused topic practice set on Time, Speed, Trains & Boats Practice.",
+      "instructions_hi": "10 प्रश्नों का विषय-केंद्रित अभ्यास सेट: चाल, समय, रेलगाड़ी एवं नाव अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "quant",
+          "title_en": "Time, Speed, Trains & Boats Practice",
+          "title_hi": "चाल, समय, रेलगाड़ी एवं नाव अभ्यास",
+          "requiredCount": 10,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0004",
+            "MS-0010",
+            "MS-0016",
+            "MS-0022",
+            "MS-0028",
+            "MS2B-0042",
+            "MS2B-0045",
+            "MS2B-0043",
+            "MS2B-0044",
+            "MS2B-0046"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-quant-algebra-geometry",
+      "title": "Algebra, Geometry & Mensuration Practice",
+      "title_en": "Algebra, Geometry & Mensuration Practice",
+      "title_hi": "बीजगणित, ज्यामिति एवं क्षेत्रमिति अभ्यास",
+      "examId": "ssc_cgl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 24,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "algebra, geometry, mensuration",
+      "instructions_en": "20-question focused topic practice set on Algebra, Geometry & Mensuration Practice.",
+      "instructions_hi": "20 प्रश्नों का विषय-केंद्रित अभ्यास सेट: बीजगणित, ज्यामिति एवं क्षेत्रमिति अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "quant",
+          "title_en": "Algebra, Geometry & Mensuration Practice",
+          "title_hi": "बीजगणित, ज्यामिति एवं क्षेत्रमिति अभ्यास",
+          "requiredCount": 20,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS2B-0048",
+            "MS2B-0049",
+            "MS2B-0052",
+            "MS2B-0053",
+            "MS2B-0057",
+            "MS2B-0059",
+            "MS2B-0065",
+            "MS2B-0047",
+            "MS2B-0050",
+            "MS2B-0051",
+            "MS2B-0054",
+            "MS2B-0055",
+            "MS2B-0056",
+            "MS2B-0058",
+            "MS2B-0060",
+            "MS2B-0061",
+            "MS2B-0062",
+            "MS2B-0063",
+            "MS2B-0064",
+            "MS2B-0066"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-reasoning-series",
+      "title": "Number & Alphabet Series Practice",
+      "title_en": "Number & Alphabet Series Practice",
+      "title_hi": "संख्या एवं अक्षर श्रृंखला अभ्यास",
+      "examId": "ssc_cgl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 15,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "easy",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "series",
+      "instructions_en": "15-question focused topic practice set on Number & Alphabet Series Practice.",
+      "instructions_hi": "15 प्रश्नों का विषय-केंद्रित अभ्यास सेट: संख्या एवं अक्षर श्रृंखला अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "reasoning",
+          "title_en": "Number & Alphabet Series Practice",
+          "title_hi": "संख्या एवं अक्षर श्रृंखला अभ्यास",
+          "requiredCount": 15,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0031",
+            "MS-0034",
+            "MS-0037",
+            "MS-0040",
+            "MS-0043",
+            "MS-0046",
+            "MS-0049",
+            "MS-0052",
+            "MS-0055",
+            "MS2B-0073",
+            "MS2B-0074",
+            "MS2B-0076",
+            "MS-0058",
+            "MS2B-0071",
+            "MS2B-0072"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-reasoning-analogy",
+      "title": "Analogy & Classification Practice",
+      "title_en": "Analogy & Classification Practice",
+      "title_hi": "सादृश्य एवं वर्गीकरण अभ्यास",
+      "examId": "ssc_cgl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 15,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "analogy",
+      "instructions_en": "15-question focused topic practice set on Analogy & Classification Practice.",
+      "instructions_hi": "15 प्रश्नों का विषय-केंद्रित अभ्यास सेट: सादृश्य एवं वर्गीकरण अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "reasoning",
+          "title_en": "Analogy & Classification Practice",
+          "title_hi": "सादृश्य एवं वर्गीकरण अभ्यास",
+          "requiredCount": 15,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0033",
+            "MS-0039",
+            "MS-0045",
+            "MS-0051",
+            "MS-0057",
+            "MS2B-0083",
+            "MS2B-0085",
+            "MS2B-0087",
+            "MS2B-0091",
+            "MS2B-0082",
+            "MS2B-0084",
+            "MS2B-0086",
+            "MS2B-0088",
+            "MS2B-0089",
+            "MS2B-0090"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-reasoning-coding",
+      "title": "Coding-Decoding Practice",
+      "title_en": "Coding-Decoding Practice",
+      "title_hi": "कूटलेखन-कूटवाचन (Coding-Decoding) अभ्यास",
+      "examId": "rrb_ntpc",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 12,
+      "positiveMarks": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 3
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "coding, coding_decoding",
+      "instructions_en": "13-question focused topic practice set on Coding-Decoding Practice.",
+      "instructions_hi": "13 प्रश्नों का विषय-केंद्रित अभ्यास सेट: कूटलेखन-कूटवाचन (Coding-Decoding) अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "reasoning",
+          "title_en": "Coding-Decoding Practice",
+          "title_hi": "कूटलेखन-कूटवाचन (Coding-Decoding) अभ्यास",
+          "requiredCount": 13,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0035",
+            "MS-0041",
+            "MS-0047",
+            "MS-0053",
+            "MS-0059",
+            "MS2B-0094",
+            "MS2B-0095",
+            "MS2B-0099",
+            "MS2B-0093",
+            "MS2B-0096",
+            "MS2B-0097",
+            "MS2B-0098",
+            "MS2B-0100"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-reasoning-direction-ranking",
+      "title": "Direction Sense, Order & Ranking Practice",
+      "title_en": "Direction Sense, Order & Ranking Practice",
+      "title_hi": "दिशा ज्ञान एवं क्रम निर्धारण अभ्यास",
+      "examId": "ssc_cgl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 15,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "easy",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "direction, direction_sense, ranking",
+      "instructions_en": "15-question focused topic practice set on Direction Sense, Order & Ranking Practice.",
+      "instructions_hi": "15 प्रश्नों का विषय-केंद्रित अभ्यास सेट: दिशा ज्ञान एवं क्रम निर्धारण अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "reasoning",
+          "title_en": "Direction Sense, Order & Ranking Practice",
+          "title_hi": "दिशा ज्ञान एवं क्रम निर्धारण अभ्यास",
+          "requiredCount": 15,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0032",
+            "MS-0036",
+            "MS-0038",
+            "MS-0042",
+            "MS-0044",
+            "MS-0048",
+            "MS-0050",
+            "MS-0054",
+            "MS2B-0108",
+            "MS2B-0112",
+            "MS-0056",
+            "MS-0060",
+            "MS2B-0106",
+            "MS2B-0107",
+            "MS2B-0109"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-reasoning-syllogism-puzzles",
+      "title": "Syllogism, Blood Relations & Seating Puzzles",
+      "title_en": "Syllogism, Blood Relations & Seating Puzzles",
+      "title_hi": "न्याय निगमन, रक्त संबंध एवं बैठक पहेलियाँ",
+      "examId": "ibps_po",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 18,
+      "positiveMarks": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 4
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "syllogism, blood_relations, puzzles",
+      "instructions_en": "15-question focused topic practice set on Syllogism, Blood Relations & Seating Puzzles.",
+      "instructions_hi": "15 प्रश्नों का विषय-केंद्रित अभ्यास सेट: न्याय निगमन, रक्त संबंध एवं बैठक पहेलियाँ।",
+      "sections": [
+        {
+          "subjectPool": "reasoning",
+          "title_en": "Syllogism, Blood Relations & Seating Puzzles",
+          "title_hi": "न्याय निगमन, रक्त संबंध एवं बैठक पहेलियाँ",
+          "requiredCount": 15,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS2B-0102",
+            "MS2B-0105",
+            "MS2B-0117",
+            "MS2B-0118",
+            "MS2B-0123",
+            "MS2B-0124",
+            "MS2B-0101",
+            "MS2B-0103",
+            "MS2B-0104",
+            "MS2B-0116",
+            "MS2B-0119",
+            "MS2B-0120",
+            "MS2B-0121",
+            "MS2B-0122",
+            "MS2B-0125"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-ga-history",
+      "title": "Indian History & National Movement Practice",
+      "title_en": "Indian History & National Movement Practice",
+      "title_hi": "भारतीय इतिहास एवं स्वतंत्रता आंदोलन अभ्यास",
+      "examId": "ssc_cgl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 10,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "easy",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "history",
+      "instructions_en": "14-question focused topic practice set on Indian History & National Movement Practice.",
+      "instructions_hi": "14 प्रश्नों का विषय-केंद्रित अभ्यास सेट: भारतीय इतिहास एवं स्वतंत्रता आंदोलन अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "ga",
+          "title_en": "Indian History & National Movement Practice",
+          "title_hi": "भारतीय इतिहास एवं स्वतंत्रता आंदोलन अभ्यास",
+          "requiredCount": 14,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0086",
+            "MS-0087",
+            "MS-0093",
+            "MS-0096",
+            "MS-0101",
+            "MS-0106",
+            "MS-0109",
+            "MS-0114",
+            "MS-0118",
+            "MS-0123",
+            "MS2B-0133",
+            "MS2B-0131",
+            "MS2B-0132",
+            "MS2B-0134"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-ga-geography",
+      "title": "Indian & World Geography Practice",
+      "title_en": "Indian & World Geography Practice",
+      "title_hi": "भारत एवं विश्व भूगोल अभ्यास",
+      "examId": "rrb_ntpc",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 10,
+      "positiveMarks": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 3
+      },
+      "difficulty": "easy",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "geography",
+      "instructions_en": "14-question focused topic practice set on Indian & World Geography Practice.",
+      "instructions_hi": "14 प्रश्नों का विषय-केंद्रित अभ्यास सेट: भारत एवं विश्व भूगोल अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "ga",
+          "title_en": "Indian & World Geography Practice",
+          "title_hi": "भारत एवं विश्व भूगोल अभ्यास",
+          "requiredCount": 14,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0090",
+            "MS-0091",
+            "MS-0094",
+            "MS-0097",
+            "MS-0102",
+            "MS-0107",
+            "MS-0110",
+            "MS-0115",
+            "MS-0120",
+            "MS-0124",
+            "MS2B-0137",
+            "MS2B-0138",
+            "MS2B-0135",
+            "MS2B-0136"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-ga-polity-economy",
+      "title": "Indian Polity, Economy & Ecology Practice",
+      "title_en": "Indian Polity, Economy & Ecology Practice",
+      "title_hi": "भारतीय राजव्यवस्था, अर्थव्यवस्था एवं पर्यावरण",
+      "examId": "ssc_cgl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 12,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "polity, economics, environment",
+      "instructions_en": "15-question focused topic practice set on Indian Polity, Economy & Ecology Practice.",
+      "instructions_hi": "15 प्रश्नों का विषय-केंद्रित अभ्यास सेट: भारतीय राजव्यवस्था, अर्थव्यवस्था एवं पर्यावरण।",
+      "sections": [
+        {
+          "subjectPool": "ga",
+          "title_en": "Indian Polity, Economy & Ecology Practice",
+          "title_hi": "भारतीय राजव्यवस्था, अर्थव्यवस्था एवं पर्यावरण",
+          "requiredCount": 15,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0098",
+            "MS-0104",
+            "MS-0111",
+            "MS2B-0139",
+            "MS2B-0144",
+            "MS2B-0145",
+            "MS-0088",
+            "MS-0089",
+            "MS-0092",
+            "MS-0095",
+            "MS-0103",
+            "MS-0108",
+            "MS-0113",
+            "MS-0119",
+            "MS-0121"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-science-physics",
+      "title": "General Physics Topic Practice",
+      "title_en": "General Physics Topic Practice",
+      "title_hi": "भौतिक विज्ञान विषय-वार अभ्यास",
+      "examId": "rrb_ntpc",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 14,
+      "positiveMarks": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 3
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "physics",
+      "instructions_en": "17-question focused topic practice set on General Physics Topic Practice.",
+      "instructions_hi": "17 प्रश्नों का विषय-केंद्रित अभ्यास सेट: भौतिक विज्ञान विषय-वार अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "science",
+          "title_en": "General Physics Topic Practice",
+          "title_hi": "भौतिक विज्ञान विषय-वार अभ्यास",
+          "requiredCount": 17,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0126",
+            "MS-0129",
+            "MS-0132",
+            "MS-0135",
+            "MS-0138",
+            "MS-0141",
+            "MS-0144",
+            "MS2B-0153",
+            "MS2B-0156",
+            "MS2B-0157",
+            "MS2B-0151",
+            "MS2B-0152",
+            "MS2B-0154",
+            "MS2B-0155",
+            "MS2B-0158",
+            "MS2B-0177",
+            "MS2B-0179"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-science-chemistry",
+      "title": "General Chemistry Topic Practice",
+      "title_en": "General Chemistry Topic Practice",
+      "title_hi": "रसायन विज्ञान विषय-वार अभ्यास",
+      "examId": "rrb_group_d",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 14,
+      "positiveMarks": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 3
+      },
+      "difficulty": "easy",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "chemistry",
+      "instructions_en": "16-question focused topic practice set on General Chemistry Topic Practice.",
+      "instructions_hi": "16 प्रश्नों का विषय-केंद्रित अभ्यास सेट: रसायन विज्ञान विषय-वार अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "science",
+          "title_en": "General Chemistry Topic Practice",
+          "title_hi": "रसायन विज्ञान विषय-वार अभ्यास",
+          "requiredCount": 16,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0127",
+            "MS-0130",
+            "MS-0133",
+            "MS-0136",
+            "MS-0139",
+            "MS-0142",
+            "MS-0145",
+            "MS2B-0162",
+            "MS2B-0178",
+            "MS2B-0161",
+            "MS2B-0163",
+            "MS2B-0159",
+            "MS2B-0160",
+            "MS2B-0164",
+            "MS2B-0165",
+            "MS2B-0166"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-science-biology",
+      "title": "Biology, Nutrition & Diseases Practice",
+      "title_en": "Biology, Nutrition & Diseases Practice",
+      "title_hi": "जीव विज्ञान, मानव शरीर एवं रोग अभ्यास",
+      "examId": "rrb_ntpc",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 14,
+      "positiveMarks": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 3
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "biology",
+      "instructions_en": "17-question focused topic practice set on Biology, Nutrition & Diseases Practice.",
+      "instructions_hi": "17 प्रश्नों का विषय-केंद्रित अभ्यास सेट: जीव विज्ञान, मानव शरीर एवं रोग अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "science",
+          "title_en": "Biology, Nutrition & Diseases Practice",
+          "title_hi": "जीव विज्ञान, मानव शरीर एवं रोग अभ्यास",
+          "requiredCount": 17,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0128",
+            "MS-0131",
+            "MS-0134",
+            "MS-0137",
+            "MS-0140",
+            "MS-0143",
+            "MS2B-0168",
+            "MS2B-0171",
+            "MS2B-0173",
+            "MS2B-0180",
+            "MS2B-0167",
+            "MS2B-0169",
+            "MS2B-0170",
+            "MS2B-0172",
+            "MS2B-0174",
+            "MS2B-0175",
+            "MS2B-0176"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-english-grammar-errors",
+      "title": "English Grammar & Error Spotting Practice",
+      "title_en": "English Grammar & Error Spotting Practice",
+      "title_hi": "अंग्रेजी व्याकरण एवं त्रुटि पहचान अभ्यास",
+      "examId": "ssc_cgl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 14,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "grammar, grammar_error",
+      "instructions_en": "18-question focused topic practice set on English Grammar & Error Spotting Practice.",
+      "instructions_hi": "18 प्रश्नों का विषय-केंद्रित अभ्यास सेट: अंग्रेजी व्याकरण एवं त्रुटि पहचान अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "english",
+          "title_en": "English Grammar & Error Spotting Practice",
+          "title_hi": "अंग्रेजी व्याकरण एवं त्रुटि पहचान अभ्यास",
+          "requiredCount": 18,
+          "languagePolicy": "english_only",
+          "questionIds": [
+            "MS2B-0193",
+            "MS2B-0182",
+            "MS2B-0183",
+            "MS-0061",
+            "MS-0062",
+            "MS-0063",
+            "MS-0064",
+            "MS-0068",
+            "MS-0070",
+            "MS-0071",
+            "MS-0073",
+            "MS-0076",
+            "MS-0077",
+            "MS-0079",
+            "MS-0082",
+            "MS-0083",
+            "MS-0085",
+            "MS2B-0181"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-english-vocab-reading",
+      "title": "English Vocabulary, Spelling & RC Practice",
+      "title_en": "English Vocabulary, Spelling & RC Practice",
+      "title_hi": "अंग्रेजी शब्दावली, वर्तनी एवं गद्यांश अभ्यास",
+      "examId": "ssc_chsl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 14,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "easy",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "vocabulary, spelling, reading_comprehension",
+      "instructions_en": "18-question focused topic practice set on English Vocabulary, Spelling & RC Practice.",
+      "instructions_hi": "18 प्रश्नों का विषय-केंद्रित अभ्यास सेट: अंग्रेजी शब्दावली, वर्तनी एवं गद्यांश अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "english",
+          "title_en": "English Vocabulary, Spelling & RC Practice",
+          "title_hi": "अंग्रेजी शब्दावली, वर्तनी एवं गद्यांश अभ्यास",
+          "requiredCount": 18,
+          "languagePolicy": "english_only",
+          "questionIds": [
+            "MS-0065",
+            "MS-0066",
+            "MS-0067",
+            "MS-0069",
+            "MS-0072",
+            "MS-0074",
+            "MS-0075",
+            "MS-0078",
+            "MS-0080",
+            "MS-0081",
+            "MS2B-0205",
+            "MS-0084",
+            "MS2B-0196",
+            "MS2B-0197",
+            "MS2B-0198",
+            "MS2B-0199",
+            "MS2B-0200",
+            "MS2B-0201"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-hindi-vyakaran-sandhi",
+      "title": "Hindi Sandhi, Samas & Grammar Practice",
+      "title_en": "Hindi Sandhi, Samas & Grammar Practice",
+      "title_hi": "हिंदी संधि, समास एवं व्याकरण अभ्यास",
+      "examId": "up_police",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 15,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "sandhi_samas, vyakaran",
+      "instructions_en": "18-question focused topic practice set on Hindi Sandhi, Samas & Grammar Practice.",
+      "instructions_hi": "18 प्रश्नों का विषय-केंद्रित अभ्यास सेट: हिंदी संधि, समास एवं व्याकरण अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "hindi",
+          "title_en": "Hindi Sandhi, Samas & Grammar Practice",
+          "title_hi": "हिंदी संधि, समास एवं व्याकरण अभ्यास",
+          "requiredCount": 18,
+          "languagePolicy": "hindi_only",
+          "questionIds": [
+            "MS2B-0213",
+            "MS2B-0208",
+            "MS2B-0209",
+            "MS2B-0225",
+            "MS2B-0234",
+            "MS2B-0206",
+            "MS2B-0207",
+            "MS2B-0210",
+            "MS2B-0211",
+            "MS2B-0212",
+            "MS2B-0222",
+            "MS2B-0223",
+            "MS2B-0224",
+            "MS2B-0230",
+            "MS2B-0231",
+            "MS2B-0232",
+            "MS2B-0233",
+            "MS2B-0235"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-hindi-shabdavali",
+      "title": "Hindi Synonyms, Antonyms & Idioms Practice",
+      "title_en": "Hindi Synonyms, Antonyms & Idioms Practice",
+      "title_hi": "हिंदी पर्यायवाची, विलोम एवं मुहावरे अभ्यास",
+      "examId": "upsssc_pet",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 10,
+      "positiveMarks": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 4
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "shabdavali",
+      "instructions_en": "12-question focused topic practice set on Hindi Synonyms, Antonyms & Idioms Practice.",
+      "instructions_hi": "12 प्रश्नों का विषय-केंद्रित अभ्यास सेट: हिंदी पर्यायवाची, विलोम एवं मुहावरे अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "hindi",
+          "title_en": "Hindi Synonyms, Antonyms & Idioms Practice",
+          "title_hi": "हिंदी पर्यायवाची, विलोम एवं मुहावरे अभ्यास",
+          "requiredCount": 12,
+          "languagePolicy": "hindi_only",
+          "questionIds": [
+            "MS2B-0221",
+            "MS2B-0216",
+            "MS2B-0218",
+            "MS2B-0229",
+            "MS2B-0214",
+            "MS2B-0215",
+            "MS2B-0217",
+            "MS2B-0219",
+            "MS2B-0220",
+            "MS2B-0226",
+            "MS2B-0227",
+            "MS2B-0228"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-hs-food-nutrition",
+      "title": "Home Science: Food & Nutrition Practice",
+      "title_en": "Home Science: Food & Nutrition Practice",
+      "title_hi": "गृह विज्ञान: आहार एवं पोषण अभ्यास",
+      "examId": "up_tgt_home_science",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 20,
+      "positiveMarks": {
+        "numerator": 4,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 0,
+        "denominator": 1
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "food_nutrition, nutrition, food_preservation, food_safety",
+      "instructions_en": "20-question focused topic practice set on Home Science: Food & Nutrition Practice.",
+      "instructions_hi": "20 प्रश्नों का विषय-केंद्रित अभ्यास सेट: गृह विज्ञान: आहार एवं पोषण अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "home_science",
+          "title_en": "Home Science: Food & Nutrition Practice",
+          "title_hi": "गृह विज्ञान: आहार एवं पोषण अभ्यास",
+          "requiredCount": 20,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0152",
+            "MS-0153",
+            "MS-0162",
+            "MS2B-0268",
+            "MS2B-0270",
+            "MS2B-0273",
+            "MS-0146",
+            "MS-0147",
+            "MS-0148",
+            "MS-0149",
+            "MS-0150",
+            "MS-0151",
+            "MS-0160",
+            "MS-0161",
+            "MS-0163",
+            "MS-0165",
+            "MS2B-0266",
+            "MS2B-0267",
+            "MS2B-0269",
+            "MS2B-0271"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-hs-human-development",
+      "title": "Home Science: Human & Child Development",
+      "title_en": "Home Science: Human & Child Development",
+      "title_hi": "गृह विज्ञान: मानव एवं बाल विकास अभ्यास",
+      "examId": "up_tgt_home_science",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 20,
+      "positiveMarks": {
+        "numerator": 4,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 0,
+        "denominator": 1
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "human_development, child_development",
+      "instructions_en": "20-question focused topic practice set on Home Science: Human & Child Development.",
+      "instructions_hi": "20 प्रश्नों का विषय-केंद्रित अभ्यास सेट: गृह विज्ञान: मानव एवं बाल विकास अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "home_science",
+          "title_en": "Home Science: Human & Child Development",
+          "title_hi": "गृह विज्ञान: मानव एवं बाल विकास अभ्यास",
+          "requiredCount": 20,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0156",
+            "MS-0157",
+            "MS2B-0346",
+            "MS2B-0295",
+            "MS2B-0296",
+            "MS2B-0299",
+            "MS2B-0303",
+            "MS2B-0304",
+            "MS2B-0305",
+            "MS2B-0308",
+            "MS2B-0293",
+            "MS2B-0294",
+            "MS2B-0297",
+            "MS2B-0298",
+            "MS2B-0300",
+            "MS2B-0301",
+            "MS2B-0302",
+            "MS2B-0306",
+            "MS2B-0307",
+            "MS2B-0309"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-hs-textiles-clothing",
+      "title": "Home Science: Textiles & Clothing Practice",
+      "title_en": "Home Science: Textiles & Clothing Practice",
+      "title_hi": "गृह विज्ञान: वस्त्र एवं परिधान विज्ञान अभ्यास",
+      "examId": "up_tgt_home_science",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 20,
+      "positiveMarks": {
+        "numerator": 4,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 0,
+        "denominator": 1
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "textiles_clothing, textiles",
+      "instructions_en": "20-question focused topic practice set on Home Science: Textiles & Clothing Practice.",
+      "instructions_hi": "20 प्रश्नों का विषय-केंद्रित अभ्यास सेट: गृह विज्ञान: वस्त्र एवं परिधान विज्ञान अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "home_science",
+          "title_en": "Home Science: Textiles & Clothing Practice",
+          "title_hi": "गृह विज्ञान: वस्त्र एवं परिधान विज्ञान अभ्यास",
+          "requiredCount": 20,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0154",
+            "MS-0155",
+            "MS-0164",
+            "MS2B-0353",
+            "MS2B-0354",
+            "MS2B-0358",
+            "MS2B-0313",
+            "MS2B-0317",
+            "MS2B-0318",
+            "MS2B-0319",
+            "MS2B-0359",
+            "MS2B-0310",
+            "MS2B-0311",
+            "MS2B-0312",
+            "MS2B-0314",
+            "MS2B-0315",
+            "MS2B-0316",
+            "MS2B-0355",
+            "MS2B-0356",
+            "MS2B-0357"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-hs-resource-management",
+      "title": "Home Science: Resource Management & Ergonomics",
+      "title_en": "Home Science: Resource Management & Ergonomics",
+      "title_hi": "गृह विज्ञान: गृह एवं संसाधन प्रबंधन अभ्यास",
+      "examId": "up_tgt_home_science",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 20,
+      "positiveMarks": {
+        "numerator": 4,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 0,
+        "denominator": 1
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "resource_management",
+      "instructions_en": "20-question focused topic practice set on Home Science: Resource Management & Ergonomics.",
+      "instructions_hi": "20 प्रश्नों का विषय-केंद्रित अभ्यास सेट: गृह विज्ञान: गृह एवं संसाधन प्रबंधन अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "home_science",
+          "title_en": "Home Science: Resource Management & Ergonomics",
+          "title_hi": "गृह विज्ञान: गृह एवं संसाधन प्रबंधन अभ्यास",
+          "requiredCount": 20,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS-0158",
+            "MS-0159",
+            "MS2B-0360",
+            "MS2B-0277",
+            "MS2B-0278",
+            "MS2B-0284",
+            "MS2B-0328",
+            "MS2B-0334",
+            "MS2B-0335",
+            "MS2B-0276",
+            "MS2B-0279",
+            "MS2B-0280",
+            "MS2B-0281",
+            "MS2B-0282",
+            "MS2B-0283",
+            "MS2B-0329",
+            "MS2B-0330",
+            "MS2B-0331",
+            "MS2B-0332",
+            "MS2B-0333"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-hs-extension-education",
+      "title": "Home Science: Extension Education & Health",
+      "title_en": "Home Science: Extension Education & Health",
+      "title_hi": "गृह विज्ञान: प्रसार शिक्षा एवं जन-स्वास्थ्य",
+      "examId": "up_tgt_home_science",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 20,
+      "positiveMarks": {
+        "numerator": 4,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 0,
+        "denominator": 1
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "extension_education",
+      "instructions_en": "20-question focused topic practice set on Home Science: Extension Education & Health.",
+      "instructions_hi": "20 प्रश्नों का विषय-केंद्रित अभ्यास सेट: गृह विज्ञान: प्रसार शिक्षा एवं जन-स्वास्थ्य।",
+      "sections": [
+        {
+          "subjectPool": "home_science",
+          "title_en": "Home Science: Extension Education & Health",
+          "title_hi": "गृह विज्ञान: प्रसार शिक्षा एवं जन-स्वास्थ्य",
+          "requiredCount": 20,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS2B-0366",
+            "MS2B-0367",
+            "MS2B-0288",
+            "MS2B-0292",
+            "MS2B-0321",
+            "MS2B-0323",
+            "MS2B-0325",
+            "MS2B-0370",
+            "MS2B-0285",
+            "MS2B-0286",
+            "MS2B-0287",
+            "MS2B-0289",
+            "MS2B-0290",
+            "MS2B-0291",
+            "MS2B-0320",
+            "MS2B-0322",
+            "MS2B-0324",
+            "MS2B-0326",
+            "MS2B-0327",
+            "MS2B-0368"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-computer-fundamentals-office",
+      "title": "Computer Fundamentals, OS & MS Office Practice",
+      "title_en": "Computer Fundamentals, OS & MS Office Practice",
+      "title_hi": "कंप्यूटर मूलभूत, ऑपरेटिंग सिस्टम व MS ऑफिस",
+      "examId": "ssc_cgl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 12,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "fundamentals, operating_systems, office_tools",
+      "instructions_en": "15-question focused topic practice set on Computer Fundamentals, OS & MS Office Practice.",
+      "instructions_hi": "15 प्रश्नों का विषय-केंद्रित अभ्यास सेट: कंप्यूटर मूलभूत, ऑपरेटिंग सिस्टम व MS ऑफिस।",
+      "sections": [
+        {
+          "subjectPool": "computer",
+          "title_en": "Computer Fundamentals, OS & MS Office Practice",
+          "title_hi": "कंप्यूटर मूलभूत, ऑपरेटिंग सिस्टम व MS ऑफिस",
+          "requiredCount": 15,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS2B-0237",
+            "MS2B-0238",
+            "MS2B-0244",
+            "MS2B-0245",
+            "MS2B-0250",
+            "MS2B-0236",
+            "MS2B-0239",
+            "MS2B-0240",
+            "MS2B-0241",
+            "MS2B-0242",
+            "MS2B-0243",
+            "MS2B-0246",
+            "MS2B-0247",
+            "MS2B-0248",
+            "MS2B-0249"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "topic-computer-networking-dbms-security",
+      "title": "Computer Networking, DBMS & Cybersecurity",
+      "title_en": "Computer Networking, DBMS & Cybersecurity",
+      "title_hi": "नेटवर्किंग, डेटाबेस एवं साइबर सुरक्षा अभ्यास",
+      "examId": "ssc_chsl",
+      "testMode": "topic",
+      "isFullLength": false,
+      "durationMin": 12,
+      "positiveMarks": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "negativeMarks": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "difficulty": "mixed",
+      "isRankedEligible": false,
+      "isPublic": true,
+      "sectionalTiming": false,
+      "sectionalLock": false,
+      "shuffleOptions": false,
+      "reviewStatus": "pending_review",
+      "topicFocus": "networking, databases, cybersecurity",
+      "instructions_en": "15-question focused topic practice set on Computer Networking, DBMS & Cybersecurity.",
+      "instructions_hi": "15 प्रश्नों का विषय-केंद्रित अभ्यास सेट: नेटवर्किंग, डेटाबेस एवं साइबर सुरक्षा अभ्यास।",
+      "sections": [
+        {
+          "subjectPool": "computer",
+          "title_en": "Computer Networking, DBMS & Cybersecurity",
+          "title_hi": "नेटवर्किंग, डेटाबेस एवं साइबर सुरक्षा अभ्यास",
+          "requiredCount": 15,
+          "languagePolicy": "bilingual",
+          "questionIds": [
+            "MS2B-0251",
+            "MS2B-0254",
+            "MS2B-0257",
+            "MS2B-0260",
+            "MS2B-0262",
+            "MS2B-0265",
+            "MS2B-0252",
+            "MS2B-0253",
+            "MS2B-0255",
+            "MS2B-0256",
+            "MS2B-0258",
+            "MS2B-0259",
+            "MS2B-0261",
+            "MS2B-0263",
+            "MS2B-0264"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1372,6 +1372,160 @@ test('PostgreSQL RLS & RPC Security Suite', async (t) => {
       assert.equal(svcCompat.rows[0].out.compat_updated, true);
       assert.equal(svcCompat.rows[0].out.review_status, 'published');
     });
+
+    await t.test('Phase 2B E2E: Import Phase 2B batch & SSC CGL mock -> enforce review gate -> publish -> CBT lifecycle + exact +2/-0.50 score + mistake notebook', async () => {
+      const starterQs = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/private-imports/question_bank_v2.json'), 'utf8')).questions || [];
+      const phase2bQs = fs
+        .readdirSync(path.join(ROOT, 'content/phase-2b'))
+        .filter((f) => /^batch-\d+\.json$/.test(f))
+        .sort()
+        .flatMap((f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'content/phase-2b', f), 'utf8')).questions || []);
+      const qById = new Map([...starterQs, ...phase2bQs].map((q) => [q.id, q]));
+
+      const fullMocks = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/phase-2b/blueprints/full_mocks.json'), 'utf8')).tests || [];
+      const sscMock = fullMocks.find((m) => m.slug === 'ssc-cgl-full-mock-01');
+      assert.ok(sscMock, 'ssc-cgl-full-mock-01 blueprint must exist');
+      const sscQuestionIds = sscMock.sections.flatMap((s) => s.questionIds);
+      assert.equal(sscQuestionIds.length, 100);
+
+      // 1. Bulk import all 100 referenced questions as pending_review via service_role RPC
+      for (const qid of sscQuestionIds) {
+        const q = qById.get(qid);
+        assert.ok(q, `Referenced question ${qid} missing`);
+        const impQ = await pool.query(`SELECT public.import_question_service($1::jsonb) AS out`, [
+          JSON.stringify({ ...q, reviewStatus: 'pending_review' }),
+        ]);
+        assert.equal(impQ.rows[0].out.ok, true);
+      }
+
+      // Confirm new Phase 2B items imported strictly in pending_review
+      const ms2bIds = sscQuestionIds.filter((id) => id.startsWith('MS2B-'));
+      assert.ok(ms2bIds.length > 0);
+      const { rows: statusRows } = await pool.query(
+        `SELECT review_status FROM public.questions WHERE id = ANY($1::text[])`,
+        [ms2bIds]
+      );
+      assert.ok(statusRows.every((r) => r.review_status === 'pending_review'));
+
+      // 2. Import draft blueprint via service_role RPC
+      const impBp = await pool.query(`SELECT public.import_test_blueprint_service($1::jsonb) AS out`, [
+        JSON.stringify(sscMock),
+      ]);
+      assert.equal(impBp.rows[0].out.ok, true);
+      assert.equal(impBp.rows[0].out.mapped, 100);
+      assert.equal(impBp.rows[0].out.status, 'draft');
+      const testId = impBp.rows[0].out.test_id;
+
+      // 3. Student cannot publish; Reviewer cannot publish while questions remain pending_review
+      await assert.rejects(
+        () => withRole('authenticated', learnerB, (c) => c.query(`SELECT public.publish_test($1)`, [testId])),
+        /FORBIDDEN/
+      );
+      await assert.rejects(
+        () => withRole('authenticated', reviewerId, (c) => c.query(`SELECT public.publish_test($1)`, [testId])),
+        /UNREVIEWED_ITEMS/
+      );
+
+      // 4. Reviewer bulk-approves all 100 questions and publishes test
+      const bulkApp = await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.bulk_transition_questions_cms($1::text[], 'approved', 'Phase 2B test approved') AS out`, [
+          sscQuestionIds,
+        ])
+      );
+      assert.equal(bulkApp.rows[0].out.ok, true);
+
+      const pub = await withRole('authenticated', reviewerId, (c) =>
+        c.query(`SELECT public.publish_test($1) AS out`, [testId])
+      );
+      assert.equal(pub.rows[0].out.status, 'published');
+
+      // 5. Verify public catalog view exposes 100Q / +2 / -0.50 SSC CGL mock cleanly without leaking answer keys
+      const catRows = await withRole('anon', null, (c) =>
+        c.query(`SELECT slug, total_questions, positive_num, positive_den, negative_num, negative_den FROM public.public_published_tests_summary WHERE slug = 'ssc-cgl-full-mock-01'`)
+      );
+      assert.equal(catRows.rows.length, 1);
+      assert.equal(Number(catRows.rows[0].total_questions), 100);
+      assert.equal(Number(catRows.rows[0].positive_num), 2);
+      assert.equal(Number(catRows.rows[0].negative_num), 1);
+      assert.equal(Number(catRows.rows[0].negative_den), 2);
+
+      // 6. Student starts CBT attempt, verifies zero answer-key leak & persistence across reload, submits & verifies score
+      const startedRes = await withRole('authenticated', learnerB, (c) =>
+        c.query(`SELECT public.start_attempt('ssc-cgl-full-mock-01', 'full_mock', null, null) AS out`)
+      );
+      const started = startedRes.rows[0].out;
+      const attemptId = started.attempt.id;
+      assert.equal(started.items.length, 100);
+      assert.equal('correct_index' in started.items[0], false);
+      assert.equal('explanation_en' in started.items[0], false);
+
+      await assert.rejects(
+        () => withRole('authenticated', learnerB, (c) => c.query(`SELECT public.get_review($1, null)`, [attemptId])),
+        /FORBIDDEN/
+      );
+
+      // Resolve correct/wrong slots for Q0 (right), Q1 (right), Q2 (wrong)
+      const q0Src = qById.get(started.items[0].question_id);
+      const q1Src = qById.get(started.items[1].question_id);
+      const q2Src = qById.get(started.items[2].question_id);
+      const q0Right = started.items[0].options_en.indexOf(q0Src.options_en[q0Src.correctIndex]);
+      const q1Right = started.items[1].options_en.indexOf(q1Src.options_en[q1Src.correctIndex]);
+      const q2Right = started.items[2].options_en.indexOf(q2Src.options_en[q2Src.correctIndex]);
+      const q2Wrong = (q2Right + 1) % 4;
+      assert.ok(q0Right >= 0 && q1Right >= 0 && q2Wrong !== q2Right);
+
+      // Save responses + mark Q2 reviewed
+      await withRole('authenticated', learnerB, (c) =>
+        c.query(`SELECT public.save_responses($1, $2::jsonb, 0, 2, 'en', 0, null)`, [
+          attemptId,
+          JSON.stringify([
+            { question_index: 0, saved_index: q0Right, is_visited: true, time_spent_ms: 4000 },
+            { question_index: 1, saved_index: q1Right, is_visited: true, time_spent_ms: 5000 },
+            { question_index: 2, saved_index: q2Wrong, is_visited: true, time_spent_ms: 6000 },
+          ]),
+        ])
+      );
+
+      // Simulate browser refresh / resume via get_attempt_questions -> saved responses persist!
+      const resumed = await withRole('authenticated', learnerB, (c) =>
+        c.query(`SELECT public.get_attempt_questions($1, null) AS out`, [attemptId])
+      );
+      const savedByIdx = new Map(resumed.rows[0].out.responses.map((r) => [r.question_index, r.saved_index]));
+      assert.equal(savedByIdx.get(0), q0Right);
+      assert.equal(savedByIdx.get(1), q1Right);
+      assert.equal(savedByIdx.get(2), q2Wrong);
+
+      // Finalize attempt -> 2 correct (+4) + 1 wrong (-0.50) + 97 skipped = 3.5 = 7/2 out of 200
+      const finRes = await withRole('authenticated', learnerB, (c) =>
+        c.query(`SELECT public.finalize_attempt($1, true, null) AS out`, [attemptId])
+      );
+      const scoreObj = finRes.rows[0].out.result;
+      assert.equal(scoreObj.correct_count, 2);
+      assert.equal(scoreObj.wrong_count, 1);
+      assert.equal(scoreObj.skipped_count, 97);
+      assert.equal(scoreObj.attempted_count, 3);
+      assert.equal(scoreObj.score_num, 7);
+      assert.equal(scoreObj.score_den, 2);
+      assert.equal(scoreObj.max_score_num, 200);
+      assert.equal(scoreObj.max_score_den, 1);
+      assert.equal(scoreObj.negative_deducted_num, 1);
+      assert.equal(scoreObj.negative_deducted_den, 2);
+
+      // Post-submit review returns explanations and exact answer keys
+      const reviewRes = await withRole('authenticated', learnerB, (c) =>
+        c.query(`SELECT public.get_review($1, null) AS out`, [attemptId])
+      );
+      const rev0 = reviewRes.rows[0].out.items[0];
+      assert.equal(rev0.options_en[rev0.correct_index], q0Src.options_en[q0Src.correctIndex]);
+      assert.equal(rev0.explanation_en, q0Src.explanation_en);
+
+      // Wrong Q2 populates learnerB's Mistake Notebook automatically
+      const mistakesRes = await withRole('authenticated', learnerB, (c) =>
+        c.query(`SELECT public.get_my_mistakes(null, 20) AS out`)
+      );
+      const mistakes = mistakesRes.rows[0].out;
+      assert.ok(mistakes.some((m) => m.question_id === started.items[2].question_id));
+    });
   } finally {
     await pool.end().catch(() => {});
     try {

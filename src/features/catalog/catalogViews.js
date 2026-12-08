@@ -5,7 +5,7 @@
  */
 import QRCode from 'qrcode';
 import { el, renderMathSafeText } from '../../lib/dom.js';
-import { formatMarkingScheme } from '../../lib/fraction.js';
+import { formatMarkingScheme, formatRationalDisplay } from '../../lib/fraction.js';
 import { EXAM_PATTERNS, getSubjectPoolsForExam } from '../../lib/examPatterns.js';
 import { navigate, updateRouteSeo } from '../../lib/router.js';
 import { getSupabaseClient } from '../../lib/supabase.js';
@@ -393,20 +393,27 @@ export async function renderExamsLandingView(ctx, routeInfo) {
 }
 
 export async function renderTestSeriesView(ctx) {
-  const { lang } = ctx.state;
-  const [{ publishedTests, testSeries, exams }, subjects, topics] = await Promise.all([
+  const { lang, user } = ctx.state;
+  const [{ publishedTests, testSeries, exams }, subjects, topics, myAttempts] = await Promise.all([
     fetchPublicDiscovery(),
     fetchSubjects().catch(() => []),
     fetchTopicsSafe(),
+    fetchStudentExamActivitySafe(user?.id),
   ]);
 
   let modeFilter = 'all';
   let examFilter = '';
+  let difficultyFilter = 'all';
   let subjectTopicFilter = '';
   let sortMode = 'newest';
   let searchTerm = '';
   const listWrap = el('div', { className: 'stack-md' });
   const tabsWrap = el('div', { className: 'tabs-bar' });
+  const examOptions = (() => {
+    const byId = new Map(EXAM_PATTERNS.map((p) => [p.id, { id: p.id, title_en: p.title_en, title_hi: p.title_hi }]));
+    exams.forEach((ex) => byId.set(ex.id, ex));
+    return Array.from(byId.values());
+  })();
 
   const modeTabs = [
     { id: 'all', label: `All Published (${publishedTests.length})` },
@@ -436,7 +443,9 @@ export async function renderTestSeriesView(ctx) {
     let filtered = publishedTests.filter((tst) => {
       if (modeFilter !== 'all' && tst.mode !== modeFilter) return false;
       if (examFilter && tst.exam_id !== examFilter) return false;
-      if (q && !`${tst.title_en} ${tst.title_hi} ${tst.slug} ${tst.mode}`.toLowerCase().includes(q)) return false;
+      const tstDiff = String(tst.difficulty_level || tst.difficulty || 'mixed').toLowerCase();
+      if (difficultyFilter !== 'all' && tstDiff !== difficultyFilter) return false;
+      if (q && !`${tst.title_en} ${tst.title_hi} ${tst.slug} ${tst.mode} ${tst.exam_title_en || ''}`.toLowerCase().includes(q)) return false;
       return true;
     });
 
@@ -450,37 +459,62 @@ export async function renderTestSeriesView(ctx) {
       listWrap.replaceChildren(
         el('div', { className: 'card stack-md' }, [
           el('p', { className: 'muted', text: t('emptyTests', lang) }),
-          el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Open Custom Timed Practice', onClick: () => navigate('/custom-test') }),
+          el('div', { className: 'flex-row' }, [
+            el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Open Custom Timed Practice', onClick: () => navigate(examFilter ? `/custom-test?exam=${encodeURIComponent(examFilter)}` : '/custom-test') }),
+            el('button', { type: 'button', className: 'btn btn-sm', text: 'Explore Exam Hubs', onClick: () => navigate('/exams') }),
+          ]),
         ])
       );
       return;
     }
 
     if (filtered.length === 0) {
-      listWrap.replaceChildren(el('p', { className: 'card-pale muted', text: 'No published tests match the selected mode or search filter.' }));
+      listWrap.replaceChildren(
+        el('div', { className: 'card-pale stack-sm' }, [
+          el('p', { className: 'muted small', text: 'No published tests match the selected exam, mode, difficulty, or search filter.', style: { margin: 0 } }),
+          examFilter
+            ? el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Practice Published Pool for Selected Exam →', onClick: () => navigate(`/custom-test?exam=${encodeURIComponent(examFilter)}`) })
+            : null,
+        ])
+      );
       return;
     }
 
+    const origin = getPublicConfig().siteUrl || globalThis.location?.origin || '';
     listWrap.replaceChildren(
-      el('div', { className: 'grid-2' }, filtered.map((tst) =>
-        el('article', { className: 'card stack-sm' }, [
+      el('div', { className: 'grid-2' }, filtered.map((tst) => {
+        const totalQs = Number(tst.total_questions || 0);
+        const maxMarks = formatRationalDisplay(totalQs * Number(tst.positive_num || 1), Number(tst.positive_den || 1));
+        const diffLabel = String(tst.difficulty_level || tst.difficulty || 'Mixed').replace(/^./, (c) => c.toUpperCase());
+        return el('article', { className: 'card stack-sm' }, [
           el('div', { className: 'space-between' }, [
             el('div', { className: 'flex-row' }, [
               el('span', { className: 'badge badge-blue', text: tst.mode.replace('_', ' ') }),
+              el('span', { className: 'badge', text: diffLabel === 'Medium' ? 'Moderate' : diffLabel }),
+              tst.exam_title_en ? el('span', { className: 'badge', text: lang === 'hi' && tst.exam_title_hi ? tst.exam_title_hi : tst.exam_title_en }) : null,
               tst.is_featured ? el('span', { className: 'badge badge-green', text: 'Featured' }) : null,
             ]),
             el('span', { className: 'small muted', text: `${tst.duration_min} min` }),
           ]),
           el('h3', { text: lang === 'hi' ? tst.title_hi : tst.title_en }),
-          el('p', { className: 'small muted', text: `${tst.total_questions} Questions • ${formatMarkingScheme(tst.positive_num, tst.positive_den, tst.negative_num, tst.negative_den)}` }),
+          el('p', { className: 'small muted', text: `${totalQs} Qs • ${maxMarks} Marks • ${formatMarkingScheme(tst.positive_num, tst.positive_den, tst.negative_num, tst.negative_den)}` }),
           el('div', { className: 'flex-row' }, [
             el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Instructions & Start', onClick: () => navigate(`/test/${tst.slug}`) }),
+            el('button', {
+              type: 'button',
+              className: 'btn btn-sm',
+              text: 'Share',
+              onClick: async () => {
+                await navigator.clipboard?.writeText(`${origin}/test/${tst.slug}`).catch(() => {});
+                showToast('Test link copied');
+              },
+            }),
             tst.is_ranked_eligible
               ? el('button', { type: 'button', className: 'btn btn-sm', text: 'Rankings', onClick: () => navigate(`/leaderboard/${tst.test_version_id}`) })
               : null,
           ]),
-        ])
-      ))
+        ]);
+      }))
     );
   }
 
@@ -526,17 +560,40 @@ export async function renderTestSeriesView(ctx) {
           'aria-label': 'Search mock tests',
           onInput: (e) => { searchTerm = e.target.value; renderTests(); },
         }),
-        el('select', { onChange: (e) => { examFilter = e.target.value; renderTests(); } }, [
+        el('select', { 'aria-label': 'Filter by exam', onChange: (e) => { examFilter = e.target.value; renderTests(); } }, [
           el('option', { value: '', text: 'All Examinations' }),
-          ...exams.map((ex) => el('option', { value: ex.id, text: lang === 'hi' ? ex.title_hi : ex.title_en })),
+          ...examOptions.map((ex) => el('option', { value: ex.id, text: lang === 'hi' ? ex.title_hi : ex.title_en })),
         ]),
-        el('select', { onChange: (e) => { sortMode = e.target.value; renderTests(); } }, [
+        el('select', { 'aria-label': 'Filter by difficulty', onChange: (e) => { difficultyFilter = e.target.value; renderTests(); } }, [
+          el('option', { value: 'all', text: 'Difficulty: All' }),
+          el('option', { value: 'easy', text: 'Difficulty: Easy' }),
+          el('option', { value: 'medium', text: 'Difficulty: Moderate' }),
+          el('option', { value: 'hard', text: 'Difficulty: Hard' }),
+          el('option', { value: 'mixed', text: 'Difficulty: Balanced Mix' }),
+        ]),
+        el('select', { 'aria-label': 'Sort tests', onChange: (e) => { sortMode = e.target.value; renderTests(); } }, [
           el('option', { value: 'newest', text: 'Sort: Latest Published' }),
           el('option', { value: 'most_questions', text: 'Sort: Most Questions' }),
           el('option', { value: 'shortest', text: 'Sort: Shortest Duration' }),
         ]),
       ]),
     ]),
+    myAttempts.length > 0
+      ? el('section', { className: 'card-pale stack-sm' }, [
+          el('div', { className: 'space-between' }, [
+            el('strong', { className: 'small', text: 'Recent Attempts (Resume / View Solutions)' }),
+            el('button', { type: 'button', className: 'btn btn-sm', text: 'Full History →', onClick: () => navigate('/dashboard') }),
+          ]),
+          el('div', { className: 'flex-row', style: { flexWrap: 'wrap' } }, myAttempts.slice(0, 4).map((att) =>
+            el('button', {
+              type: 'button',
+              className: `btn btn-sm ${att.status === 'in_progress' ? 'btn-primary' : ''}`,
+              text: `${att.status === 'in_progress' ? 'Resume: ' : 'Result: '}${att.title_snapshot || att.mode}`,
+              onClick: () => navigate(att.status === 'in_progress' ? `/attempt/${att.id}` : `/results/${att.id}`),
+            })
+          )),
+        ])
+      : null,
     tabsWrap,
     testSeries.length > 0
       ? el('div', { className: 'grid-2' }, testSeries.map((s) =>
@@ -656,7 +713,7 @@ export async function renderMockDetailView(ctx, routeInfo) {
     qrCanvas,
     el('h1', { text: lang === 'hi' ? test.title_hi : test.title_en }),
     el('div', { className: 'grid-4' }, [
-      el('div', { className: 'card-pale' }, [el('div', { className: 'small muted', text: 'Questions' }), el('strong', { text: String(test.total_questions) })]),
+      el('div', { className: 'card-pale' }, [el('div', { className: 'small muted', text: 'Questions / Max Marks' }), el('strong', { text: `${test.total_questions} Qs • ${formatRationalDisplay(Number(test.total_questions || 0) * Number(test.positive_num || 1), Number(test.positive_den || 1))} Marks` })]),
       el('div', { className: 'card-pale' }, [el('div', { className: 'small muted', text: 'Duration' }), el('strong', { text: `${test.duration_min} min` })]),
       el('div', { className: 'card-pale' }, [el('div', { className: 'small muted', text: 'Marking' }), el('strong', { text: formatMarkingScheme(test.positive_num, test.positive_den, test.negative_num, test.negative_den) })]),
       el('div', { className: 'card-pale' }, [el('div', { className: 'small muted', text: 'Answered + Marked' }), el('strong', { text: test.answered_marked_counts_as_attempted ? 'Counts as attempted' : 'Excluded' })]),
@@ -1020,6 +1077,9 @@ export async function renderResourceLibraryView(ctx, kind) {
               el('span', { className: 'badge badge-blue', text: r.kind.replace('_', ' ') }),
               r.subject_id ? el('span', { className: 'badge', text: r.subject_id }) : null,
               r.exam_id ? el('span', { className: 'badge', text: r.exam_id }) : null,
+              r.kind === 'pyq'
+                ? el('span', { className: `badge ${r.source_url ? 'badge-green' : 'badge-warn'}`, text: r.source_url ? 'Official Portal Referenced' : 'Needs Verification' })
+                : null,
               r.ca_category ? el('span', { className: 'badge badge-green', text: r.ca_category.replace('_', ' ') }) : null,
             ]),
             el('div', { className: 'small muted' }, [

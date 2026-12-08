@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 2,
+  "milestone": "phase-2b",
+  "notice": "Authentic official portal reference metadata ONLY. Original Mock Setu practice items are NEVER labelled as official PYQs. Direct notice PDFs returned HTTP 502 from workspace proxy on 2026-12-08; review_status stays pending_review for admin confirmation.",
+  "resources": [
+    {
+      "kind": "pyq",
+      "exam_id": "ssc_cgl",
+      "subject_id": null,
+      "topic_slug": "pyq_reference",
+      "title_en": "SSC CGL Tier-I Official Exam Pattern & PYQ Archive Guide (Portal Ref)",
+      "title_hi": "SSC CGL टियर-I आधिकारिक परीक्षा पैटर्न एवं PYQ संदर्भ मार्गदर्शिका",
+      "summary_en": "Reference entry pointing to ssc.gov.in official Candidate Corner / Notice archive alongside verified Tier-I shift structure (100Q / 200M / 60m / +2 / -0.50). Verification status: needs_reverification.",
+      "summary_hi": "ssc.gov.in आधिकारिक पोर्टल तथा Tier-I संरचना (100 प्रश्न / 200 अंक / 60 मिनट / +2 / -0.50) का संदर्भ दस्तावेज।",
+      "body_en": "Conducting Authority: Staff Selection Commission (SSC). Stage: Tier-I Computer Based Examination. Structure: 25 General Intelligence & Reasoning (50M), 25 General Awareness (50M), 25 Quantitative Aptitude (50M), 25 English Comprehension (50M). Positive: +2; Negative: -0.50; Composite Duration: 60 minutes. Official portal access from sandbox returned HTTP 502; staff must attach downloaded official notice PDF before publishing.",
+      "body_hi": "आयोग: कर्मचारी चयन आयोग (SSC)। चरण: टियर-I CBT (100 प्रश्न, 200 अंक, 60 मिनट, सही +2, गलत -0.50)। नोट: लाइव प्रकाशन से पूर्व ssc.gov.in से आधिकारिक अधिसूचना व PYQ PDF की पुष्टि करें।",
+      "source_title": "Staff Selection Commission Official Portal (ssc.gov.in) — needs_reverification",
+      "source_url": "https://ssc.gov.in/",
+      "fact_checked_at": "2026-12-08",
+      "review_status": "pending_review"
+    },
+    {
+      "kind": "pyq",
+      "exam_id": "rrb_ntpc",
+      "subject_id": null,
+      "topic_slug": "pyq_reference",
+      "title_en": "RRB NTPC Graduate (CEN 05/2024) CBT-1 Official Pattern & PYQ Guide",
+      "title_hi": "RRB NTPC स्नातक (CEN 05/2024) CBT-1 आधिकारिक पैटर्न एवं PYQ संदर्भ",
+      "summary_en": "Official Railway Recruitment Board CEN 05/2024 CBT-1 structure guide (40 GA, 30 Math, 30 Reasoning; 100M / 90m / +1 / -1/3) linking to rrbcdg.gov.in notice archive.",
+      "summary_hi": "रेलवे भर्ती बोर्ड CEN 05/2024 CBT-1 संरचना (40 सामान्य ज्ञान, 30 गणित, 30 तर्कशक्ति; 100 अंक / 90 मिनट / +1 / -1/3) का आधिकारिक संदर्भ।",
+      "body_en": "Conducting Authority: Railway Recruitment Boards (RRBs, nodal portal rrbcdg.gov.in). Stage: First Stage CBT-1. Sections: General Awareness (40 Qs), Mathematics (30 Qs), General Intelligence & Reasoning (30 Qs). Negative Marking: 1/3 mark per wrong answer. Provisional official notice metadata verified across secondary indices while direct government host returned HTTP 502 from workspace proxy.",
+      "body_hi": "बोर्ड: रेलवे भर्ती बोर्ड (RRBs)। चरण: प्रथम चरण CBT-1 (40 सामान्य जागरूकता, 30 गणित, 30 तर्कशक्ति; 90 मिनट; प्रत्येक गलत उत्तर पर 1/3 अंक कटौती)। प्रकाशन से पूर्व rrbcdg.gov.in की मूल PDF जाँचें।",
+      "source_title": "Railway Recruitment Board Chandigarh Official Portal (rrbcdg.gov.in) — needs_reverification",
+      "source_url": "https://www.rrbcdg.gov.in/",
+      "fact_checked_at": "2026-12-08",
+      "review_status": "pending_review"
+    },
+    {
+      "kind": "pyq",
+      "exam_id": "up_tgt_home_science",
+      "subject_id": "home_science",
+      "topic_slug": "pyq_reference",
+      "title_en": "UP TGT Home Science Official Exam Scheme & Paper Archive Guide",
+      "title_hi": "UP TGT गृह विज्ञान आधिकारिक परीक्षा पैटर्न एवं प्रश्न-पत्र संदर्भ",
+      "summary_en": "Reference mapping UP TGT Home Science across legacy UPSESSB Advt 01/2022 (125Q / 500M / +4 / 0) and revised UPESSC 120-question (90 Subject + 30 GS / 360M / +3 / -1) proposals.",
+      "summary_hi": "UPSESSB विज्ञापन 01/2022 (125 प्रश्न / 500 अंक / +4 / 0) और संशोधित UPESSC योजना (120 प्रश्न: 90 विषय + 30 सामान्य अध्ययन / +3 / -1) का तुलनात्मक संदर्भ।",
+      "body_en": "Conducting Authority: Uttar Pradesh Education Service Selection Commission (UPESSC, successor to UPSESSB Prayagraj). Covered Modules: Food & Nutrition, Home/Resource Management, Health & Hygiene, Human/Child Development, Textiles & Clothing, and Extension Education. Confirm active notification PDF on upessc.up.gov.in before marking active scheme published.",
+      "body_hi": "आयोग: उत्तर प्रदेश शिक्षा सेवा चयन आयोग (UPESSC प्रयागराज)। मुख्य इकाइयाँ: आहार एवं पोषण, गृह प्रबंध, स्वास्थ्य व स्वच्छता, बाल विकास, वस्त्र विज्ञान तथा प्रसार शिक्षा। प्रकाशन से पूर्व upessc.up.gov.in से सक्रिय विज्ञापन PDF सत्यापित करें।",
+      "source_title": "UP Education Service Selection Commission (upessc.up.gov.in) — needs_reverification",
+      "source_url": "https://upessc.up.gov.in/",
+      "fact_checked_at": "2026-12-08",
+      "review_status": "pending_review"
+    },
+    {
+      "kind": "syllabus",
+      "exam_id": "up_tgt_home_science",
+      "subject_id": "home_science",
+      "topic_slug": "home_science_syllabus",
+      "title_en": "UP TGT Home Science Detailed Unit-Wise Syllabus Reference (5 Core Units)",
+      "title_hi": "UP TGT गृह विज्ञान इकाई-वार विस्तृत पाठ्यक्रम संदर्भ (5 मुख्य इकाइयाँ)",
+      "summary_en": "Comprehensive unit checklist covering Nutrition & Dietetics, Home Management & Ergonomics, Textiles & Weaves, Child Development, and Extension Communication.",
+      "summary_hi": "पोषण एवं आहारिकी, गृह प्रबंधन, वस्त्र विज्ञान, बाल विकास तथा प्रसार शिक्षा की 5 इकाइयों का संपूर्ण पाठ्यक्रम संदर्भ।",
+      "body_en": "Unit 1: Food Groups, Macro/Micronutrients, ICMR-NIN RDA, Preservation, Food Safety & Therapeutic Diets. Unit 2: Values/Goals/Standards, Work Simplification, Kitchen Triangle, Budget & Consumer Protection. Unit 3: Fibre Morphology, Spinning/Weaving, Finishing, Traditional Indian Textiles & Stain Removal. Unit 4: Neonatal Care, Growth Principles, Piaget/Vygotsky/Erikson Theories & ICDS. Unit 5: Extension Principles, Teaching Methods, Dale Cone, Berlo SMCR & Public Health.",
+      "body_hi": "इकाई 1: खाद्य समूह, पोषक तत्व, RDA, संरक्षण व उपचारात्मक आहार। इकाई 2: मूल्य-लक्ष्य-स्तर, कार्य सरलीकरण, बजट व उपभोक्ता संरक्षण। इकाई 3: रेशा विज्ञान, बुनाई, परिसज्जा, भारतीय कढ़ाई व दाग छुड़ाना। इकाई 4: नवजात देखभाल, पियाजे/वायगोत्स्की/एरिक्सन सिद्धांत व ICDS। इकाई 5: प्रसार सिद्धांत, शिक्षण विधियाँ, संचार मॉडल व जन-स्वास्थ्य।",
+      "source_title": "UPESSC / UPSESSB Syllabus Checklist Reference — needs_reverification",
+      "source_url": "https://upessc.up.gov.in/",
+      "fact_checked_at": "2026-12-08",
+      "review_status": "pending_review"
+    }
+  ]
+}

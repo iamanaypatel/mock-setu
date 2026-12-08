@@ -23,6 +23,7 @@ const REPORT_PATH = path.join(ROOT, 'QUESTION_IMPORT_REPORT.md');
 const dryRunOnly = process.argv.includes('--dry-run');
 const withBlueprints = process.argv.includes('--with-blueprints');
 const writeReport = process.argv.includes('--write-report');
+const writePhase2bReport = process.argv.includes('--write-phase2b-report');
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -127,8 +128,11 @@ for (const tst of bp.tests || []) {
 const pathMod = (await import('node:path')).default;
 const valMod = await import('../src/lib/validation.js');
 const rootDir = pathMod.dirname(REPORT_PATH);
-const batchesDir = pathMod.join(rootDir, 'content/private-imports/batches');
-const withBatches = process.argv.includes('--with-batches') || process.argv.includes('--all');
+const withPhase2b = process.argv.includes('--phase-2b');
+const withPhase2bBlueprints = process.argv.includes('--phase-2b-blueprints');
+const phase2bDir = pathMod.join(rootDir, 'content/phase-2b');
+const batchesDir = withPhase2b ? phase2bDir : pathMod.join(rootDir, 'content/private-imports/batches');
+const withBatches = withPhase2b || process.argv.includes('--with-batches') || process.argv.includes('--all');
 const singleBatchIdx = process.argv.indexOf('--batch');
 const singleBatchArg = singleBatchIdx >= 0 ? process.argv[singleBatchIdx + 1] : '';
 
@@ -215,6 +219,70 @@ async function runPool(items, concurrency, fn) {
   await Promise.all(Array.from({ length: Math.min(concurrency, Math.max(items.length, 1)) }, () => worker()));
 }
 
+const phase2bBpSummary = {
+  fullMocks: 0,
+  sectionalTests: 0,
+  topicTests: 0,
+  totalBlueprints: 0,
+  pyqResources: 0,
+  errors: [],
+  tests: [],
+};
+
+if (withPhase2bBlueprints) {
+  const allKnownIds = new Set([...seenIds, ...batchValidated.map((b) => b.id)]);
+  for (const [bpKey, bpFile] of [
+    ['fullMocks', 'full_mocks.json'],
+    ['sectionalTests', 'sectional_tests.json'],
+    ['topicTests', 'topic_tests.json'],
+  ]) {
+    const bpFilePath = path.join(ROOT, 'content/phase-2b/blueprints', bpFile);
+    if (!fs.existsSync(bpFilePath)) {
+      phase2bBpSummary.errors.push({ file: bpFile, error: 'Missing Phase 2B blueprint file' });
+      continue;
+    }
+    const list = JSON.parse(fs.readFileSync(bpFilePath, 'utf8')).tests || [];
+    phase2bBpSummary[bpKey] = list.length;
+    phase2bBpSummary.totalBlueprints += list.length;
+    for (const tst of list) {
+      phase2bBpSummary.tests.push(tst);
+      const localSeen = new Set();
+      for (const sec of tst.sections || []) {
+        const qIds = sec.questionIds || [];
+        if (qIds.length !== Number(sec.requiredCount)) {
+          phase2bBpSummary.errors.push({ slug: tst.slug, error: `Section ${sec.subjectPool} quota ${qIds.length} != ${sec.requiredCount}` });
+        }
+        for (const qid of qIds) {
+          if (localSeen.has(qid)) {
+            phase2bBpSummary.errors.push({ slug: tst.slug, error: `Duplicate question inside test: ${qid}` });
+          }
+          localSeen.add(qid);
+          if (!allKnownIds.has(qid)) {
+            phase2bBpSummary.errors.push({ slug: tst.slug, error: `Missing referenced question ID: ${qid}` });
+          }
+        }
+      }
+    }
+  }
+  const pyqPath = path.join(ROOT, 'content/phase-2b/pyq_resources.json');
+  if (fs.existsSync(pyqPath)) {
+    phase2bBpSummary.pyqResources = (JSON.parse(fs.readFileSync(pyqPath, 'utf8')).resources || []).length;
+  }
+  console.log('=== Phase 2B Blueprints & PYQ Refs Dry-Run ===');
+  console.log(JSON.stringify({
+    fullMocks: phase2bBpSummary.fullMocks,
+    sectionalTests: phase2bBpSummary.sectionalTests,
+    topicTests: phase2bBpSummary.topicTests,
+    totalBlueprints: phase2bBpSummary.totalBlueprints,
+    pyqResources: phase2bBpSummary.pyqResources,
+    phase2bBlueprintErrors: phase2bBpSummary.errors.length,
+  }, null, 2));
+  if (phase2bBpSummary.errors.length > 0) {
+    console.error('Phase 2B blueprint validation errors:', phase2bBpSummary.errors.slice(0, 10));
+    process.exit(1);
+  }
+}
+
 if (!dryRunOnly) {
   if (!supabaseUrl || !serviceKey) {
     console.error('Missing SUPABASE_URL (or VITE_SUPABASE_URL) or SUPABASE_SERVICE_ROLE_KEY environment variables.');
@@ -250,11 +318,22 @@ if (!dryRunOnly) {
     : 'live Supabase import via service_role import_question_service RPC';
   console.log(`Live import complete: ${stats.importedCount} starter created/updated, ${stats.unchangedCount} unchanged; ${batchImportedCount} expansion imported, ${batchUnchangedCount} unchanged.`);
 
-  if (withBlueprints || process.argv.includes('--with-all-blueprints')) {
-    const bpFiles = [bp.tests || []];
+  if (withBlueprints || process.argv.includes('--with-all-blueprints') || withPhase2bBlueprints) {
+    const bpFiles = [];
+    if (withBlueprints || process.argv.includes('--with-all-blueprints')) {
+      bpFiles.push(bp.tests || []);
+    }
     if (process.argv.includes('--with-all-blueprints')) {
       for (const extraName of ['mock_test_blueprints.json', 'sectional_test_blueprints.json', 'topic_test_blueprints.json']) {
         const extraPath = path.join(ROOT, 'content/private-imports', extraName);
+        if (fs.existsSync(extraPath)) {
+          bpFiles.push(JSON.parse(fs.readFileSync(extraPath, 'utf8')).tests || []);
+        }
+      }
+    }
+    if (withPhase2bBlueprints) {
+      for (const extraName of ['full_mocks.json', 'sectional_tests.json', 'topic_tests.json']) {
+        const extraPath = path.join(ROOT, 'content/phase-2b/blueprints', extraName);
         if (fs.existsSync(extraPath)) {
           bpFiles.push(JSON.parse(fs.readFileSync(extraPath, 'utf8')).tests || []);
         }
@@ -268,6 +347,29 @@ if (!dryRunOnly) {
         }
         stats.blueprintsSynced += 1;
         console.log(`Blueprint draft synced: ${data?.slug} (status=${data?.status || 'draft'}, mapped=${data?.mapped ?? 0})`);
+      }
+    }
+    if (withPhase2bBlueprints) {
+      const pyqResPath = path.join(ROOT, 'content/phase-2b/pyq_resources.json');
+      if (fs.existsSync(pyqResPath)) {
+        const pyqItems = JSON.parse(fs.readFileSync(pyqResPath, 'utf8')).resources || [];
+        for (const resItem of pyqItems) {
+          const { data: existing } = await admin
+            .from('resources')
+            .select('id')
+            .eq('kind', resItem.kind)
+            .eq('title_en', resItem.title_en)
+            .limit(1);
+          if (!existing || existing.length === 0) {
+            const { error: resErr } = await admin.from('resources').insert({
+              ...resItem,
+              review_status: 'pending_review',
+            });
+            if (resErr) {
+              throw new Error(`Resource insert failed on ${resItem.title_en}: ${resErr.message}`);
+            }
+          }
+        }
       }
     }
   }
@@ -380,4 +482,78 @@ node scripts/import-to-supabase.mjs --batch content/private-imports/batches/batc
 
   fs.writeFileSync(REPORT_PATH, report, 'utf8');
   console.log('Wrote QUESTION_IMPORT_REPORT.md');
+}
+
+if (writePhase2bReport) {
+  const phase2bReportPath = path.join(ROOT, 'PHASE_2B_IMPORT_REPORT.md');
+  const phase2bNewTotal = batchAudit.reduce((a, b) => a + b.validCount, 0);
+  const combinedPools = {};
+  for (const [k, v] of Object.entries(stats.byPool)) {
+    combinedPools[k] = (combinedPools[k] || 0) + v;
+  }
+  for (const b of batchValidated) {
+    combinedPools[b.subjectPool] = (combinedPools[b.subjectPool] || 0) + 1;
+  }
+  const poolRows = Object.entries(combinedPools)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `| \`${k}\` | ${stats.byPool[k] || 0} | ${batchValidated.filter((x) => x.subjectPool === k).length} | **${v}** |`)
+    .join('\n');
+
+  const batchRows = (withPhase2b ? fs.readdirSync(path.join(ROOT, 'content/phase-2b')).filter((n) => /^batch-\d+\.json$/.test(n)).sort() : [])
+    .map((bf) => {
+      const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/phase-2b', bf), 'utf8'));
+      const qs = data.questions || [];
+      const d = qs.reduce((acc, q) => { acc[q.difficulty] = (acc[q.difficulty] || 0) + 1; return acc; }, {});
+      return `| \`content/phase-2b/${bf}\` | ${qs.length} | ${d.easy || 0} / ${d.medium || 0} / ${d.hard || 0} | \`pending_review\` | ${dryRunOnly ? 'Dry-run validated (not pushed live)' : 'Synced via service_role RPC'} |`;
+    })
+    .join('\n');
+
+  const md = `# Mock Setu 4.0 — Phase 2B Content Import & Blueprint Audit Report
+
+- **Generated:** ${new Date().toISOString()}
+- **Execution Mode:** \`${executionMode}\`
+- **Live Remote Baseline (\`dsikcfkynxwfngaflpzy\`):** \`165\` starter questions published; \`0\` Phase 2B questions pushed live during CLI verification because \`SUPABASE_SERVICE_ROLE_KEY\` is intentionally absent from workspace \`.env.local\`.
+
+## 1. Local Validation Metrics
+
+| Metric | Count |
+| --- | ---: |
+| Starter baseline validated (\`question_bank_v2.json\`) | ${stats.validCount} |
+| Phase 2B new questions validated (\`content/phase-2b/batch-*.json\`) | ${phase2bNewTotal} |
+| **Combined Unique Question Inventory** | **${stats.validCount + phase2bNewTotal}** |
+| Validation / schema errors | ${errors.length + batchErrors.length} |
+| Duplicate ID or content fingerprints | ${stats.duplicateIdCount + stats.duplicateContentCount} |
+| Phase 2B Full-Length Mock Blueprints validated | ${phase2bBpSummary.fullMocks} |
+| Phase 2B Sectional Blueprints validated | ${phase2bBpSummary.sectionalTests} |
+| Phase 2B Topic-Wise Blueprints validated | ${phase2bBpSummary.topicTests} |
+| **Total Phase 2B Draft Blueprints Validated (\`pending_review\`)** | **${phase2bBpSummary.totalBlueprints}** |
+| Phase 2B PYQ & Syllabus Portal References (\`pending_review\`) | ${phase2bBpSummary.pyqResources} |
+| Live questions newly pushed during this run | ${stats.importedCount + batchImportedCount} |
+| Live draft blueprints synced during this run | ${stats.blueprintsSynced} |
+
+## 2. Cumulative Subject Breakdown
+
+| Subject Pool | Starter Live | Phase 2B New | Combined Validated |
+| --- | ---: | ---: | ---: |
+${poolRows}
+
+## 3. Sequential Batch Summary (\`<= 50\` Questions / Batch)
+
+| Batch File | Questions | Easy / Med / Hard | Review Status | Sync State |
+| --- | ---: | --- | --- | --- |
+${batchRows}
+
+## 4. Operator Live Import Command
+
+Run with \`SUPABASE_SERVICE_ROLE_KEY\` after applying \`supabase/migrations/011_exam_category_question_sync.sql\`:
+
+\`\`\`bash
+SUPABASE_URL="https://dsikcfkynxwfngaflpzy.supabase.co" \\
+SUPABASE_SERVICE_ROLE_KEY="<YOUR_SUPABASE_SERVICE_ROLE_KEY>" \\
+node scripts/import-to-supabase.mjs --phase-2b --phase-2b-blueprints --write-phase2b-report
+\`\`\`
+`;
+
+  fs.writeFileSync(phase2bReportPath, md, 'utf8');
+  console.log('Wrote PHASE_2B_IMPORT_REPORT.md');
 }

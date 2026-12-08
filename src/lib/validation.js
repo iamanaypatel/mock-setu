@@ -25,7 +25,7 @@ export const ALLOWED_ORIGINS = Object.freeze([
 export const ALLOWED_REVIEW_STATUSES = Object.freeze(['draft', 'pending_review', 'in_review', 'approved', 'published', 'archived']);
 const PLACEHOLDER_EXPLANATION_RE = /^\s*(option\s*[a-d0-3]\s*is\s*correct(\s*because\s*it\s*is\s*correct)?\.?|correct\s*answer\.?|tbd|todo|n\/a)\s*$/i;
 
-const EXECUTABLE_MARKUP_RE = /<\s*script\b|<\s*iframe\b|<\s*object\b|<\s*embed\b|on[a-z]+\s*=|javascript\s*:|data\s*:\s*text\/html/i;
+const EXECUTABLE_MARKUP_RE = /<\s*script\b|<\s*iframe\b|<\s*object\b|<\s*embed\b|(?:^|[\s<"'/])on[a-z]+\s*=|javascript\s*:|data\s*:\s*text\/html/i;
 const VALID_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{1,63}$/;
 
 export function hasExecutableMarkup(value) {

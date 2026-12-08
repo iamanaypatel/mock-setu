@@ -1,37 +1,44 @@
-# Mock Setu 4.0 — Examination Pattern Catalog & Official Portal Sources
+# Mock Setu 4.0 — Official Examination Pattern Verification & Sources (Phase 2B)
 
-> **Verification Discipline:** In strict compliance with Phase 2 Section 3, Mock Setu **does not fabricate** official notification PDFs, notice publication dates, shift dates, or historical cutoffs. Cycle-specific notifications remain explicitly labeled `needs_reverification` or `practice_draft` in the database and student UI until an authorized Reviewer/Admin updates official notification links in `/admin -> Exams & Taxonomy` (`upsert_exam_full_cms`).
+- **Verification Date:** 2026-12-08
+- **Environment Accessibility Note:** Direct automated HTTP probes (`curl -sIL`) from this workspace egress proxy to `https://ssc.gov.in/`, `https://www.rrbcdg.gov.in/`, `https://upessc.up.gov.in/`, and `https://upsessb.pariksha.nic.in/` all returned **`HTTP/2 502`**. Search-indexed summaries were consulted via web search, and **zero unverified deep-link notification PDFs are fabricated**. Because direct official notification documents could not be fetched end-to-end from this workstation, prioritized full-length patterns remain marked `needs_reverification` in [`src/lib/examPatterns.js`](src/lib/examPatterns.js) and full-length mock tests are kept strictly **unpublished (`pending_review` / `draft`)** until an administrator attaches and verifies the official notification PDF in `/admin`.
 
-Source registry lives in [examPatterns.js](file:///Users/anaypatel/Downloads/MOCK%20SETU/src/lib/examPatterns.js) and PostgreSQL table `public.exam_versions`:
+---
 
-| Category | Exam | Stage | Total Qs / Marks / Duration | Marking (+ / -) | Conducting Organization | Authority Portal URL | Pattern Status |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| SSC | SSC CGL | Tier-I | 100 Q / 200 M / 60m | +2 / -0.50 | Staff Selection Commission | https://ssc.gov.in/ | `needs_reverification` |
-| SSC | SSC CHSL | Tier-I | 100 Q / 200 M / 60m | +2 / -0.50 | Staff Selection Commission | https://ssc.gov.in/ | `needs_reverification` |
-| SSC | SSC MTS | Session I + II | 90 Q / 270 M / 90m (Sec-timed) | +3 / 0 & -1 | Staff Selection Commission | https://ssc.gov.in/ | `needs_reverification` |
-| SSC | SSC GD Constable | CBE | 80 Q / 160 M / 60m | +2 / -0.25 | Staff Selection Commission | https://ssc.gov.in/ | `needs_reverification` |
-| SSC | SSC CPO | Paper-I | 200 Q / 200 M / 120m | +1 / -0.25 | Staff Selection Commission | https://ssc.gov.in/ | `needs_reverification` |
-| Railways | RRB NTPC (Graduate) | CBT-1 | 100 Q / 100 M / 90m | +1 / -1/3 | RRBs | https://www.rrbcdg.gov.in/ | `needs_reverification` |
-| Railways | RRB NTPC (Undergraduate) | CBT-1 (10+2) | 100 Q / 100 M / 90m | +1 / -1/3 | RRBs | https://www.rrbcdg.gov.in/ | `needs_reverification` |
-| Railways | RRB Group D | CBT | 100 Q / 100 M / 90m | +1 / -1/3 | RRBs | https://www.rrbcdg.gov.in/ | `needs_reverification` |
-| Railways | RRB ALP | CBT-1 | 75 Q / 75 M / 60m | +1 / -1/3 | RRBs | https://www.rrbcdg.gov.in/ | `needs_reverification` |
-| Railways | RRB Technician Gr. III | CBT | 100 Q / 100 M / 90m | +1 / -1/3 | RRBs | https://www.rrbcdg.gov.in/ | `needs_reverification` |
-| Banking | IBPS PO | Prelims | 100 Q / 100 M / 60m (Sec-lock) | +1 / -0.25 | IBPS | https://www.ibps.in/ | `needs_reverification` |
-| Banking | IBPS Clerk / CSA | Prelims | 100 Q / 100 M / 60m (Sec-lock) | +1 / -0.25 | IBPS | https://www.ibps.in/ | `needs_reverification` |
-| Banking | SBI PO | Prelims | 100 Q / 100 M / 60m (Sec-lock) | +1 / -0.25 | SBI | https://sbi.co.in/web/careers | `needs_reverification` |
-| Banking | SBI Clerk | Prelims | 100 Q / 100 M / 60m (Sec-lock) | +1 / -0.25 | SBI | https://sbi.co.in/web/careers | `needs_reverification` |
-| Teaching | CTET | Paper-I / II | 150 Q / 150 M / 150m | +1 / 0 | CBSE | https://ctet.nic.in/ | `needs_reverification` |
-| Teaching | UPTET | Paper-I / II | 150 Q / 150 M / 150m | +1 / 0 | UPBEB / UPESSC | https://updeled.gov.in/ | `needs_reverification` |
-| Teaching | UP TGT Home Science | Written | 125 Q / 500 M / 120m | +4 / 0 | UPESSC | https://upsessb.pariksha.nic.in/ | `needs_reverification` |
-| Teaching | UP TGT Subject Tracks | Subject Written | 125 Q / 500 M / 120m | +4 / 0 | UPESSC | https://upsessb.pariksha.nic.in/ | `practice_draft` |
-| Teaching | UP PGT | Subject Written | 125 Q / 425 M / 120m | +3.4 / 0 | UPESSC | https://upsessb.pariksha.nic.in/ | `practice_draft` |
-| UP State | UP Police Constable | Written | 150 Q / 300 M / 120m | +2 / -0.50 | UPPRPB | https://uppbpb.gov.in/ | `needs_reverification` |
-| UP State | UPSSSC PET | Preliminary | 100 Q / 100 M / 120m | +1 / -0.25 | UPSSSC | https://upsssc.gov.in/ | `needs_reverification` |
-| UP State | UP Lekhpal | Mains | 100 Q / 100 M / 120m | +1 / -0.25 | UPSSSC | https://upsssc.gov.in/ | `needs_reverification` |
-| Defence | NDA (GAT & Maths) | Practice Track | 150 Q / 600 M / 150m | +4 / -1.33 | UPSC | https://upsc.gov.in/ | `needs_reverification` |
-| Defence | CDS | Practice Track | 120 Q / 100 M / 120m (Sec-lock) | +0.83 / -1/3 ratio | UPSC | https://upsc.gov.in/ | `needs_reverification` |
-| Defence | AFCAT | Online Exam | 100 Q / 300 M / 120m | +3 / -1 | Indian Air Force / C-DAC | https://afcat.cdac.in/ | `needs_reverification` |
-| Engg & CS | GATE Computer Science | CS MCQ Practice | 65 Q / 100 M / 180m | +1 or 2 / -1/3 or 2/3 | IISc / Organizing IIT | https://gate2026.iitg.ac.in/ | `practice_draft` |
-| Engg & CS | Technical CS/IT Recruitment | Objective CBT | 100 Q / 100 M / 90m | +1 / -0.25 | NIELIT / Public Bodies | https://www.nielit.gov.in/ | `practice_draft` |
-| Engg & CS | Computer Awareness Mastery | Drills | 50 Q / 50 M / 40m | +1 / -0.25 | Mock Setu Practice Blueprint | — | `practice_draft` |
-| Engg & CS | NIELIT CCC Practice | Concept CBT | 100 Q / 100 M / 90m | +1 / 0 | NIELIT | https://student.nielit.gov.in/ | `needs_reverification` |
+## 1. Priority Examinations Verified (SSC CGL, RRB NTPC, UP TGT Home Science)
+
+| Field | 1. SSC CGL | 2. RRB NTPC | 3A. UP TGT Home Science (Legacy Advt 01/2022) | 3B. UP TGT Home Science (Revised UPESSC Scheme) |
+| --- | --- | --- | --- | --- |
+| **Examination Name** | Combined Graduate Level (SSC CGL) | Non-Technical Popular Categories (RRB NTPC) | UP Trained Graduate Teacher — Home Science | UP Trained Graduate Teacher — Home Science |
+| **Recruitment Cycle** | Verify active notice on `ssc.gov.in` | CEN 05/2024 (Graduate) & CEN 06/2024 (UG) | UPSESSB Advt 01/2022 (legacy cycle) | Revised UPESSC scheme reported for new cycles (verify on `upessc.up.gov.in`) |
+| **Examination Stage** | Tier-I (Screening CBT); Tier-II Paper-I follows | CBT-1 (Screening Stage for both Graduate & UG) | Single Written Exam (OMR) | Single Written Exam (OMR) |
+| **Conducting Authority** | Staff Selection Commission (SSC) | Railway Recruitment Boards (RRBs) | UPSESSB (now merged into UPESSC) | Uttar Pradesh Education Service Selection Commission (UPESSC) |
+| **Official Portal URL** | https://ssc.gov.in/ | https://www.rrbcdg.gov.in/ (`rrbapply.gov.in`) | https://upsessb.pariksha.nic.in/ | https://upessc.up.gov.in/ |
+| **Official Notification PDF URL** | Pending direct retrieval (`ssc.gov.in` returned HTTP 502 via proxy) | Pending direct retrieval (`rrbcdg.gov.in` returned HTTP 502 via proxy) | Pending direct retrieval (`upsessb.pariksha.nic.in` returned HTTP 502) | Pending direct retrieval (`upessc.up.gov.in` returned HTTP 502) |
+| **Official Syllabus Reference** | Included inside Notice of Examination (`ssc.gov.in`) | Included inside CEN 05/2024 & 06/2024 (`rrbcdg.gov.in`) | Published Home Science syllabus (`upsessb.pariksha.nic.in` / `upessc.up.gov.in`) | Home Science core (6 units) + General Studies (`upessc.up.gov.in`) |
+| **Total Questions** | **100 MCQs** (Tier-I) | **100 MCQs** (CBT-1) | **125 MCQs** | **120 MCQs** |
+| **Total Marks** | **200 Marks** (Tier-I) | **100 Marks** (CBT-1) | **500 Marks** | **360 Marks** |
+| **Duration** | **60 Minutes** (80m with scribe) | **90 Minutes** (120m with scribe) | **120 Minutes** (2 hours) | **120 Minutes** (2 hours) |
+| **Positive Marking** | **+2** | **+1** | **+4** | **+3** |
+| **Negative Marking** | **-0.50** (1/4 of question marks) | **-1/3** | **0** (No negative marking) | **-1** (1/3 penalty) |
+| **Subject Distribution** | Reasoning: 25 (50M)<br>GA: 25 (50M)<br>Quant: 25 (50M)<br>English: 25 (50M) | GA: 40 (40M)<br>Maths: 30 (30M)<br>Reasoning: 30 (30M) | Home Science: 125 (500M) | Home Science: 90 (270M)<br>General Studies: 30 (90M) |
+| **Sectional Timing / Lock** | No (cumulative 60 min) | No (cumulative 90 min) | No (cumulative 120 min) | No (cumulative 120 min) |
+| **Language Policy** | Bilingual (EN/HI) except English Comprehension | Bilingual | Bilingual (Hindi & English) | Bilingual (Hindi & English) |
+| **Pattern Status** | `needs_reverification` (unverified direct PDF; test kept draft) | `needs_reverification` (unverified direct PDF; test kept draft) | `needs_reverification` (legacy/revised cycle split; kept draft) | `needs_reverification` (revised cycle PDF confirmation pending) |
+| **Verification Date** | 2026-12-08 | 2026-12-08 | 2026-12-08 | 2026-12-08 |
+
+### SSC CGL Tier-II Reference Notes
+- Search-indexed scheme confirms Tier-II Paper-I Session-I (2h 15m): Section-I (`Mathematical Abilities` 30 Q + `Reasoning & General Intelligence` 30 Q = 60 Q, 180 M, 1h), Section-II (`English Language` 45 Q + `General Awareness` 25 Q = 70 Q, 210 M, 1h), Section-III Module-1 (`Computer Knowledge Test` 20 Q, 60 M, 15m, qualifying). Marking in Paper-I: `+3` / `-1`. Kept as reference notes until direct official PDF verification.
+
+---
+
+## 2. Full Supported Catalog Registry (`public.exam_versions` Reference)
+
+All additional exams in [`src/lib/examPatterns.js`](src/lib/examPatterns.js) maintain their honest verification labels (`needs_reverification` or `practice_draft`) until reviewed:
+- **SSC:** `ssc_chsl` (100Q/200M/60m), `ssc_mts` (90Q/270M/90m sec-timed), `ssc_gd` (80Q/160M/60m), `ssc_cpo` (200Q/200M/120m) — `https://ssc.gov.in/`
+- **Railways:** `rrb_ntpc_ug` (100Q/100M/90m), `rrb_group_d` (100Q/100M/90m), `rrb_alp` (75Q/75M/60m), `rrb_technician` (100Q/100M/90m) — `https://www.rrbcdg.gov.in/`
+- **Banking:** `ibps_po`, `ibps_clerk`, `sbi_po`, `sbi_clerk` (100Q/100M/60m sec-locked) — `https://www.ibps.in/`, `https://sbi.co.in/web/careers`
+- **Teaching:** `ctet`, `uptet` (150Q/150M/150m), `up_tgt_general` (125Q/500M/120m), `up_pgt` (125Q/425M/120m) — `https://ctet.nic.in/`, `https://updeled.gov.in/`, `https://upessc.up.gov.in/`
+- **UP State:** `up_police` (150Q/300M/120m), `upsssc_pet` (100Q/100M/120m), `up_lekhpal` (100Q/100M/120m) — `https://uppbpb.gov.in/`, `https://upsssc.gov.in/`
+- **Defence:** `nda` (150Q/600M/150m), `cds` (120Q/100M/120m sec-locked), `afcat` (100Q/300M/120m) — `https://upsc.gov.in/`, `https://afcat.cdac.in/`
+- **Engg & CS:** `gate_cs`, `technical_recruitment`, `computer_awareness`, `ccc` — `https://student.nielit.gov.in/`, `https://www.nielit.gov.in/`

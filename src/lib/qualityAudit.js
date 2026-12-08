@@ -262,3 +262,98 @@ export function auditBlueprints(blueprints = [], questionIndexMap = new Map(), e
 export function auditOriginLabel(origin) {
   return ALLOWED_ORIGINS.includes(origin);
 }
+
+/**
+ * Normalize question stem into content word tokens for near-duplicate detection.
+ */
+function tokenizeStem(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 2 || /^\d+$/.test(w));
+}
+
+/**
+ * Flags pairs of questions in the same subject+topic whose stems share high Jaccard similarity.
+ */
+export function detectNearDuplicates(questions = [], threshold = 0.85) {
+  const byBucket = new Map();
+  const nearDups = [];
+  for (const q of questions) {
+    const key = `${q.subjectPool || ''}::${q.topic || ''}`;
+    const tokens = new Set(tokenizeStem(q.question_en || q.question_hi));
+    if (tokens.size < 4) continue;
+    const prevList = byBucket.get(key) || [];
+    for (const prev of prevList) {
+      let inter = 0;
+      for (const tok of tokens) {
+        if (prev.tokens.has(tok)) inter += 1;
+      }
+      const union = tokens.size + prev.tokens.size - inter;
+      const sim = union > 0 ? inter / union : 0;
+      if (sim >= threshold && q.question_en !== prev.question_en) {
+        nearDups.push({ id: q.id, similarTo: prev.id, similarity: Number(sim.toFixed(2)), bucket: key });
+      }
+    }
+    prevList.push({ id: q.id, tokens, question_en: q.question_en });
+    byBucket.set(key, prevList);
+  }
+  return nearDups;
+}
+
+/**
+ * Comprehensive Phase 2B cumulative bank, difficulty, balance, and cross-test overlap audit.
+ */
+export function auditPhase2BInventory({
+  starterQuestions = [],
+  newQuestions = [],
+  fullMocks = [],
+  sectionals = [],
+  topicTests = [],
+  examPatternsMap = new Map(),
+} = {}) {
+  const combined = [...starterQuestions, ...newQuestions];
+  const qAudit = auditQuestionSet(combined);
+  const nearDuplicates = detectNearDuplicates(combined, 0.88);
+
+  const bySubject = {};
+  const byDifficulty = {};
+  const answerDistribution = { 0: 0, 1: 0, 2: 0, 3: 0 };
+  const qMap = new Map();
+  for (const q of combined) {
+    bySubject[q.subjectPool] = (bySubject[q.subjectPool] || 0) + 1;
+    byDifficulty[q.difficulty] = (byDifficulty[q.difficulty] || 0) + 1;
+    answerDistribution[q.correctIndex] = (answerDistribution[q.correctIndex] || 0) + 1;
+    qMap.set(q.id, q);
+  }
+
+  const allTests = [...fullMocks, ...sectionals, ...topicTests];
+  const bpAudit = auditBlueprints(allTests, qMap, examPatternsMap);
+  const appearanceCounts = new Map();
+  let totalAppearances = 0;
+  for (const tst of allTests) {
+    for (const sec of tst.sections || []) {
+      for (const qid of sec.questionIds || []) {
+        appearanceCounts.set(qid, (appearanceCounts.get(qid) || 0) + 1);
+        totalAppearances += 1;
+      }
+    }
+  }
+
+  return {
+    starterCount: starterQuestions.length,
+    newCount: newQuestions.length,
+    uniqueCumulativeCount: combined.length,
+    questionAudit: qAudit.summary,
+    questionIssues: qAudit.issues,
+    nearDuplicates,
+    bySubject,
+    byDifficulty,
+    answerDistribution,
+    blueprintAudit: bpAudit,
+    totalTestsConfigured: allTests.length,
+    uniqueQuestionsUsedInTests: appearanceCounts.size,
+    totalQuestionAppearancesInTests: totalAppearances,
+  };
+}
