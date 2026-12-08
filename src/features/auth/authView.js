@@ -50,7 +50,7 @@ function createGoogleLogoSvg() {
 function createBrandHeader() {
   return el('div', { style: { display: 'flex', alignItems: 'center', marginBottom: '4px' } }, [
     el('img', {
-      src: '/assets/logo.webp',
+      src: '/assets/logo.webp?v=20261208',
       alt: 'Mock Setu',
       width: 171,
       height: 34,

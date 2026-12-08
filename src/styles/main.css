@@ -656,9 +656,9 @@ th { background: var(--surface); font-weight: 700; color: var(--text); }
 }
 
 @media (max-width: 767px) {
-  .brand-logo-full { display: none; }
-  .brand-logo-compact { display: block; }
-  .brand-title-mobile { display: inline; }
+  .brand-logo-full { display: block; height: 26px; max-width: 132px; }
+  .brand-logo-compact { display: none; }
+  .brand-title-mobile { display: none; }
   .grid-2, .grid-3, .grid-4, .footer-grid { grid-template-columns: 1fr; }
   .card, .card-pale, .hero-grid { padding: 14px; }
   .cbt-workspace { padding: 10px; }

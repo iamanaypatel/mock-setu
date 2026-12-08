@@ -24,6 +24,12 @@
       ]
     },
     {
+      "source": "/assets/(.*\\.(?:png|webp|svg|ico))$",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" }
+      ]
+    },
+    {
       "source": "/manifest.webmanifest",
       "headers": [
         { "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" },

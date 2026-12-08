@@ -197,7 +197,7 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
       assert.ok(snap.logoLoaded, 'Header logo must load cleanly in Chromium');
       assert.ok(snap.footerLogoLoaded, 'Footer logo must load cleanly in Chromium');
       assert.ok(snap.hasTransitionEmblem, 'Route/window transition loader emblem must render logo-mark.webp');
-      assert.equal(snap.faviconHref, '/assets/favicon.png');
+      assert.ok(snap.faviconHref.startsWith('/assets/favicon.png'));
       assert.equal(snap.hasPlaceholderSupport, false, 'Footer must not display unfinished placeholder warning');
       assert.ok(snap.hScroll <= 1, `Desktop horizontal overflow detected: ${snap.hScroll}px`);
       assert.equal(cdp.exceptions.length, 0, `Uncaught JS exceptions: ${cdp.exceptions.join('; ')}`);

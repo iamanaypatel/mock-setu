@@ -36,7 +36,7 @@ export function createBrandLoader(message = 'Loading Mock Setu...') {
     el('div', { className: 'brand-loader-orbit', 'aria-hidden': 'true' }, [
       el('span', { className: 'brand-loader-ring' }),
       el('img', {
-        src: '/assets/logo-mark.webp',
+        src: '/assets/logo-mark.webp?v=20261208',
         alt: 'Mock Setu',
         width: 44,
         height: 44,
@@ -60,7 +60,7 @@ export function flashWindowTransitionLoader(label = 'Loading...') {
     }, [
       el('div', { className: 'window-transition-orbit', 'aria-hidden': 'true' }, [
         el('span', { className: 'brand-loader-ring' }),
-        el('img', { src: '/assets/logo-mark.webp', alt: '', width: 19, height: 19 }),
+        el('img', { src: '/assets/logo-mark.webp?v=20261208', alt: '', width: 19, height: 19 }),
       ]),
       el('span', { className: 'small', style: { fontWeight: 600, color: 'var(--text)' } }),
     ]);
@@ -178,8 +178,8 @@ export function renderShell(root, ctx, activeRoute, contentNode, { cbtFocusMode 
           navigate('/');
         },
       }, [
-        el('img', { className: 'brand-logo-full', src: '/assets/logo.webp', alt: platformName, width: 191, height: 38 }),
-        el('img', { className: 'brand-logo-compact', src: '/assets/logo-mark.webp', alt: platformName, width: 34, height: 34 }),
+        el('img', { className: 'brand-logo-full', src: '/assets/logo.webp?v=20261208', alt: platformName, width: 191, height: 38 }),
+        el('img', { className: 'brand-logo-compact', src: '/assets/logo-mark.webp?v=20261208', alt: platformName, width: 34, height: 34 }),
         el('span', { className: 'brand-title-mobile', text: platformName }),
       ]),
       el('nav', { className: 'main-nav', 'aria-label': 'Primary navigation' }, [
@@ -267,7 +267,7 @@ export function renderShell(root, ctx, activeRoute, contentNode, { cbtFocusMode 
   const footer = el('footer', { className: 'site-footer no-print' }, [
     el('div', { className: 'container footer-grid' }, [
       el('div', { className: 'stack-sm' }, [
-        el('img', { src: '/assets/logo.webp', alt: platformName, width: 181, height: 36, style: { height: '36px', width: 'auto', objectFit: 'contain' } }),
+        el('img', { src: '/assets/logo.webp?v=20261208', alt: platformName, width: 181, height: 36, style: { height: '36px', width: 'auto', objectFit: 'contain' } }),
         el('p', { className: 'small muted', text: taglineText }),
         el('p', { className: 'small muted', text: footerNotice }),
         socialLinks.length

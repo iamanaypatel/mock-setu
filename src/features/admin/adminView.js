@@ -357,7 +357,7 @@ export async function renderAdminView(ctx) {
         href: '/',
         onClick: (e) => { e.preventDefault(); navigate('/'); },
       }, [
-        el('img', { src: '/assets/logo-mark.webp', alt: 'Mock Setu', width: 30, height: 30, style: { borderRadius: '6px' } }),
+        el('img', { src: '/assets/logo-mark.webp?v=20261208', alt: 'Mock Setu', width: 30, height: 30, style: { borderRadius: '6px' } }),
         el('span', { className: 'admin-brand-text', text: 'Mock Setu CMS' }),
       ]),
       collapseBtn,
