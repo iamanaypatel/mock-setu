@@ -5,7 +5,7 @@
  * Never exposes SMTP credentials, OAuth secrets, or RLS settings.
  */
 import { el, formatDateTime } from '../../lib/dom.js';
-import { showToast } from '../../components/shell.js';
+import { createBrandLoader, showToast } from '../../components/shell.js';
 import { iconBtnLabel } from './adminIcons.js';
 import { emptyStateCard, statusBadge } from './adminUtils.js';
 
@@ -18,7 +18,7 @@ export async function renderAdminSettingsSection(host, adminCtx) {
   }
 
   async function loadAndRender() {
-    host.replaceChildren(el('div', { className: 'card muted', text: 'Loading announcements & site configuration...' }));
+    host.replaceChildren(createBrandLoader('Loading announcements & site configuration...'));
 
     const [annRes, setRes] = await Promise.all([
       client.from('announcements').select('*').order('is_pinned', { ascending: false }).order('created_at', { ascending: false }).limit(50),

@@ -3,7 +3,7 @@
  * Filter by status & reason, assign issue to staff member, record resolution notes, and jump straight to the affected question.
  */
 import { el, formatDateTime } from '../../lib/dom.js';
-import { closeModal, openModal, showToast } from '../../components/shell.js';
+import { closeModal, createBrandLoader, openModal, showToast } from '../../components/shell.js';
 import { iconBtnLabel } from './adminIcons.js';
 import { emptyStateCard, statusBadge } from './adminUtils.js';
 
@@ -58,7 +58,7 @@ export async function renderAdminSupportSection(host, adminCtx) {
   }
 
   async function loadAndRender() {
-    host.replaceChildren(el('div', { className: 'card muted', text: 'Loading reported issues...' }));
+    host.replaceChildren(createBrandLoader('Loading reported issues...'));
     const { data, error } = await client.rpc('list_issues_cms', {
       p_status: statusFilter || null,
       p_reason: reasonFilter || null,

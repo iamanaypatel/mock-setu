@@ -4,6 +4,7 @@
  */
 import Chart from 'chart.js/auto';
 import { el, formatDateTime } from '../../lib/dom.js';
+import { createBrandLoader } from '../../components/shell.js';
 import { icon, iconBtnLabel } from './adminIcons.js';
 import { emptyStateCard, statusBadge } from './adminUtils.js';
 
@@ -22,7 +23,7 @@ export async function renderAdminDashboardSection(host, adminCtx) {
 
   async function loadAndRender() {
     destroyCharts();
-    host.replaceChildren(el('div', { className: 'card muted', text: 'Loading live analytics from database...' }));
+    host.replaceChildren(createBrandLoader('Loading live analytics from database...'));
 
     const params = {
       p_days: rangePreset,

@@ -52,9 +52,9 @@ function createBrandHeader() {
     el('img', {
       src: '/assets/logo.webp',
       alt: 'Mock Setu',
-      width: 148,
-      height: 36,
-      style: { height: '36px', width: 'auto' },
+      width: 171,
+      height: 34,
+      style: { height: '34px', width: 'auto', objectFit: 'contain' },
     }),
   ]);
 }

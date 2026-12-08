@@ -3,7 +3,7 @@
  * Strictly caches ONLY same-origin public static assets (/assets/*, /manifest.webmanifest).
  * Explicitly bypasses ALL authentication, Supabase APIs, private/student/admin routes, and mutations.
  */
-const CACHE_NAME = 'mock-setu-static-v4';
+const CACHE_NAME = 'mock-setu-static-v5';
 const STATIC_ASSET_EXT_RE = /\.(?:js|css|png|webp|svg|woff2?|ico|webmanifest)$/i;
 const SENSITIVE_ROUTE_RE = /^\/(?:admin|attempt|auth|results|dashboard|profile|my-tests|bookmarks|mistakes|login|leaderboard)(?:\/|$)/i;
 
@@ -15,7 +15,10 @@ self.addEventListener('install', (event) => {
         '/assets/favicon.png',
         '/assets/icon-192.png',
         '/assets/icon-512.png',
+        '/assets/logo.png',
         '/assets/logo.webp',
+        '/assets/logo-mark.png',
+        '/assets/logo-mark.webp',
       ]).catch(() => undefined)
     )
   );

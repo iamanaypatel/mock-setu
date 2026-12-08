@@ -81,7 +81,100 @@ a:hover { text-decoration: underline; }
 .skip-link:focus { left: 12px; top: 12px; }
 
 .app-root { min-height: 100vh; display: flex; flex-direction: column; }
-.boot-loading { margin: auto; text-align: center; padding: 36px 16px; color: var(--muted); }
+.boot-loading {
+  margin: auto;
+  text-align: center;
+  padding: 40px 16px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+@keyframes brandRingSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes brandEmblemPulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.9; }
+  50% { transform: scale(1.04); opacity: 1; }
+}
+.brand-loader-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 36px 20px;
+  text-align: center;
+}
+.brand-loader-orbit {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.brand-loader-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid #E2E8F0;
+  border-top-color: #1D4ED8;
+  border-right-color: #10A39A;
+  animation: brandRingSpin 0.9s linear infinite;
+}
+.brand-loader-img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  animation: brandEmblemPulse 1.5s ease-in-out infinite;
+}
+.brand-loader-label {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.window-transition-badge {
+  position: fixed;
+  top: 76px;
+  right: 16px;
+  z-index: 95;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 14px 6px 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+.window-transition-badge.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.window-transition-orbit {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.window-transition-orbit .brand-loader-ring {
+  border-width: 2.5px;
+}
+.window-transition-orbit img {
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+}
 .container { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 16px; }
 .main-area { flex: 1 0 auto; padding: 24px 0 48px; }
 
@@ -111,8 +204,8 @@ a:hover { text-decoration: underline; }
   flex-shrink: 0;
 }
 
-.brand-logo-full { height: 42px; width: auto; display: block; }
-.brand-logo-compact { display: none; height: 36px; width: 36px; }
+.brand-logo-full { height: 38px; width: auto; max-width: 210px; object-fit: contain; display: block; }
+.brand-logo-compact { display: none; height: 34px; width: 34px; object-fit: contain; }
 .brand-title-mobile { display: none; font-weight: 800; font-size: 1.05rem; color: var(--text); }
 
 .main-nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }

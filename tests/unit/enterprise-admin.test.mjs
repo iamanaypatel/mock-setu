@@ -136,4 +136,15 @@ test('Milestone 2A RPC hygiene & deterministic math validator regression checks'
 
   const starter = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/private-imports/question_bank_v2.json'), 'utf8'));
   assert.equal(starter.questions.every((q) => Array.isArray(q.examCompatibility) && q.examCompatibility.length > 0), true, 'Every starter question must carry examCompatibility');
+
+  const shellSrc = fs.readFileSync(path.join(ROOT, 'src/components/shell.js'), 'utf8');
+  const mainSrc = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
+  const htmlSrc = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(shellSrc.includes('createBrandLoader'));
+  assert.ok(shellSrc.includes('flashWindowTransitionLoader'));
+  assert.ok(mainSrc.includes('createBrandLoader'));
+  assert.ok(mainSrc.includes('flashWindowTransitionLoader'));
+  assert.ok(mainSrc.includes('visibilitychange'));
+  assert.ok(htmlSrc.includes('/assets/logo-mark.webp'));
+  assert.ok(htmlSrc.includes('/assets/favicon.png'));
 });

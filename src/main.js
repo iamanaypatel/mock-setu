@@ -7,7 +7,7 @@ import { el } from './lib/dom.js';
 import { getUiPreferences, saveUiPreferences } from './lib/pendingCache.js';
 import { parseLocation, updateRouteSeo } from './lib/router.js';
 import { ensureAuthInitialized, getSupabaseClient } from './lib/supabase.js';
-import { closeModal, renderShell } from './components/shell.js';
+import { closeModal, createBrandLoader, flashWindowTransitionLoader, renderShell } from './components/shell.js';
 import { loadAuthSession } from './features/auth/authService.js';
 import { renderAuthCallbackView, renderAuthView } from './features/auth/authView.js';
 import { renderHomeView } from './features/catalog/homeView.js';
@@ -140,14 +140,8 @@ async function bootstrap() {
       rootEl,
       ctx,
       routeName,
-      el('div', { className: 'card stack-md', 'aria-busy': 'true', 'aria-label': 'Loading content' }, [
-        el('div', { className: 'skeleton-block', style: { width: '36%', height: '24px' } }),
-        el('div', { className: 'skeleton-block', style: { width: '72%', height: '16px' } }),
-        el('div', { className: 'grid-3' }, [
-          el('div', { className: 'skeleton-block', style: { height: '92px' } }),
-          el('div', { className: 'skeleton-block', style: { height: '92px' } }),
-          el('div', { className: 'skeleton-block', style: { height: '92px' } }),
-        ]),
+      el('div', { className: 'stack-md', 'aria-busy': 'true', 'aria-label': 'Loading content' }, [
+        createBrandLoader('Loading Mock Setu...'),
       ])
     );
   }
@@ -161,6 +155,9 @@ async function bootstrap() {
     }
 
     const info = parseLocation();
+    if (info.route !== 'attempt') {
+      flashWindowTransitionLoader('Loading view...');
+    }
     let contentNode = null;
     let cbtFocusMode = false;
 
@@ -282,19 +279,27 @@ async function bootstrap() {
     void renderRoute();
   });
 
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && parseLocation().route !== 'attempt') {
+        flashWindowTransitionLoader('Mock Setu');
+      }
+    });
+  }
+
   if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     });
   }
 
-  if (cfg.isConfigured) {
+  await renderRoute();
+
+  if (cfg.isConfigured && !ctx.state.siteSettings) {
     void fetchPublicSiteSettingsSafe().then((ss) => {
       if (ss && !ctx.state.siteSettings) ctx.state.siteSettings = ss;
     });
   }
-
-  await renderRoute();
 }
 
 void bootstrap();

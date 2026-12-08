@@ -8,6 +8,7 @@ import { el } from '../../lib/dom.js';
 import { getSupabaseClient } from '../../lib/supabase.js';
 import { sanitizeHttpUrl } from '../../lib/validation.js';
 import { navigate } from '../../lib/router.js';
+import { createBrandLoader } from '../../components/shell.js';
 import { signOutUser } from '../auth/authService.js';
 import { icon, iconBtnLabel } from './adminIcons.js';
 import { statusBadge } from './adminUtils.js';
@@ -144,7 +145,7 @@ export async function renderAdminView(ctx) {
       el('strong', { text: item.label })
     );
 
-    contentHost.replaceChildren(el('div', { className: 'card muted', text: `Loading ${item.label}...` }));
+    contentHost.replaceChildren(createBrandLoader(`Loading ${item.label}...`));
     try {
       switch (item.id) {
         case 'dashboard': {

@@ -4,7 +4,7 @@
  * activity & exam filters, authorized student profile inspection modal, and audited account restriction/restoration.
  */
 import { el, formatDateTime } from '../../lib/dom.js';
-import { closeModal, openModal, showToast } from '../../components/shell.js';
+import { closeModal, createBrandLoader, openModal, showToast } from '../../components/shell.js';
 import { iconBtnLabel } from './adminIcons.js';
 import { emptyStateCard, openConfirmDialog, statusBadge } from './adminUtils.js';
 
@@ -114,7 +114,7 @@ export async function renderAdminUsersSection(host, adminCtx) {
   }
 
   async function loadAndRender() {
-    host.replaceChildren(el('div', { className: 'card muted', text: 'Loading verified user & student directory...' }));
+    host.replaceChildren(createBrandLoader('Loading verified user & student directory...'));
 
     const { data, error } = await client.rpc('list_user_directory_cms', { p_search: search, p_limit: 120 });
     if (error) {

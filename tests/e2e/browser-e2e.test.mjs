@@ -113,11 +113,12 @@ async function waitForHttpReady(url, timeoutMs = 15000) {
 async function waitUntil(cdp, predicateExpr, timeoutMs = 15000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const ok = await cdp.evaluate(predicateExpr);
+    const ok = await cdp.evaluate(predicateExpr).catch(() => false);
     if (ok) return true;
     await new Promise((r) => setTimeout(r, 100));
   }
-  throw new Error(`Timed out waiting for predicate: ${predicateExpr}`);
+  const snap = await cdp.evaluate(`({ href: location.href, h1: document.querySelector('main h1')?.textContent, text: document.querySelector('#app')?.innerText?.slice(0, 240) })`).catch(() => ({}));
+  throw new Error(`Timed out waiting for predicate: ${predicateExpr} | snap=${JSON.stringify(snap)}`);
 }
 
 test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, routes, and interactive UI', async (t) => {
@@ -168,11 +169,13 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
         mobile: false,
       });
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/` });
-      await waitUntil(cdp, `Boolean(document.querySelector('main h1')) && Boolean(document.querySelector('header img[src*="logo.webp"]')?.complete) && Boolean(document.querySelector('footer img[src*="logo.webp"]')?.complete)`);
+      await waitUntil(cdp, `Boolean(document.querySelector('main h1')) && Boolean(document.querySelector('header img[src*="logo.webp"]')?.complete) && Boolean(document.querySelector('footer img[src*="logo.webp"]')?.complete) && Boolean(document.querySelector('#window-transition-badge img[src*="logo-mark.webp"]')?.complete)`);
 
       const snap = await cdp.evaluate(`(() => {
         const logo = document.querySelector('header img[src*="logo.webp"]');
         const footerLogo = document.querySelector('footer img[src*="logo.webp"]');
+        const badgeMark = document.querySelector('#window-transition-badge img[src*="logo-mark.webp"]');
+        const faviconHref = document.querySelector('link[rel="icon"]')?.getAttribute('href') || '';
         const mainText = document.querySelector('main')?.innerText || '';
         const footerText = document.querySelector('footer')?.innerText || '';
         const hScroll = document.documentElement.scrollWidth - window.innerWidth;
@@ -182,6 +185,8 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
           h1: document.querySelector('main h1')?.textContent || '',
           logoLoaded: Boolean(logo && logo.complete && logo.naturalWidth > 0),
           footerLogoLoaded: Boolean(footerLogo && footerLogo.complete && footerLogo.naturalWidth > 0),
+          hasTransitionEmblem: Boolean(badgeMark && badgeMark.complete && badgeMark.naturalWidth > 0),
+          faviconHref,
           hasPlaceholderSupport: footerText.includes('configure VITE_SUPPORT_CONTACT'),
           mainText,
           hScroll,
@@ -191,6 +196,8 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
 
       assert.ok(snap.logoLoaded, 'Header logo must load cleanly in Chromium');
       assert.ok(snap.footerLogoLoaded, 'Footer logo must load cleanly in Chromium');
+      assert.ok(snap.hasTransitionEmblem, 'Route/window transition loader emblem must render logo-mark.webp');
+      assert.equal(snap.faviconHref, '/assets/favicon.png');
       assert.equal(snap.hasPlaceholderSupport, false, 'Footer must not display unfinished placeholder warning');
       assert.ok(snap.hScroll <= 1, `Desktop horizontal overflow detected: ${snap.hScroll}px`);
       assert.equal(cdp.exceptions.length, 0, `Uncaught JS exceptions: ${cdp.exceptions.join('; ')}`);

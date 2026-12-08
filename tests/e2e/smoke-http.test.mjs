@@ -42,6 +42,10 @@ test('Vite production dist/ serves SPA routes and static assets cleanly', async 
     }
     const logo = await fetch('http://127.0.0.1:4179/assets/logo.webp');
     assert.equal(logo.status, 200);
+    const logoMark = await fetch('http://127.0.0.1:4179/assets/logo-mark.webp');
+    assert.equal(logoMark.status, 200);
+    const favicon = await fetch('http://127.0.0.1:4179/assets/favicon.png');
+    assert.equal(favicon.status, 200);
     const icon192 = await fetch('http://127.0.0.1:4179/assets/icon-192.png');
     assert.equal(icon192.status, 200);
     const icon512 = await fetch('http://127.0.0.1:4179/assets/icon-512.png');

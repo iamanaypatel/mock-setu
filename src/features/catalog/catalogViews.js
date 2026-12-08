@@ -57,20 +57,16 @@ export async function renderExamsLandingView(ctx, routeInfo) {
 
     const examTests = publishedTests.filter((tst) => tst.exam_id === exId);
     const examPools = getSubjectPoolsForExam(exId);
-    const [pyqs, studyNotes, myAttempts, mappedExamRes, poolCounts] = await Promise.all([
-      fetchPublishedResources('pyq').then((arr) => arr.filter((r) => !r.exam_id || r.exam_id === exId)).catch(() => []),
-      Promise.all([
-        fetchPublishedResources('notes'),
-        fetchPublishedResources('chapter_notes'),
-        fetchPublishedResources('formula'),
-        fetchPublishedResources('syllabus'),
-      ]).then((groups) => groups.flat().filter((r) => !r.exam_id || r.exam_id === exId)).catch(() => []),
+    const [allRes, myAttempts] = await Promise.all([
+      fetchPublishedResources().catch(() => []),
       fetchStudentExamActivitySafe(user?.id),
-      countCustomPracticePool({ examId: exId }),
-      fetchSubjectPoolCountsSafe(examPools).catch(() => ({})),
     ]);
-    const mappedExamCount = Number(mappedExamRes?.available_count || 0);
-    const subjectPoolTotal = examPools.reduce((sum, p) => sum + Number(poolCounts?.[p] || 0), 0);
+    const pyqs = allRes.filter((r) => r.kind === 'pyq' && (!r.exam_id || r.exam_id === exId));
+    const studyKinds = new Set(['notes', 'chapter_notes', 'formula', 'syllabus']);
+    const studyNotes = allRes.filter((r) => studyKinds.has(r.kind) && (!r.exam_id || r.exam_id === exId));
+    let poolCounts = {};
+    let mappedExamCount = 0;
+    let subjectPoolTotal = 0;
 
     const verStatus = ver?.verification_status || pat?.verificationStatus || 'practice_draft';
     const verBadgeClass = verStatus === 'verified' ? 'badge-green' : 'badge-warn';
@@ -228,6 +224,25 @@ export async function renderExamsLandingView(ctx, routeInfo) {
     }
 
     drawTab();
+    const customPracticeBtn = el('button', {
+      type: 'button',
+      className: 'btn btn-primary btn-sm',
+      text: 'Custom Exam Practice',
+      onClick: () => navigate(`/custom-test?${mappedExamCount > 0 ? `exam=${encodeURIComponent(exId)}&` : ''}pools=${encodeURIComponent(examPools.join(','))}`),
+    });
+
+    void Promise.all([
+      countCustomPracticePool({ examId: exId }),
+      fetchSubjectPoolCountsSafe(examPools).catch(() => ({})),
+    ]).then(([mappedRes, pCounts]) => {
+      mappedExamCount = Number(mappedRes?.available_count || 0);
+      poolCounts = pCounts || {};
+      subjectPoolTotal = examPools.reduce((sum, p) => sum + Number(poolCounts?.[p] || 0), 0);
+      if (mappedExamCount > 0) {
+        customPracticeBtn.textContent = `Custom Exam Practice (${mappedExamCount} Qs)`;
+      }
+      if (activeTab === 'overview') drawTab();
+    }).catch(() => {});
 
     return el('div', { className: 'stack-lg' }, [
       el('section', { className: 'card stack-md' }, [
@@ -237,12 +252,7 @@ export async function renderExamsLandingView(ctx, routeInfo) {
             el('span', { className: `badge ${verBadgeClass}`, text: verBadgeText }),
           ]),
           el('div', { className: 'flex-row' }, [
-            el('button', {
-              type: 'button',
-              className: 'btn btn-primary btn-sm',
-              text: mappedExamCount > 0 ? `Custom Exam Practice (${mappedExamCount} Qs)` : 'Custom Exam Practice',
-              onClick: () => navigate(`/custom-test?${mappedExamCount > 0 ? `exam=${encodeURIComponent(exId)}&` : ''}pools=${encodeURIComponent(examPools.join(','))}`),
-            }),
+            customPracticeBtn,
             el('button', { type: 'button', className: 'btn btn-sm', text: 'All Exams', onClick: () => navigate('/exams') }),
           ]),
         ]),
@@ -264,7 +274,7 @@ export async function renderExamsLandingView(ctx, routeInfo) {
   let catFilter = routeInfo.query.category || '';
   let searchFilter = routeInfo.query.q || '';
   const listEl = el('div', { className: 'grid-2' });
-  const subjectPoolCounts = await fetchSubjectPoolCountsSafe().catch(() => ({}));
+  let subjectPoolCounts = {};
 
   // Merge DB published exams + candidate reference pattern catalog cleanly without fabricating published counts
   const dbExamById = new Map(exams.map((e) => [e.id, e]));
@@ -338,6 +348,10 @@ export async function renderExamsLandingView(ctx, routeInfo) {
     );
   }
   renderList();
+  void fetchSubjectPoolCountsSafe().then((counts) => {
+    subjectPoolCounts = counts || {};
+    renderList();
+  }).catch(() => {});
 
   return el('div', { className: 'stack-lg' }, [
     el('section', { className: 'card-pale stack-md' }, [
@@ -352,6 +366,10 @@ export async function renderExamsLandingView(ctx, routeInfo) {
           onInput: (ev) => {
             searchFilter = ev.target.value;
             renderList();
+  void fetchSubjectPoolCountsSafe().then((counts) => {
+    subjectPoolCounts = counts || {};
+    renderList();
+  }).catch(() => {});
           },
         }),
         el('select', {
@@ -359,6 +377,10 @@ export async function renderExamsLandingView(ctx, routeInfo) {
           onChange: (ev) => {
             catFilter = ev.target.value;
             renderList();
+  void fetchSubjectPoolCountsSafe().then((counts) => {
+    subjectPoolCounts = counts || {};
+    renderList();
+  }).catch(() => {});
           },
         }, [
           el('option', { value: '', text: 'All Categories', selected: catFilter === '' }),
@@ -920,16 +942,10 @@ export async function renderResourceLibraryView(ctx, kind) {
   let examFilter = '';
   let caCategoryFilter = '';
 
+  const studyKindsSet = new Set(['notes', 'chapter_notes', 'formula', 'syllabus', 'practice_instructions', 'article']);
   const [items, subjects] = await Promise.all([
     isStudyHub
-      ? Promise.all([
-          fetchPublishedResources('notes'),
-          fetchPublishedResources('chapter_notes'),
-          fetchPublishedResources('formula'),
-          fetchPublishedResources('syllabus'),
-          fetchPublishedResources('practice_instructions'),
-          fetchPublishedResources('article'),
-        ]).then((groups) => groups.flat())
+      ? fetchPublishedResources().then((all) => all.filter((r) => studyKindsSet.has(r.kind)))
       : fetchPublishedResources(kind),
     fetchSubjects(),
   ]);

@@ -13,7 +13,7 @@ import {
   sanitizeHttpUrl,
   validateQuestionInput,
 } from '../../lib/validation.js';
-import { closeModal, openModal, showToast } from '../../components/shell.js';
+import { closeModal, createBrandLoader, openModal, showToast } from '../../components/shell.js';
 import { iconBtnLabel } from './adminIcons.js';
 import { arrayToCsv, downloadTextFile, emptyStateCard, openConfirmDialog, statusBadge } from './adminUtils.js';
 import { openBulkAssignExamCompatModal } from './adminExamMapping.js';
@@ -560,7 +560,7 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
       selectedMeta.clear();
     }
     const cursor = cursorStack[cursorStack.length - 1];
-    host.replaceChildren(el('div', { className: 'card muted', text: 'Loading paginated question bank...' }));
+    host.replaceChildren(createBrandLoader('Loading paginated question bank...'));
 
     const { data: page, error } = await client.rpc('list_questions_paginated_cms', {
       p_search: search,

@@ -6,7 +6,7 @@
  */
 import { el, formatDateTime, renderMathSafeText } from '../../lib/dom.js';
 import { ALLOWED_DIFFICULTIES } from '../../lib/validation.js';
-import { openModal, showToast } from '../../components/shell.js';
+import { createBrandLoader, openModal, showToast } from '../../components/shell.js';
 import { iconBtnLabel } from './adminIcons.js';
 import { emptyStateCard, getPublicTestShareUrl, statusBadge } from './adminUtils.js';
 
@@ -632,7 +632,7 @@ export async function renderAdminTestsSection(host, adminCtx) {
     host.replaceChildren(el('div', { className: 'stack-md' }, [head, table]));
   }
 
-  host.replaceChildren(el('div', { className: 'card muted', text: 'Loading test directory...' }));
+  host.replaceChildren(createBrandLoader('Loading test directory...'));
   await loadDirectory();
   if (wizardOpen) draft = makeEmptyDraft();
   render();

@@ -3,7 +3,7 @@
  * Enforces RBAC: audit logs require reviewer/admin/owner; key-included exports require owner/admin; zero destructive DB reset buttons.
  */
 import { el, formatDateTime } from '../../lib/dom.js';
-import { showToast } from '../../components/shell.js';
+import { createBrandLoader, showToast } from '../../components/shell.js';
 import { iconBtnLabel } from './adminIcons.js';
 import { arrayToCsv, downloadTextFile, emptyStateCard, statusBadge } from './adminUtils.js';
 
@@ -13,7 +13,7 @@ export async function renderAdminGovernanceSection(host, adminCtx) {
   let entityFilter = '';
 
   async function loadAndRender() {
-    host.replaceChildren(el('div', { className: 'card muted', text: 'Loading audit logs & governance tools...' }));
+    host.replaceChildren(createBrandLoader('Loading audit logs & governance tools...'));
 
     let logs = [];
     let logErr = null;

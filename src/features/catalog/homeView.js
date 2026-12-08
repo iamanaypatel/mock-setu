@@ -62,10 +62,8 @@ function buildOriginalCbtIllustration(lang) {
 export async function renderHomeView(ctx) {
   const { lang, user } = ctx.state;
   const client = getSupabaseClient();
-  const [data, subjectCounts] = await Promise.all([
-    fetchPublicDiscovery(),
-    fetchSubjectPoolCountsSafe().catch(() => ({})),
-  ]);
+  const data = await fetchPublicDiscovery();
+  let subjectCounts = {};
   if (data.siteSettings) ctx.state.siteSettings = data.siteSettings;
   const ss = ctx.state.siteSettings || {};
   const flags = ss.feature_flags || {};
@@ -224,6 +222,10 @@ export async function renderHomeView(ctx) {
     );
   }
   renderCategories();
+  void fetchSubjectPoolCountsSafe().then((counts) => {
+    subjectCounts = counts || {};
+    renderCategories();
+  }).catch(() => {});
 
   root.appendChild(
     el('section', { className: 'stack-md' }, [
@@ -237,6 +239,10 @@ export async function renderHomeView(ctx) {
           onInput: (ev) => {
             searchTerm = ev.target.value;
             renderCategories();
+  void fetchSubjectPoolCountsSafe().then((counts) => {
+    subjectCounts = counts || {};
+    renderCategories();
+  }).catch(() => {});
           },
         }),
       ]),

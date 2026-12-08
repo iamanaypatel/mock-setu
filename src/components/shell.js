@@ -31,6 +31,50 @@ export function showToast(message) {
   }, 3400);
 }
 
+export function createBrandLoader(message = 'Loading Mock Setu...') {
+  return el('div', { className: 'card brand-loader-card', role: 'status', 'aria-busy': 'true', 'aria-label': message }, [
+    el('div', { className: 'brand-loader-orbit', 'aria-hidden': 'true' }, [
+      el('span', { className: 'brand-loader-ring' }),
+      el('img', {
+        src: '/assets/logo-mark.webp',
+        alt: 'Mock Setu',
+        width: 44,
+        height: 44,
+        className: 'brand-loader-img',
+      }),
+    ]),
+    el('p', { className: 'brand-loader-label', text: message }),
+  ]);
+}
+
+let transitionHideTimer = null;
+export function flashWindowTransitionLoader(label = 'Loading...') {
+  if (typeof document === 'undefined' || !document.body) return;
+  let badge = document.getElementById('window-transition-badge');
+  if (!badge) {
+    badge = el('div', {
+      id: 'window-transition-badge',
+      className: 'window-transition-badge',
+      role: 'status',
+      'aria-live': 'polite',
+    }, [
+      el('div', { className: 'window-transition-orbit', 'aria-hidden': 'true' }, [
+        el('span', { className: 'brand-loader-ring' }),
+        el('img', { src: '/assets/logo-mark.webp', alt: '', width: 19, height: 19 }),
+      ]),
+      el('span', { className: 'small', style: { fontWeight: 600, color: 'var(--text)' } }),
+    ]);
+    document.body.appendChild(badge);
+  }
+  const textSpan = badge.querySelector('span.small');
+  if (textSpan) textSpan.textContent = label;
+  badge.classList.add('visible');
+  clearTimeout(transitionHideTimer);
+  transitionHideTimer = setTimeout(() => {
+    badge.classList.remove('visible');
+  }, 360);
+}
+
 export function closeModal() {
   document.getElementById('active-modal-overlay')?.remove();
 }
@@ -134,8 +178,8 @@ export function renderShell(root, ctx, activeRoute, contentNode, { cbtFocusMode 
           navigate('/');
         },
       }, [
-        el('img', { className: 'brand-logo-full', src: '/assets/logo.webp', alt: platformName, width: 175, height: 42 }),
-        el('img', { className: 'brand-logo-compact', src: '/assets/logo-mark.webp', alt: platformName, width: 36, height: 36 }),
+        el('img', { className: 'brand-logo-full', src: '/assets/logo.webp', alt: platformName, width: 191, height: 38 }),
+        el('img', { className: 'brand-logo-compact', src: '/assets/logo-mark.webp', alt: platformName, width: 34, height: 34 }),
         el('span', { className: 'brand-title-mobile', text: platformName }),
       ]),
       el('nav', { className: 'main-nav', 'aria-label': 'Primary navigation' }, [
@@ -223,7 +267,7 @@ export function renderShell(root, ctx, activeRoute, contentNode, { cbtFocusMode 
   const footer = el('footer', { className: 'site-footer no-print' }, [
     el('div', { className: 'container footer-grid' }, [
       el('div', { className: 'stack-sm' }, [
-        el('img', { src: '/assets/logo.webp', alt: platformName, width: 155, height: 38, style: { height: '38px', width: 'auto' } }),
+        el('img', { src: '/assets/logo.webp', alt: platformName, width: 181, height: 36, style: { height: '36px', width: 'auto', objectFit: 'contain' } }),
         el('p', { className: 'small muted', text: taglineText }),
         el('p', { className: 'small muted', text: footerNotice }),
         socialLinks.length

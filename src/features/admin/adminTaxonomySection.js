@@ -4,7 +4,7 @@
  * -> Subject -> Topic -> Subtopic, including Featured flags and Archive/Restore controls.
  */
 import { el } from '../../lib/dom.js';
-import { closeModal, openModal, showToast } from '../../components/shell.js';
+import { closeModal, createBrandLoader, openModal, showToast } from '../../components/shell.js';
 import { iconBtnLabel } from './adminIcons.js';
 import { statusBadge } from './adminUtils.js';
 import {
@@ -17,7 +17,7 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
   const { client, canEdit, canApprove } = adminCtx;
 
   async function loadAndRender() {
-    host.replaceChildren(el('div', { className: 'card muted', text: 'Loading hierarchy (Categories, Exams, Stages/Versions, Subjects, Topics, Subtopics)...' }));
+    host.replaceChildren(createBrandLoader('Loading Exam Categories & Hierarchy...'));
 
     const [catRes, exRes, verRes, subRes, topRes, subtopRes, questionsSummary] = await Promise.all([
       client.from('categories').select('*').order('sort_order'),

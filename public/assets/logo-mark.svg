@@ -1,9 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Mock Setu mark">
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="#1D4ED8"/>
-  <path d="M12 42 C18 22, 46 22, 52 42" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
-  <path d="M10 44 H54" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
-  <line x1="22" y1="29" x2="22" y2="44" stroke="#DBEAFE" stroke-width="3" stroke-linecap="round"/>
-  <line x1="32" y1="25" x2="32" y2="44" stroke="#DBEAFE" stroke-width="3" stroke-linecap="round"/>
-  <line x1="42" y1="29" x2="42" y2="44" stroke="#DBEAFE" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="32" cy="17" r="3.5" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Mock Setu emblem">
+  <path d="M58 100 C43 72, 27 56, 10 53 L10 89 C32 88, 46 93, 58 100 Z" fill="#1D54B7"/>
+  <path d="M58 95 C47 64, 38 43, 27 36 L27 56 C39 62, 49 77, 58 95 Z" fill="#10A39A"/>
+  <path d="M60 94 L49 34 L60 19 L71 34 Z" fill="#EBAE34"/>
+  <path d="M62 95 C71 77, 81 62, 93 56 L93 36 C82 43, 73 64, 62 95 Z" fill="#E86F4D"/>
+  <path d="M62 100 C74 93, 88 88, 110 89 L110 53 C93 56, 77 72, 62 100 Z" fill="#6E44B8"/>
 </svg>
