@@ -6,9 +6,10 @@ import { el } from '../../lib/dom.js';
 import { formatMarkingScheme } from '../../lib/fraction.js';
 import { navigate } from '../../lib/router.js';
 import { getSupabaseClient } from '../../lib/supabase.js';
+import { getExamsForCategory, getSubjectPoolsForCategory } from '../../lib/examPatterns.js';
 import { sanitizeHttpUrl } from '../../lib/validation.js';
 import { t } from '../../i18n/strings.js';
-import { fetchPublicDiscovery } from './catalogApi.js';
+import { fetchPublicDiscovery, fetchSubjectPoolCountsSafe } from './catalogApi.js';
 
 function buildOriginalCbtIllustration(lang) {
   let chosen = 2;
@@ -61,7 +62,10 @@ function buildOriginalCbtIllustration(lang) {
 export async function renderHomeView(ctx) {
   const { lang, user } = ctx.state;
   const client = getSupabaseClient();
-  const data = await fetchPublicDiscovery();
+  const [data, subjectCounts] = await Promise.all([
+    fetchPublicDiscovery(),
+    fetchSubjectPoolCountsSafe().catch(() => ({})),
+  ]);
   if (data.siteSettings) ctx.state.siteSettings = data.siteSettings;
   const ss = ctx.state.siteSettings || {};
   const flags = ss.feature_flags || {};
@@ -178,21 +182,43 @@ export async function renderHomeView(ctx) {
     const filtered = data.categories.filter((c) => !q || `${c.name_en} ${c.name_hi} ${c.description_en}`.toLowerCase().includes(q));
     catGrid.replaceChildren(
       ...filtered.map((c) => {
-        const examCount = data.exams.filter((e) => e.category_id === c.id).length;
+        const categoryExams = getExamsForCategory(c.id, data.exams);
+        const categoryExamIds = new Set(categoryExams.map((e) => e.id));
+        const publishedTestsCount = (data.publishedTests || []).filter((tst) => categoryExamIds.has(tst.exam_id)).length;
+        const dbPublicExamsCount = data.exams.filter((e) => e.category_id === c.id).length;
+        const categoryPools = getSubjectPoolsForCategory(c.id, data.exams);
+        const poolQuestionCount = categoryPools.reduce((sum, p) => sum + Number(subjectCounts?.[p] || 0), 0);
+        const badgeText = publishedTestsCount > 0
+          ? `${publishedTestsCount} Published`
+          : dbPublicExamsCount > 0
+            ? `${dbPublicExamsCount} Exam Tracks`
+            : `${categoryExams.length} Tracks`;
+
         return el('article', { className: 'card stack-sm' }, [
           el('div', { className: 'space-between' }, [
             el('h3', { text: lang === 'hi' ? c.name_hi : c.name_en }),
-            el('span', { className: 'badge', text: `${examCount} Published` }),
+            el('span', { className: `badge ${publishedTestsCount > 0 || poolQuestionCount > 0 ? 'badge-green' : ''}`, text: badgeText }),
           ]),
           el('p', { className: 'small muted', text: lang === 'hi' ? c.description_hi : c.description_en }),
-          el('a', {
-            href: `/exams?category=${encodeURIComponent(c.id)}`,
-            text: lang === 'hi' ? 'देखें →' : 'Explore Category →',
-            onClick: (ev) => {
-              ev.preventDefault();
-              navigate('/exams', { category: c.id });
-            },
-          }),
+          el('div', { className: 'small', style: { fontWeight: 600, color: poolQuestionCount > 0 ? '#15803D' : '#64748B' }, text: poolQuestionCount > 0 ? `${poolQuestionCount} Published Practice Qs Ready` : 'Practice bank pending publish' }),
+          el('div', { className: 'row-between' }, [
+            el('a', {
+              href: `/exams?category=${encodeURIComponent(c.id)}`,
+              text: lang === 'hi' ? 'देखें →' : 'Explore Category →',
+              onClick: (ev) => {
+                ev.preventDefault();
+                navigate('/exams', { category: c.id });
+              },
+            }),
+            poolQuestionCount > 0 && categoryPools.length > 0
+              ? el('button', {
+                  type: 'button',
+                  className: 'btn btn-sm',
+                  text: lang === 'hi' ? 'अभ्यास शुरू करें →' : 'Practice Qs →',
+                  onClick: () => navigate(`/custom-test?pools=${encodeURIComponent(categoryPools.join(','))}`),
+                })
+              : null,
+          ]),
         ]);
       })
     );

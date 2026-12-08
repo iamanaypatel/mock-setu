@@ -2,6 +2,7 @@
  * Catalog API reading strictly published public views and authorized metadata from Supabase.
  */
 import { getSupabaseClient } from '../../lib/supabase.js';
+import { SUBJECT_TARGETS } from '../../lib/examPatterns.js';
 
 function unwrapResponse(res) {
   if (res.error) {
@@ -116,6 +117,18 @@ export async function countCustomPracticePool({ pools = [], difficulty = 'all', 
   } catch (err) {
     return { available_count: null, error: err.message };
   }
+}
+
+export async function fetchSubjectPoolCountsSafe(poolIds = SUBJECT_TARGETS.map((s) => s.id)) {
+  const uniquePools = Array.from(new Set((poolIds || []).filter(Boolean)));
+  if (!uniquePools.length) return {};
+  const entries = await Promise.all(
+    uniquePools.map(async (pool) => {
+      const res = await countCustomPracticePool({ pools: [pool] });
+      return [pool, Number(res?.available_count || 0)];
+    })
+  );
+  return Object.fromEntries(entries);
 }
 
 export async function fetchStudentExamActivitySafe(userId) {

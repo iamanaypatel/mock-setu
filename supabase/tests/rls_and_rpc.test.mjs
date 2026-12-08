@@ -1312,6 +1312,66 @@ test('PostgreSQL RLS & RPC Security Suite', async (t) => {
       );
       assert.equal(caRes.rows[0].out.ca_category, 'science_tech');
     });
+
+    await t.test('Migration 011: Exam Categories question sync, bulk exam compatibility & import service compat diff', async () => {
+      const mig011 = fs.readFileSync(path.join(MIGRATIONS_DIR, '011_exam_category_question_sync.sql'), 'utf8');
+      await pool.query(mig011);
+      await pool.query(mig011); // Double-run idempotency
+
+      // Learner and anon strictly forbidden from bulk exam compatibility & sync RPCs
+      await assert.rejects(
+        () => withRole('authenticated', learnerA, (c) =>
+          c.query(`SELECT public.sync_questions_to_exam_categories_cms('ssc', true)`)
+        ),
+        /FORBIDDEN/
+      );
+      await assert.rejects(
+        () => withRole('anon', null, (c) =>
+          c.query(`SELECT public.bulk_assign_question_exam_compat_cms(ARRAY['SEC-Q1'], ARRAY['ssc_cgl'], false)`)
+        ),
+        /permission denied/
+      );
+
+      // Sync via editor role updates ssc_cgl pool and ensures published question is queryable by exam_id
+      const syncOut = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.sync_questions_to_exam_categories_cms('ssc', true) AS out`)
+      );
+      assert.equal(syncOut.rows[0].out.ok, true);
+
+      const sscPool = await withRole('anon', null, (c) =>
+        c.query(`SELECT public.count_custom_practice_pool(null, 'all', '', 'ssc_cgl', 'all') AS out`)
+      );
+      assert.ok(Number(sscPool.rows[0].out.available_count) >= 1, 'SSC CGL pool must include synced published questions');
+
+      // Bulk assign exam compatibility (replace mode)
+      const bulkCompat = await withRole('authenticated', editorId, (c) =>
+        c.query(`SELECT public.bulk_assign_question_exam_compat_cms(ARRAY['M10-HIN-1'], ARRAY['up_police', 'ctet'], true) AS out`)
+      );
+      assert.equal(bulkCompat.rows[0].out.updated, 1);
+
+      const upPolicePool = await withRole('authenticated', learnerA, (c) =>
+        c.query(`SELECT public.count_custom_practice_pool(ARRAY['hindi'], 'all', '', 'up_police', 'all') AS out`)
+      );
+      assert.equal(Number(upPolicePool.rows[0].out.available_count), 1);
+
+      // service_role import_question_service updates examCompatibility cleanly even when stem matches
+      const svcCompat = await pool.query(`
+        SELECT public.import_question_service($1::jsonb) AS out
+      `, [
+        JSON.stringify({
+          id: 'M10-COMP-1',
+          subjectPool: 'computer',
+          topic: 'networking',
+          question_en: 'Which OSI layer handles end-to-end process-to-process transport and TCP/UDP port addressing?',
+          options_en: ['Network Layer', 'Transport Layer', 'Session Layer', 'Data Link Layer'],
+          correctIndex: 1,
+          examCompatibility: ['gate_cs', 'ssc_cgl', 'rrb_ntpc'],
+        }),
+      ]);
+      assert.equal(svcCompat.rows[0].out.ok, true);
+      assert.equal(svcCompat.rows[0].out.compat_updated, true);
+      assert.equal(svcCompat.rows[0].out.review_status, 'published');
+    });
   } finally {
     await pool.end().catch(() => {});
     try {

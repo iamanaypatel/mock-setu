@@ -16,6 +16,7 @@ import {
 import { closeModal, openModal, showToast } from '../../components/shell.js';
 import { iconBtnLabel } from './adminIcons.js';
 import { arrayToCsv, downloadTextFile, emptyStateCard, openConfirmDialog, statusBadge } from './adminUtils.js';
+import { openBulkAssignExamCompatModal } from './adminExamMapping.js';
 
 const MAX_BULK_SELECT = 2500;
 
@@ -35,6 +36,7 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
   let currentRows = [];
   let lastPage = null;
   let selectedIds = new Set();
+  const selectedMeta = new Map();
   let isBulkBusy = false;
 
   if (prefill?.search) {
@@ -469,7 +471,10 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
         }
         const items = pg?.items || [];
         for (const it of items) {
-          if (collected.size < MAX_BULK_SELECT) collected.add(it.id);
+          if (collected.size < MAX_BULK_SELECT) {
+            collected.add(it.id);
+            selectedMeta.set(it.id, it);
+          }
         }
         more = Boolean(pg?.has_more && pg?.next_cursor_updated_at && pg?.next_cursor_id && items.length > 0);
         cTs = pg?.next_cursor_updated_at || null;
@@ -552,6 +557,7 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
     if (reset) {
       cursorStack = [null];
       selectedIds.clear();
+      selectedMeta.clear();
     }
     const cursor = cursorStack[cursorStack.length - 1];
     host.replaceChildren(el('div', { className: 'card muted', text: 'Loading paginated question bank...' }));
@@ -577,6 +583,7 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
 
     lastPage = page || {};
     currentRows = page?.items || [];
+    currentRows.forEach((r) => selectedMeta.set(r.id, r));
     renderPage();
   }
 
@@ -717,12 +724,26 @@ export async function renderAdminQuestionsSection(host, adminCtx, { mode = 'bank
               text: 'Clear',
               onClick: () => {
                 selectedIds.clear();
+                selectedMeta.clear();
                 renderPage();
               },
             }),
           ]),
           el('div', { className: 'row' }, [
             canEdit ? el('button', { type: 'button', className: 'btn btn-sm', disabled: isBulkBusy, text: 'Assign Topic / Tags', onClick: openBulkMetadataModal }) : null,
+            canEdit
+              ? el('button', {
+                  type: 'button',
+                  className: 'btn btn-sm',
+                  disabled: isBulkBusy,
+                  text: 'Assign Exam Categories',
+                  onClick: () => void openBulkAssignExamCompatModal({
+                    client,
+                    selectedQuestions: [...selectedIds].map((id) => selectedMeta.get(id)).filter(Boolean),
+                    onDone: async () => { await loadPage(false); },
+                  }),
+                })
+              : null,
             canEdit
               ? el('button', {
                   type: 'button', className: 'btn btn-sm', disabled: isBulkBusy, text: 'Submit for Review',

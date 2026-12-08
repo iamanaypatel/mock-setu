@@ -117,6 +117,8 @@ test('Milestone 2A RPC hygiene & deterministic math validator regression checks'
   const taxSrc = fs.readFileSync(path.join(ROOT, 'src/features/admin/adminTaxonomySection.js'), 'utf8');
   assert.ok(taxSrc.includes('openCategoryEditModal'));
   assert.ok(taxSrc.includes('openExamEditModal'));
+  assert.ok(taxSrc.includes('openUpdateCategoryQuestionsModal'));
+  assert.ok(taxSrc.includes('Update Questions'));
   assert.equal(/el\('td',\s*\{\s*className:\s*'row'/.test(taxSrc), false, 'td elements must never use flex .row directly');
 
   const qBankSrc = fs.readFileSync(path.join(ROOT, 'src/features/admin/adminQuestionsSection.js'), 'utf8');
@@ -124,4 +126,14 @@ test('Milestone 2A RPC hygiene & deterministic math validator regression checks'
   assert.ok(qBankSrc.includes('Select All Pending Review'));
   assert.ok(qBankSrc.includes('Approve & Publish All'));
   assert.ok(qBankSrc.includes('runChunkedTransition'));
+  assert.ok(qBankSrc.includes('Assign Exam Categories'));
+
+  const { getCompatibleExamIdsForSubject, getExamsForCategory, getSubjectPoolsForExam } = await import('../../src/lib/examPatterns.js');
+  assert.ok(getCompatibleExamIdsForSubject('quant').includes('ssc_cgl'));
+  assert.ok(getCompatibleExamIdsForSubject('home_science').includes('up_tgt_home_science'));
+  assert.ok(getExamsForCategory('ssc').some((e) => e.id === 'ssc_cgl'));
+  assert.ok(getSubjectPoolsForExam('ssc_cgl').includes('quant'));
+
+  const starter = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/private-imports/question_bank_v2.json'), 'utf8'));
+  assert.equal(starter.questions.every((q) => Array.isArray(q.examCompatibility) && q.examCompatibility.length > 0), true, 'Every starter question must carry examCompatibility');
 });

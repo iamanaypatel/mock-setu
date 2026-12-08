@@ -1,6 +1,7 @@
 /**
  * Deterministic educational question-generation helpers with exact validation.
  */
+import { getCompatibleExamIdsForSubject } from '../../src/lib/examPatterns.js';
 
 export function createRng(seedInput = 4042026) {
   let a = Number(seedInput) >>> 0;
@@ -144,7 +145,9 @@ export function makeQuestionRecord({
     sourceUrl: null,
     reviewStatus: 'pending_review',
     tags: Array.isArray(tags) && tags.length ? tags : [topic],
-    examCompatibility,
+    examCompatibility: Array.isArray(examCompatibility) && examCompatibility.length
+      ? examCompatibility
+      : getCompatibleExamIdsForSubject(subjectPool),
     estimatedTimeSec,
     ...(formula_en ? { formula_en } : {}),
     ...(shortcut_en ? { shortcut_en } : {}),

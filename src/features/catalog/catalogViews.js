@@ -6,7 +6,7 @@
 import QRCode from 'qrcode';
 import { el, renderMathSafeText } from '../../lib/dom.js';
 import { formatMarkingScheme } from '../../lib/fraction.js';
-import { EXAM_PATTERNS } from '../../lib/examPatterns.js';
+import { EXAM_PATTERNS, getSubjectPoolsForExam } from '../../lib/examPatterns.js';
 import { navigate, updateRouteSeo } from '../../lib/router.js';
 import { getSupabaseClient } from '../../lib/supabase.js';
 import { getPublicConfig } from '../../lib/config.js';
@@ -20,6 +20,7 @@ import {
   fetchPublishedResources,
   fetchPublishedTestDetail,
   fetchStudentExamActivitySafe,
+  fetchSubjectPoolCountsSafe,
   fetchSubjects,
   fetchTopicsSafe,
 } from './catalogApi.js';
@@ -55,7 +56,8 @@ export async function renderExamsLandingView(ctx, routeInfo) {
     });
 
     const examTests = publishedTests.filter((tst) => tst.exam_id === exId);
-    const [pyqs, studyNotes, myAttempts] = await Promise.all([
+    const examPools = getSubjectPoolsForExam(exId);
+    const [pyqs, studyNotes, myAttempts, mappedExamRes, poolCounts] = await Promise.all([
       fetchPublishedResources('pyq').then((arr) => arr.filter((r) => !r.exam_id || r.exam_id === exId)).catch(() => []),
       Promise.all([
         fetchPublishedResources('notes'),
@@ -64,7 +66,11 @@ export async function renderExamsLandingView(ctx, routeInfo) {
         fetchPublishedResources('syllabus'),
       ]).then((groups) => groups.flat().filter((r) => !r.exam_id || r.exam_id === exId)).catch(() => []),
       fetchStudentExamActivitySafe(user?.id),
+      countCustomPracticePool({ examId: exId }),
+      fetchSubjectPoolCountsSafe(examPools).catch(() => ({})),
     ]);
+    const mappedExamCount = Number(mappedExamRes?.available_count || 0);
+    const subjectPoolTotal = examPools.reduce((sum, p) => sum + Number(poolCounts?.[p] || 0), 0);
 
     const verStatus = ver?.verification_status || pat?.verificationStatus || 'practice_draft';
     const verBadgeClass = verStatus === 'verified' ? 'badge-green' : 'badge-warn';
@@ -130,21 +136,23 @@ export async function renderExamsLandingView(ctx, routeInfo) {
 
       if (activeTab === 'overview') {
         tabPanel.replaceChildren(
-          el('div', { className: 'grid-4' }, [
+          el('div', { className: 'grid-auto' }, [
             el('div', { className: 'card-pale' }, [el('div', { className: 'small muted', text: 'Conducting Body' }), el('strong', { text: ver?.conducting_org || pat?.conductingOrg || 'Independent Practice' })]),
             el('div', { className: 'card-pale' }, [el('div', { className: 'small muted', text: 'Questions / Marks' }), el('strong', { text: `${ver?.total_questions || pat?.totalQuestions || '—'} Qs / ${ver?.total_marks || pat?.totalMarks || '—'} Marks` })]),
             el('div', { className: 'card-pale' }, [el('div', { className: 'small muted', text: 'Duration & Timing' }), el('strong', { text: `${ver?.duration_min || pat?.durationMin || 60} min${(ver?.sectional_timing ?? pat?.sectionalTiming) ? ' (Sectional)' : ''}` })]),
             el('div', { className: 'card-pale' }, [el('div', { className: 'small muted', text: 'Marking Rule' }), el('strong', { text: `+${pat?.positiveMarks || ver?.positive_num || 1} / -${pat?.negativeMarks ?? (ver ? `${ver.negative_num}/${ver.negative_den}` : '0')}` })]),
+            el('div', { className: 'card-pale' }, [el('div', { className: 'small muted', text: 'Published Practice Qs' }), el('strong', { text: `${mappedExamCount > 0 ? mappedExamCount : subjectPoolTotal} Qs${mappedExamCount > 0 ? ' (Linked)' : subjectPoolTotal > 0 ? ' (Subject Pool)' : ''}` })]),
           ]),
           distRows.length
             ? el('div', { className: 'table-wrap' }, [
                 el('table', {}, [
-                  el('thead', {}, el('tr', {}, [el('th', { text: 'Section / Subject' }), el('th', { text: 'Questions' }), el('th', { text: 'Max Marks' })])),
+                  el('thead', {}, el('tr', {}, [el('th', { text: 'Section / Subject' }), el('th', { text: 'Exam Pattern Qs' }), el('th', { text: 'Max Marks' }), el('th', { text: 'Published Bank Qs' })])),
                   el('tbody', {}, distRows.map((d) =>
                     el('tr', {}, [
                       el('td', { text: d.label || d.subject_id }),
                       el('td', { text: String(d.questions ?? d.required_count ?? '—') }),
                       el('td', { text: String(d.marks ?? '—') }),
+                      el('td', { text: `${Number(poolCounts?.[d.subject_id] || 0)} Qs` }),
                     ])
                   )),
                 ]),
@@ -229,7 +237,12 @@ export async function renderExamsLandingView(ctx, routeInfo) {
             el('span', { className: `badge ${verBadgeClass}`, text: verBadgeText }),
           ]),
           el('div', { className: 'flex-row' }, [
-            el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Custom Exam Practice', onClick: () => navigate(`/custom-test?exam=${encodeURIComponent(exId)}`) }),
+            el('button', {
+              type: 'button',
+              className: 'btn btn-primary btn-sm',
+              text: mappedExamCount > 0 ? `Custom Exam Practice (${mappedExamCount} Qs)` : 'Custom Exam Practice',
+              onClick: () => navigate(`/custom-test?${mappedExamCount > 0 ? `exam=${encodeURIComponent(exId)}&` : ''}pools=${encodeURIComponent(examPools.join(','))}`),
+            }),
             el('button', { type: 'button', className: 'btn btn-sm', text: 'All Exams', onClick: () => navigate('/exams') }),
           ]),
         ]),
@@ -251,6 +264,7 @@ export async function renderExamsLandingView(ctx, routeInfo) {
   let catFilter = routeInfo.query.category || '';
   let searchFilter = routeInfo.query.q || '';
   const listEl = el('div', { className: 'grid-2' });
+  const subjectPoolCounts = await fetchSubjectPoolCountsSafe().catch(() => ({}));
 
   // Merge DB published exams + candidate reference pattern catalog cleanly without fabricating published counts
   const dbExamById = new Map(exams.map((e) => [e.id, e]));
@@ -295,16 +309,22 @@ export async function renderExamsLandingView(ctx, routeInfo) {
       return;
     }
     listEl.replaceChildren(
-      ...filtered.map((ex) =>
-        el('article', { className: 'card stack-sm' }, [
+      ...filtered.map((ex) => {
+        const pools = getSubjectPoolsForExam(ex.id);
+        const poolTotal = pools.reduce((sum, p) => sum + Number(subjectPoolCounts?.[p] || 0), 0);
+        return el('article', { className: 'card stack-sm' }, [
           el('div', { className: 'space-between' }, [
             el('div', { className: 'flex-row' }, [
               el('span', { className: 'badge', text: ex.stage }),
               ex.priority ? el('span', { className: 'badge badge-blue', text: 'Priority Track' }) : null,
             ]),
             el('span', {
-              className: ex.publishedCount > 0 ? 'badge badge-green' : 'badge badge-warn',
-              text: ex.publishedCount > 0 ? `${ex.publishedCount} Published Tests` : 'Pattern Reference',
+              className: ex.publishedCount > 0 ? 'badge badge-green' : poolTotal > 0 ? 'badge badge-blue' : 'badge badge-warn',
+              text: ex.publishedCount > 0
+                ? `${ex.publishedCount} Published Tests`
+                : poolTotal > 0
+                  ? `${poolTotal} Practice Qs Ready`
+                  : 'Pattern Reference',
             }),
           ]),
           el('h3', { text: lang === 'hi' ? ex.title_hi : ex.title_en }),
@@ -313,8 +333,8 @@ export async function renderExamsLandingView(ctx, routeInfo) {
             text: `${ex.totalQuestions} Qs • ${ex.totalMarks} Marks • ${ex.durationMin} min${ex.conductingOrg ? ` • ${ex.conductingOrg}` : ''}`,
           }),
           el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Open Exam & Pattern Hub →', onClick: () => navigate(`/exams/${ex.slug}`) }),
-        ])
-      )
+        ]);
+      })
     );
   }
   renderList();
@@ -668,8 +688,13 @@ export async function renderCustomPracticeView(ctx, routeInfo = { query: {} }) {
   const { lang, user } = ctx.state;
   const [subjects, topics] = await Promise.all([fetchSubjects(), fetchTopicsSafe()]);
   const q = routeInfo?.query || {};
-  const initPools = q.pools ? String(q.pools).split(',').filter(Boolean) : subjects.slice(0, 3).map((s) => s.id);
+  const examQuery = q.exam ? String(q.exam).trim().toLowerCase() : '';
+  const examDefaultPools = examQuery ? getSubjectPoolsForExam(examQuery).filter((id) => subjects.some((s) => s.id === id)) : [];
+  const initPools = q.pools
+    ? String(q.pools).split(',').filter(Boolean)
+    : (examDefaultPools.length ? examDefaultPools : subjects.map((s) => s.id));
   const chosenPools = new Set(initPools);
+  const poolCheckboxes = new Map();
   let count = Math.min(100, Math.max(1, Number(q.count) || 15));
   let durationMin = q.dur !== undefined ? Math.max(0, Number(q.dur) || 0) : 15;
   let difficulty = ['all', ...ALLOWED_DIFFICULTIES].includes(q.diff) ? q.diff : 'all';
@@ -799,25 +824,38 @@ export async function renderCustomPracticeView(ctx, routeInfo = { query: {} }) {
       }),
     ]),
     el('p', { className: 'muted', text: 'Generates a fresh, deduplicated drill exclusively from reviewed published questions. Custom sets are excluded from official competitive leaderboards.' }),
-    el('div', { className: 'flex-row' }, subjects.map((s) =>
-      el('label', { className: 'checkbox-row small card-pale', style: { padding: '6px 12px' } }, [
-        el('input', {
-          type: 'checkbox',
-          checked: chosenPools.has(s.id),
-          onChange: (e) => {
-            if (e.target.checked) chosenPools.add(s.id);
-            else chosenPools.delete(s.id);
-            void refreshPoolCount();
-          },
-        }),
+    el('div', { className: 'flex-row' }, subjects.map((s) => {
+      const chk = el('input', {
+        type: 'checkbox',
+        checked: chosenPools.has(s.id),
+        onChange: (e) => {
+          if (e.target.checked) chosenPools.add(s.id);
+          else chosenPools.delete(s.id);
+          void refreshPoolCount();
+        },
+      });
+      poolCheckboxes.set(s.id, chk);
+      return el('label', { className: 'checkbox-row small card-pale', style: { padding: '6px 12px' } }, [
+        chk,
         el('span', { text: lang === 'hi' ? s.name_hi : s.name_en }),
-      ])
-    )),
+      ]);
+    })),
     el('div', { className: 'form-grid' }, [
       el('div', {}, [
         el('label', { className: 'field-label', text: 'Target Exam Filter' }),
         el('select', {
-          onChange: (e) => { examFilter = e.target.value; void refreshPoolCount(); },
+          onChange: (e) => {
+            examFilter = e.target.value;
+            const nextPools = examFilter ? getSubjectPoolsForExam(examFilter) : subjects.map((s) => s.id);
+            if (nextPools.length > 0) {
+              chosenPools.clear();
+              nextPools.forEach((p) => chosenPools.add(p));
+              poolCheckboxes.forEach((chk, id) => {
+                chk.checked = chosenPools.has(id);
+              });
+            }
+            void refreshPoolCount();
+          },
         }, [
           el('option', { value: '', text: 'All Compatible Exams' }),
           ...EXAM_PATTERNS.map((ex) => el('option', { value: ex.id, text: ex.title_en, selected: examFilter === ex.id })),

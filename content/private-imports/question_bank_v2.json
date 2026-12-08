@@ -32,7 +32,31 @@
       "tags": [
         "percentage"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0002",
@@ -63,7 +87,31 @@
       "tags": [
         "profit_loss"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0003",
@@ -94,7 +142,31 @@
       "tags": [
         "simple_interest"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0004",
@@ -125,7 +197,31 @@
       "tags": [
         "speed_distance"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0005",
@@ -156,7 +252,31 @@
       "tags": [
         "ratio"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0006",
@@ -187,7 +307,31 @@
       "tags": [
         "average"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0007",
@@ -218,7 +362,31 @@
       "tags": [
         "percentage"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0008",
@@ -249,7 +417,31 @@
       "tags": [
         "profit_loss"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0009",
@@ -280,7 +472,31 @@
       "tags": [
         "simple_interest"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0010",
@@ -311,7 +527,31 @@
       "tags": [
         "speed_distance"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0011",
@@ -342,7 +582,31 @@
       "tags": [
         "ratio"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0012",
@@ -373,7 +637,31 @@
       "tags": [
         "average"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0013",
@@ -404,7 +692,31 @@
       "tags": [
         "percentage"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0014",
@@ -435,7 +747,31 @@
       "tags": [
         "profit_loss"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0015",
@@ -466,7 +802,31 @@
       "tags": [
         "simple_interest"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0016",
@@ -497,7 +857,31 @@
       "tags": [
         "speed_distance"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0017",
@@ -528,7 +912,31 @@
       "tags": [
         "ratio"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0018",
@@ -559,7 +967,31 @@
       "tags": [
         "average"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0019",
@@ -590,7 +1022,31 @@
       "tags": [
         "percentage"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0020",
@@ -621,7 +1077,31 @@
       "tags": [
         "profit_loss"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0021",
@@ -652,7 +1132,31 @@
       "tags": [
         "simple_interest"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0022",
@@ -683,7 +1187,31 @@
       "tags": [
         "speed_distance"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0023",
@@ -714,7 +1242,31 @@
       "tags": [
         "ratio"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0024",
@@ -745,7 +1297,31 @@
       "tags": [
         "average"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0025",
@@ -776,7 +1352,31 @@
       "tags": [
         "percentage"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0026",
@@ -807,7 +1407,31 @@
       "tags": [
         "profit_loss"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0027",
@@ -838,7 +1462,31 @@
       "tags": [
         "simple_interest"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0028",
@@ -869,7 +1517,31 @@
       "tags": [
         "speed_distance"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0029",
@@ -900,7 +1572,31 @@
       "tags": [
         "ratio"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0030",
@@ -931,7 +1627,31 @@
       "tags": [
         "average"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "cds",
+        "afcat",
+        "gate_cs"
+      ]
     },
     {
       "id": "MS-0031",
@@ -962,7 +1682,26 @@
       "tags": [
         "series"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0032",
@@ -993,7 +1732,26 @@
       "tags": [
         "ranking"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0033",
@@ -1024,7 +1782,26 @@
       "tags": [
         "analogy"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0034",
@@ -1055,7 +1832,26 @@
       "tags": [
         "series"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0035",
@@ -1086,7 +1882,26 @@
       "tags": [
         "coding"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0036",
@@ -1117,7 +1932,26 @@
       "tags": [
         "direction"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0037",
@@ -1148,7 +1982,26 @@
       "tags": [
         "series"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0038",
@@ -1179,7 +2032,26 @@
       "tags": [
         "ranking"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0039",
@@ -1210,7 +2082,26 @@
       "tags": [
         "analogy"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0040",
@@ -1241,7 +2132,26 @@
       "tags": [
         "series"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0041",
@@ -1272,7 +2182,26 @@
       "tags": [
         "coding"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0042",
@@ -1303,7 +2232,26 @@
       "tags": [
         "direction"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0043",
@@ -1334,7 +2282,26 @@
       "tags": [
         "series"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0044",
@@ -1365,7 +2332,26 @@
       "tags": [
         "ranking"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0045",
@@ -1396,7 +2382,26 @@
       "tags": [
         "analogy"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0046",
@@ -1427,7 +2432,26 @@
       "tags": [
         "series"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0047",
@@ -1458,7 +2482,26 @@
       "tags": [
         "coding"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0048",
@@ -1489,7 +2532,26 @@
       "tags": [
         "direction"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0049",
@@ -1520,7 +2582,26 @@
       "tags": [
         "series"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0050",
@@ -1551,7 +2632,26 @@
       "tags": [
         "ranking"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0051",
@@ -1582,7 +2682,26 @@
       "tags": [
         "analogy"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0052",
@@ -1613,7 +2732,26 @@
       "tags": [
         "series"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0053",
@@ -1644,7 +2782,26 @@
       "tags": [
         "coding"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0054",
@@ -1675,7 +2832,26 @@
       "tags": [
         "direction"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0055",
@@ -1706,7 +2882,26 @@
       "tags": [
         "series"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0056",
@@ -1737,7 +2932,26 @@
       "tags": [
         "ranking"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0057",
@@ -1768,7 +2982,26 @@
       "tags": [
         "analogy"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0058",
@@ -1799,7 +3032,26 @@
       "tags": [
         "series"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0059",
@@ -1830,7 +3082,26 @@
       "tags": [
         "coding"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0060",
@@ -1861,7 +3132,26 @@
       "tags": [
         "direction"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "up_police",
+        "afcat",
+        "technical_recruitment"
+      ]
     },
     {
       "id": "MS-0061",
@@ -1892,7 +3182,23 @@
       "tags": [
         "grammar"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0062",
@@ -1923,7 +3229,23 @@
       "tags": [
         "grammar"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0063",
@@ -1954,7 +3276,23 @@
       "tags": [
         "grammar"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0064",
@@ -1985,7 +3323,23 @@
       "tags": [
         "grammar"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0065",
@@ -2016,7 +3370,23 @@
       "tags": [
         "vocabulary"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0066",
@@ -2047,7 +3417,23 @@
       "tags": [
         "vocabulary"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0067",
@@ -2078,7 +3464,23 @@
       "tags": [
         "spelling"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0068",
@@ -2109,7 +3511,23 @@
       "tags": [
         "grammar"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0069",
@@ -2140,7 +3558,23 @@
       "tags": [
         "vocabulary"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0070",
@@ -2171,7 +3605,23 @@
       "tags": [
         "grammar"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0071",
@@ -2202,7 +3652,23 @@
       "tags": [
         "grammar"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0072",
@@ -2233,7 +3699,23 @@
       "tags": [
         "vocabulary"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0073",
@@ -2264,7 +3746,23 @@
       "tags": [
         "grammar"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0074",
@@ -2295,7 +3793,23 @@
       "tags": [
         "spelling"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0075",
@@ -2326,7 +3840,23 @@
       "tags": [
         "vocabulary"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0076",
@@ -2357,7 +3887,23 @@
       "tags": [
         "grammar"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0077",
@@ -2388,7 +3934,23 @@
       "tags": [
         "grammar"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0078",
@@ -2419,7 +3981,23 @@
       "tags": [
         "vocabulary"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0079",
@@ -2450,7 +4028,23 @@
       "tags": [
         "grammar"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0080",
@@ -2481,7 +4075,23 @@
       "tags": [
         "spelling"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0081",
@@ -2512,7 +4122,23 @@
       "tags": [
         "vocabulary"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0082",
@@ -2543,7 +4169,23 @@
       "tags": [
         "grammar"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0083",
@@ -2574,7 +4216,23 @@
       "tags": [
         "grammar"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0084",
@@ -2605,7 +4263,23 @@
       "tags": [
         "vocabulary"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0085",
@@ -2636,7 +4310,23 @@
       "tags": [
         "grammar"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_cpo",
+        "ibps_po",
+        "ibps_clerk",
+        "sbi_po",
+        "sbi_clerk",
+        "ctet",
+        "uptet",
+        "upsssc_pet",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0086",
@@ -2667,7 +4357,27 @@
       "tags": [
         "history"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0087",
@@ -2698,7 +4408,27 @@
       "tags": [
         "history"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0088",
@@ -2729,7 +4459,27 @@
       "tags": [
         "polity"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0089",
@@ -2760,7 +4510,27 @@
       "tags": [
         "polity"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0090",
@@ -2791,7 +4561,27 @@
       "tags": [
         "geography"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0091",
@@ -2822,7 +4612,27 @@
       "tags": [
         "geography"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0092",
@@ -2853,7 +4663,27 @@
       "tags": [
         "polity"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0093",
@@ -2884,7 +4714,27 @@
       "tags": [
         "history"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0094",
@@ -2915,7 +4765,27 @@
       "tags": [
         "geography"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0095",
@@ -2946,7 +4816,27 @@
       "tags": [
         "polity"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0096",
@@ -2977,7 +4867,27 @@
       "tags": [
         "history"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0097",
@@ -3008,7 +4918,27 @@
       "tags": [
         "geography"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0098",
@@ -3039,7 +4969,27 @@
       "tags": [
         "economics"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0099",
@@ -3070,7 +5020,27 @@
       "tags": [
         "science_awareness"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0100",
@@ -3101,7 +5071,27 @@
       "tags": [
         "computers"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0101",
@@ -3132,7 +5122,27 @@
       "tags": [
         "history"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0102",
@@ -3163,7 +5173,27 @@
       "tags": [
         "geography"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0103",
@@ -3194,7 +5224,27 @@
       "tags": [
         "polity"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0104",
@@ -3225,7 +5275,27 @@
       "tags": [
         "economics"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0105",
@@ -3256,7 +5326,27 @@
       "tags": [
         "computers"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0106",
@@ -3287,7 +5377,27 @@
       "tags": [
         "history"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0107",
@@ -3318,7 +5428,27 @@
       "tags": [
         "geography"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0108",
@@ -3349,7 +5479,27 @@
       "tags": [
         "polity"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0109",
@@ -3380,7 +5530,27 @@
       "tags": [
         "history"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0110",
@@ -3411,7 +5581,27 @@
       "tags": [
         "geography"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0111",
@@ -3442,7 +5632,27 @@
       "tags": [
         "economics"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0112",
@@ -3473,7 +5683,27 @@
       "tags": [
         "computers"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0113",
@@ -3504,7 +5734,27 @@
       "tags": [
         "polity"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0114",
@@ -3535,7 +5785,27 @@
       "tags": [
         "history"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0115",
@@ -3566,7 +5836,27 @@
       "tags": [
         "geography"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0116",
@@ -3597,7 +5887,27 @@
       "tags": [
         "science_awareness"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0117",
@@ -3628,7 +5938,27 @@
       "tags": [
         "computers"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0118",
@@ -3659,7 +5989,27 @@
       "tags": [
         "history"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0119",
@@ -3690,7 +6040,27 @@
       "tags": [
         "polity"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0120",
@@ -3721,7 +6091,27 @@
       "tags": [
         "geography"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0121",
@@ -3752,7 +6142,27 @@
       "tags": [
         "economics"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0122",
@@ -3783,7 +6193,27 @@
       "tags": [
         "science_awareness"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0123",
@@ -3814,7 +6244,27 @@
       "tags": [
         "history"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0124",
@@ -3845,7 +6295,27 @@
       "tags": [
         "geography"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0125",
@@ -3876,7 +6346,27 @@
       "tags": [
         "computers"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0126",
@@ -3907,7 +6397,27 @@
       "tags": [
         "physics"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0127",
@@ -3938,7 +6448,27 @@
       "tags": [
         "chemistry"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0128",
@@ -3969,7 +6499,27 @@
       "tags": [
         "biology"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0129",
@@ -4000,7 +6550,27 @@
       "tags": [
         "physics"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0130",
@@ -4031,7 +6601,27 @@
       "tags": [
         "chemistry"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0131",
@@ -4062,7 +6652,27 @@
       "tags": [
         "biology"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0132",
@@ -4093,7 +6703,27 @@
       "tags": [
         "physics"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0133",
@@ -4124,7 +6754,27 @@
       "tags": [
         "chemistry"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0134",
@@ -4155,7 +6805,27 @@
       "tags": [
         "biology"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0135",
@@ -4186,7 +6856,27 @@
       "tags": [
         "physics"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0136",
@@ -4217,7 +6907,27 @@
       "tags": [
         "chemistry"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0137",
@@ -4248,7 +6958,27 @@
       "tags": [
         "biology"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0138",
@@ -4279,7 +7009,27 @@
       "tags": [
         "physics"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0139",
@@ -4310,7 +7060,27 @@
       "tags": [
         "chemistry"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0140",
@@ -4341,7 +7111,27 @@
       "tags": [
         "biology"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0141",
@@ -4372,7 +7162,27 @@
       "tags": [
         "physics"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0142",
@@ -4403,7 +7213,27 @@
       "tags": [
         "chemistry"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0143",
@@ -4434,7 +7264,27 @@
       "tags": [
         "biology"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0144",
@@ -4465,7 +7315,27 @@
       "tags": [
         "physics"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0145",
@@ -4496,7 +7366,27 @@
       "tags": [
         "chemistry"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "ssc_cgl",
+        "ssc_chsl",
+        "ssc_mts",
+        "ssc_gd",
+        "ssc_cpo",
+        "rrb_ntpc",
+        "rrb_ntpc_ug",
+        "rrb_group_d",
+        "rrb_alp",
+        "rrb_technician",
+        "ctet",
+        "uptet",
+        "up_police",
+        "upsssc_pet",
+        "up_lekhpal",
+        "nda",
+        "cds",
+        "afcat"
+      ]
     },
     {
       "id": "MS-0146",
@@ -4527,7 +7417,10 @@
       "tags": [
         "nutrition"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0147",
@@ -4558,7 +7451,10 @@
       "tags": [
         "nutrition"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0148",
@@ -4589,7 +7485,10 @@
       "tags": [
         "nutrition"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0149",
@@ -4620,7 +7519,10 @@
       "tags": [
         "nutrition"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0150",
@@ -4651,7 +7553,10 @@
       "tags": [
         "nutrition"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0151",
@@ -4682,7 +7587,10 @@
       "tags": [
         "nutrition"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0152",
@@ -4713,7 +7621,10 @@
       "tags": [
         "food_safety"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0153",
@@ -4744,7 +7655,10 @@
       "tags": [
         "food_safety"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0154",
@@ -4775,7 +7689,10 @@
       "tags": [
         "textiles"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0155",
@@ -4806,7 +7723,10 @@
       "tags": [
         "textiles"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0156",
@@ -4837,7 +7757,10 @@
       "tags": [
         "child_development"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0157",
@@ -4868,7 +7791,10 @@
       "tags": [
         "child_development"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0158",
@@ -4899,7 +7825,10 @@
       "tags": [
         "resource_management"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0159",
@@ -4930,7 +7859,10 @@
       "tags": [
         "resource_management"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0160",
@@ -4961,7 +7893,10 @@
       "tags": [
         "nutrition"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0161",
@@ -4992,7 +7927,10 @@
       "tags": [
         "nutrition"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0162",
@@ -5023,7 +7961,10 @@
       "tags": [
         "food_preservation"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0163",
@@ -5054,7 +7995,10 @@
       "tags": [
         "nutrition"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0164",
@@ -5085,7 +8029,10 @@
       "tags": [
         "textiles"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     },
     {
       "id": "MS-0165",
@@ -5116,7 +8063,10 @@
       "tags": [
         "nutrition"
       ],
-      "version": 1
+      "version": 1,
+      "examCompatibility": [
+        "up_tgt_home_science"
+      ]
     }
   ]
 }

@@ -501,3 +501,58 @@ export const EXAM_PATTERNS = Object.freeze([
     ],
   },
 ]);
+
+const ADDITIONAL_EXAM_SUBJECTS = Object.freeze({
+  ssc_cgl: ['science', 'computer'],
+  ssc_chsl: ['science', 'computer'],
+  ssc_mts: ['science'],
+  ssc_gd: ['science'],
+  ssc_cpo: ['science'],
+  rrb_ntpc: ['science', 'computer'],
+  rrb_ntpc_ug: ['science'],
+  ctet: ['science'],
+  uptet: ['science'],
+  up_police: ['science'],
+  up_lekhpal: ['science'],
+  nda: ['ga'],
+  cds: ['ga', 'science', 'quant'],
+  afcat: ['science'],
+});
+
+export function getSubjectPoolsForExam(examId) {
+  const id = String(examId || '').trim().toLowerCase();
+  if (!id) return [];
+  const pat = EXAM_PATTERNS.find((e) => e.id === id);
+  const base = (pat?.subjectDistribution || []).map((d) => d.subject_id).filter(Boolean);
+  const extra = ADDITIONAL_EXAM_SUBJECTS[id] || [];
+  return Array.from(new Set([...base, ...extra]));
+}
+
+export function getCompatibleExamIdsForSubject(subjectPool) {
+  const pool = String(subjectPool || '').trim().toLowerCase();
+  if (!pool) return [];
+  return EXAM_PATTERNS
+    .filter((ex) => getSubjectPoolsForExam(ex.id).includes(pool))
+    .map((ex) => ex.id);
+}
+
+export function getExamsForCategory(categoryId, dbExams = []) {
+  const cat = String(categoryId || '').trim().toLowerCase();
+  const byId = new Map();
+  EXAM_PATTERNS.filter((e) => !cat || e.categoryId === cat).forEach((e) => {
+    byId.set(e.id, { ...e, category_id: e.categoryId });
+  });
+  (dbExams || []).filter((e) => !e.is_archived && (!cat || e.category_id === cat)).forEach((e) => {
+    const prev = byId.get(e.id);
+    byId.set(e.id, prev ? { ...prev, ...e, category_id: e.category_id, categoryId: e.category_id } : { ...e, categoryId: e.category_id });
+  });
+  return Array.from(byId.values());
+}
+
+export function getSubjectPoolsForCategory(categoryId, dbExams = []) {
+  const pools = new Set();
+  getExamsForCategory(categoryId, dbExams).forEach((ex) => {
+    getSubjectPoolsForExam(ex.id).forEach((s) => pools.add(s));
+  });
+  return Array.from(pools);
+}

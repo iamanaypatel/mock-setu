@@ -7,6 +7,11 @@ import { el } from '../../lib/dom.js';
 import { closeModal, openModal, showToast } from '../../components/shell.js';
 import { iconBtnLabel } from './adminIcons.js';
 import { statusBadge } from './adminUtils.js';
+import {
+  computeTaxonomyQuestionStats,
+  fetchAllAdminQuestionSummaries,
+  openUpdateCategoryQuestionsModal,
+} from './adminExamMapping.js';
 
 export async function renderAdminTaxonomySection(host, adminCtx) {
   const { client, canEdit, canApprove } = adminCtx;
@@ -14,13 +19,14 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
   async function loadAndRender() {
     host.replaceChildren(el('div', { className: 'card muted', text: 'Loading hierarchy (Categories, Exams, Stages/Versions, Subjects, Topics, Subtopics)...' }));
 
-    const [catRes, exRes, verRes, subRes, topRes, subtopRes] = await Promise.all([
+    const [catRes, exRes, verRes, subRes, topRes, subtopRes, questionsSummary] = await Promise.all([
       client.from('categories').select('*').order('sort_order'),
       client.from('exams').select('*').order('title_en'),
       client.from('exam_versions').select('*').order('exam_id'),
       client.from('subjects').select('*').order('name_en'),
       client.from('topics').select('*').order('subject_id').order('name_en'),
       client.from('subtopics').select('*').order('name_en'),
+      fetchAllAdminQuestionSummaries(client),
     ]);
 
     const firstErr = catRes.error || exRes.error || verRes.error || subRes.error || topRes.error || subtopRes.error;
@@ -40,6 +46,7 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
     const subjects = subRes.data || [];
     const topics = topRes.data || [];
     const subtopics = subtopRes.data || [];
+    const taxStats = computeTaxonomyQuestionStats(categories, exams, questionsSummary);
 
     function openCategoryEditModal(c) {
       const mId = el('input', { value: c.id, readOnly: true, disabled: true });
@@ -244,7 +251,24 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
     const catOrder = el('input', { type: 'number', value: '10', min: '0' });
 
     const catCard = el('div', { className: 'card stack-md' }, [
-      el('h3', { text: '1. Exam Categories (Archive / Restore & Display Order)', style: { margin: 0 } }),
+      el('div', { className: 'row-between' }, [
+        el('h3', { text: '1. Exam Categories (Archive / Restore & Display Order)', style: { margin: 0 } }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-primary btn-sm',
+          disabled: !canEdit,
+          text: `Update All Category Questions (${questionsSummary.length})`,
+          onClick: () => openUpdateCategoryQuestionsModal({
+            client,
+            canEdit,
+            categories,
+            exams,
+            examVersions,
+            questionsSummary,
+            onDone: loadAndRender,
+          }),
+        }),
+      ]),
       el('div', { className: 'grid-auto' }, [
         el('div', { className: 'field' }, [el('label', { text: 'Category ID' }), catId]),
         el('div', { className: 'field' }, [el('label', { text: 'Name (EN)' }), catEn]),
@@ -268,14 +292,32 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
       ]),
       el('div', { className: 'admin-table-wrap' }, [
         el('table', { className: 'admin-table' }, [
-          el('thead', {}, el('tr', {}, [el('th', { text: 'ID' }), el('th', { text: 'Title (EN / HI)' }), el('th', { text: 'Order' }), el('th', { text: 'State' }), el('th', { text: 'Actions' })])),
-          el('tbody', {}, categories.map((c) =>
-            el('tr', {}, [
+          el('thead', {}, el('tr', {}, [el('th', { text: 'ID' }), el('th', { text: 'Title (EN / HI)' }), el('th', { text: 'Order' }), el('th', { text: 'Questions & Exams' }), el('th', { text: 'State' }), el('th', { text: 'Actions' })])),
+          el('tbody', {}, categories.map((c) => {
+            const cStat = taxStats.byCategory.get(c.id) || { examCount: 0, patternTrackCount: 0, mappedTotal: 0, mappedPublished: 0, subjectPublished: 0 };
+            return el('tr', {}, [
               el('td', { className: 'small', text: c.id }),
               el('td', { text: `${c.name_en} · ${c.name_hi || ''}` }),
               el('td', { className: 'small', text: String(c.sort_order ?? 0) }),
+              el('td', { className: 'small' }, [
+                el('div', { text: `${cStat.mappedPublished} pub / ${cStat.mappedTotal} linked` }),
+                el('div', { className: 'muted', text: `${cStat.examCount}/${cStat.patternTrackCount} public tracks · ${cStat.subjectPublished} pool pub` }),
+              ]),
               el('td', {}, statusBadge(c.is_archived ? 'archived' : 'active')),
               el('td', {}, el('div', { className: 'row' }, [
+                el('button', {
+                  type: 'button', className: 'btn btn-primary btn-sm', disabled: !canEdit, text: 'Update Questions',
+                  onClick: () => openUpdateCategoryQuestionsModal({
+                    client,
+                    canEdit,
+                    targetCategory: c,
+                    categories,
+                    exams,
+                    examVersions,
+                    questionsSummary,
+                    onDone: loadAndRender,
+                  }),
+                }),
                 el('button', {
                   type: 'button', className: 'btn btn-sm', disabled: !canEdit, text: 'Edit',
                   onClick: () => openCategoryEditModal(c),
@@ -302,8 +344,8 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
                   },
                 }),
               ])),
-            ])
-          )),
+            ]);
+          })),
         ]),
       ]),
     ]);
@@ -387,18 +429,36 @@ export async function renderAdminTaxonomySection(host, adminCtx) {
       ]),
       el('div', { className: 'admin-table-wrap' }, [
         el('table', { className: 'admin-table' }, [
-          el('thead', {}, el('tr', {}, [el('th', { text: 'Exam' }), el('th', { text: 'Category' }), el('th', { text: 'Pattern' }), el('th', { text: 'Visibility & Flags' }), el('th', { text: 'Actions' })])),
+          el('thead', {}, el('tr', {}, [el('th', { text: 'Exam' }), el('th', { text: 'Category' }), el('th', { text: 'Pattern' }), el('th', { text: 'Questions' }), el('th', { text: 'Visibility & Flags' }), el('th', { text: 'Actions' })])),
           el('tbody', {}, exams.map((e) => {
             const ev = examVersions.get(e.id) || {};
+            const exStat = taxStats.byExam.get(e.id) || { mappedTotal: 0, mappedPublished: 0, subjectPublished: 0 };
             return el('tr', {}, [
               el('td', {}, [el('strong', { text: e.title_en }), el('div', { className: 'small muted', text: e.id })]),
               el('td', { className: 'small', text: e.category_id }),
               el('td', { className: 'small', text: `${ev.total_questions || 100} Q / ${ev.total_marks || 200} M · ${ev.verification_status || 'practice_draft'}` }),
+              el('td', { className: 'small' }, [
+                el('div', { text: `${exStat.mappedPublished} pub / ${exStat.mappedTotal} linked` }),
+                el('div', { className: 'muted', text: `${exStat.subjectPublished} subject pub` }),
+              ]),
               el('td', {}, el('div', { className: 'row' }, [
                 statusBadge(e.is_archived ? 'archived' : e.is_public ? 'published' : 'draft'),
                 e.is_featured ? el('span', { className: 'pill', text: 'Featured' }) : null,
               ])),
               el('td', {}, el('div', { className: 'row' }, [
+                el('button', {
+                  type: 'button', className: 'btn btn-primary btn-sm', disabled: !canEdit, text: 'Update Questions',
+                  onClick: () => openUpdateCategoryQuestionsModal({
+                    client,
+                    canEdit,
+                    targetExam: e,
+                    categories,
+                    exams,
+                    examVersions,
+                    questionsSummary,
+                    onDone: loadAndRender,
+                  }),
+                }),
                 el('button', {
                   type: 'button', className: 'btn btn-sm', disabled: !canEdit && !canApprove, text: 'Edit',
                   onClick: () => openExamEditModal(e, ev),
