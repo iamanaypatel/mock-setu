@@ -14,6 +14,7 @@ assert.ok(fs.existsSync(path.join(DIST, 'index.html')), 'dist/index.html missing
 assert.ok(fs.existsSync(path.join(DIST, 'assets/logo.webp')), 'dist/assets/logo.webp missing');
 assert.ok(fs.existsSync(path.join(DIST, 'assets/logo.png')), 'dist/assets/logo.png missing');
 assert.ok(fs.existsSync(path.join(DIST, 'assets/logo-mark.png')), 'dist/assets/logo-mark.png missing');
+assert.ok(fs.existsSync(path.join(DIST, 'assets/site-bg.webp')), 'dist/assets/site-bg.webp missing');
 assert.ok(fs.existsSync(path.join(DIST, 'assets/favicon.png')), 'dist/assets/favicon.png missing');
 assert.ok(fs.existsSync(path.join(DIST, 'assets/icon-192.png')), 'dist/assets/icon-192.png missing');
 assert.ok(fs.existsSync(path.join(DIST, 'assets/icon-512.png')), 'dist/assets/icon-512.png missing');

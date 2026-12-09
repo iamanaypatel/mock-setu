@@ -180,6 +180,7 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
         const footerText = document.querySelector('footer')?.innerText || '';
         const hScroll = document.documentElement.scrollWidth - window.innerWidth;
         const bg = getComputedStyle(document.body).backgroundColor;
+        const bgImg = getComputedStyle(document.body).backgroundImage || '';
         return {
           title: document.title,
           h1: document.querySelector('main h1')?.textContent || '',
@@ -191,12 +192,14 @@ test('Real Headless Chrome E2E: rendering, diagnostics, responsive layout, route
           mainText,
           hScroll,
           bg,
+          bgImg,
         };
       })()`);
 
       assert.ok(snap.logoLoaded, 'Header logo must load cleanly in Chromium');
       assert.ok(snap.footerLogoLoaded, 'Footer logo must load cleanly in Chromium');
       assert.ok(snap.hasTransitionEmblem, 'Route/window transition loader emblem must render logo-mark.webp');
+      assert.ok(snap.bgImg.includes('site-bg.webp'), 'Body background must apply site-bg.webp');
       assert.ok(snap.faviconHref.startsWith('/assets/favicon.png'));
       assert.equal(snap.hasPlaceholderSupport, false, 'Footer must not display unfinished placeholder warning');
       assert.ok(snap.hScroll <= 1, `Desktop horizontal overflow detected: ${snap.hScroll}px`);
